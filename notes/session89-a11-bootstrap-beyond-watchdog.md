@@ -188,3 +188,24 @@ Expect the bootstrap sequence above and then the installer retry loop.
 3. Keep fixing `No implementation found` natives as they appear (and note
    that new symbols may need the base+offset call because the WS1 `dlsym`
    path only resolves the original set).
+
+## Installd attempt (not yet effective)
+
+A minimal fake installd was added:
+
+- `installd_server_thread` in `a11artprobe.c` listens on
+  `/accounts/devuser/a11art/installd.sock` and answers every command with
+  status 0 and an empty string.
+- `a11_connect`/`a11_bind` map Linux abstract sockets (`\0name`) and any
+  path containing `installd` to that socket.
+
+Result: the server listens, but the A11 `Installer` never calls
+`a11_connect` (`CONNECTANY`/`CONNECTMAP` stay at zero), even though the WS1
+shim's `connect`/`__connect` slots are patched to `a11_connect`. Its native
+`LocalSocketImpl.connectLocal` therefore bypasses both the shim slot and the
+GOT interposer. The probe's own `accept` also resolves to the WS1
+`__ws1_unimplemented` stub.
+
+Next for installd: hook libcore's `LocalSocketImpl` native or its
+`connect` call at the libjavacore level, or make `Installer`/`InstallerConnection`
+not require the socket.
