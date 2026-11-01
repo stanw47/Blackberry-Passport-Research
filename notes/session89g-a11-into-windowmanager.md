@@ -1469,6 +1469,55 @@ by `ActivityManagerInternal.finishBooting()` to drive phase 1000 without a UI.
 
 `zy469` tests the boot watcher.
 
+## zy469/zy470: watcher works; finishBooting blocks on the zygote socket
+
+`zy469` crashed immediately after starting the watcher thread:
+
+```
+BOOTWATCH: thread started
+SAFE sig=11 pc=12b83712 tls=00000000 ... libart.so+0029b712
+  lr=a11artprobe+00006f4b
+```
+
+The watcher used a raw QNX `pthread_create`, so the new thread had no bionic
+TLS block (`tls=0`) and ART's `AttachCurrentThread` crashed.  Fixed by creating
+the watcher through `a11_pthread_create` (which installs the TLS block in
+`a11_thread_entry`).
+
+`zy470` then booted to user start and the watcher fired:
+
+```
+BOOTWATCH: booting -> finish
+BOOTWATCH: bootAnimationComplete ok
+ActivityManagerTiming: FinishBooting
+```
+
+but phase 1000 never started.  `finishBooting()` first calls
+`ZYGOTE_PROCESS.bootCompleted()`, which writes `--boot-completed` to the
+zygote and blocks reading the reply int.  The zygote server is single-threaded
+and was busy with the Tethering app-spawn request, so the reply never arrives.
+
+Fix: after `bootAnimationComplete()`, dispatch the phase directly instead of
+calling `finishBooting()`:
+
+```
+SystemServiceManager ssm =
+    LocalServices.getService(SystemServiceManager.class)   (registered in SystemServer)
+int phase = ssm.mCurrentPhase
+if (phase < 1000)
+    ssm.startBootPhase(new TimingsTraceAndSlog("ActivityManagerTiming", 64), 1000)
+SystemProperties.set("sys.boot_completed", "1")
+SystemProperties.set("dev.bootcomplete", "1")
+```
+
+The watcher resolves the services classes through the system-server class
+loader (installed by RuntimeInit) and logs the observed `mCurrentPhase`.
+
+`zy471` tests the direct phase-1000 dispatch.  SystemUI and TrebuchetQuickStep
+(APK + odex/vdex from the same A11 image, plus their permission XMLs) have
+also been staged into `root/system_ext/` and `root/etc/permissions`, so the
+next boot can resolve a home activity.
+
 
 
 

@@ -4548,6 +4548,11 @@ static void *boot_complete_watcher(void *unused)
     void (*excclear)(void *);
     void (*delref)(void *, void *);
     void *(*newstr)(void *, const char *);
+    void *(*newobjA)(void *, void *, void *, void *);
+    void (*cvoidA)(void *, void *, void *, void *);
+    void (*cstaticA)(void *, void *, void *, void *);
+    void *(*gfield)(void *, void *, const char *, const char *);
+    int (*gint)(void *, void *, void *);
     void *looper_cls, *am_cls, *thread_cls, *cl_cls, *ami_cls, *iam_cls;
     void *looper_mid, *am_mid, *thread_mid, *ccl_mid, *load_mid;
     void *looper = 0, *thread = 0, *loader = 0;
@@ -4578,6 +4583,11 @@ static void *boot_complete_watcher(void *unused)
     excclear = (void (*)(void *))jt[17];
     delref = (void (*)(void *, void *))jt[23];
     newstr = (void *(*)(void *, const char *))jt[167];
+    newobjA = (void *(*)(void *, void *, void *, void *))jt[30];
+    cvoidA = (void (*)(void *, void *, void *, void *))jt[63];
+    cstaticA = (void (*)(void *, void *, void *, void *))jt[143];
+    gfield = (void *(*)(void *, void *, const char *, const char *))jt[94];
+    gint = (int (*)(void *, void *, void *))jt[100];
     (void)sobj; (void)sobjv; (void)oobj; (void)oobjv;
 
     looper_cls = fclass(env, "android/os/Looper");
@@ -4690,14 +4700,100 @@ static void *boot_complete_watcher(void *unused)
     }
     if (excp(env))
         excclear(env);
-    ovoid(env, ami, fin_mid);
-    if (excp(env)) {
-        SAY("BOOTWATCH: finishBooting threw\n");
-        excdesc(env);
-        excclear(env);
-    } else {
-        SAY("BOOTWATCH: finishBooting ok\n");
+    /* finishBooting() blocks in ZYGOTE_PROCESS.bootCompleted() when the
+     * single-threaded zygote server is busy forking an app (our environment
+     * then never completes the socket read).  Dispatch PHASE_BOOT_COMPLETED
+     * directly through SystemServiceManager, which is registered in
+     * LocalServices, and mark the boot-complete properties. */
+    {
+        void *ssm_name = newstr(env, "com.android.server.SystemServiceManager");
+        void *ssm_cls = oobjv(env, loader, load_mid, ssm_name);
+        void *ssm = 0, *phase_fid = 0, *ssm_getsvc = 0;
+        char b[192];
+        int n;
+        delref(env, ssm_name);
+        if (ssm_cls && !excp(env)) {
+            ssm_getsvc = gsmid(env, ls_cls, "getService",
+                               "(Ljava/lang/Class;)Ljava/lang/Object;");
+            if (ssm_getsvc)
+                ssm = sobjv(env, ls_cls, ssm_getsvc, ssm_cls);
+        }
+        if (excp(env)) {
+            SAY("BOOTWATCH: no SystemServiceManager\n");
+            excdesc(env);
+            excclear(env);
+        }
+        if (ssm) {
+            phase_fid = gfield(env, ssm_cls, "mCurrentPhase", "I");
+            n = snprintf(b, sizeof(b), "BOOTWATCH: current phase %d\n",
+                         phase_fid ? gint(env, ssm, phase_fid) : -999);
+            if (n > 0)
+                write(2, b, (size_t)n);
+            if (phase_fid && gint(env, ssm, phase_fid) < 1000) {
+                void *t_cls = 0, *t_ctor = 0, *t_obj = 0, *sbp_mid = 0;
+                void *tn = newstr(env,
+                    "com.android.server.utils.TimingsTraceAndSlog");
+                t_cls = oobjv(env, loader, load_mid, tn);
+                delref(env, tn);
+                if (t_cls && !excp(env)) {
+                    t_ctor = gmeth(env, t_cls, "<init>",
+                                   "(Ljava/lang/String;J)V");
+                    if (t_ctor) {
+                        union { long long j; int i; void *l;
+                                unsigned char z; }
+                            jv[2] __attribute__((aligned(8)));
+                        jv[0].l = newstr(env, "ActivityManagerTiming");
+                        jv[1].j = 64;
+                        t_obj = newobjA(env, t_cls, t_ctor, jv);
+                    }
+                }
+                if (excp(env))
+                    excclear(env);
+                if (t_obj) {
+                    sbp_mid = gmeth(env, ssm_cls, "startBootPhase",
+                        "(Lcom/android/server/utils/TimingsTraceAndSlog;I)V");
+                    if (sbp_mid) {
+                        union { long long j; int i; void *l;
+                                unsigned char z; }
+                            jv2[2] __attribute__((aligned(8)));
+                        jv2[0].l = t_obj;
+                        jv2[1].i = 1000;
+                        cvoidA(env, ssm, sbp_mid, jv2);
+                        SAY("BOOTWATCH: startBootPhase(1000) called\n");
+                    }
+                }
+                if (excp(env)) {
+                    SAY("BOOTWATCH: phase 1000 threw\n");
+                    excdesc(env);
+                    excclear(env);
+                }
+            } else {
+                SAY("BOOTWATCH: phase 1000 already done\n");
+            }
+        }
+        /* Mark boot complete for anything polling the properties. */
+        if (excp(env))
+            excclear(env);
+        {
+            void *prop_cls = fclass(env, "android/os/SystemProperties");
+            void *prop_set = prop_cls ?
+                gsmid(env, prop_cls, "set",
+                      "(Ljava/lang/String;Ljava/lang/String;)V") : 0;
+            if (prop_set) {
+                union { long long j; int i; void *l; unsigned char z; }
+                    jv3[2] __attribute__((aligned(8)));
+                jv3[0].l = newstr(env, "sys.boot_completed");
+                jv3[1].l = newstr(env, "1");
+                cstaticA(env, prop_cls, prop_set, jv3);
+                jv3[0].l = newstr(env, "dev.bootcomplete");
+                cstaticA(env, prop_cls, prop_set, jv3);
+                SAY("BOOTWATCH: boot properties set\n");
+            }
+            if (excp(env))
+                excclear(env);
+        }
     }
+    (void)fin_mid;
 out:
     {
         void (*detach)(void *) = (void (*)(void *))vt[5];
@@ -4719,7 +4815,10 @@ static void start_boot_watcher(void *env)
         return;
     }
     g_boot_vm = vm;
-    if (pthread_create(&bt, 0, boot_complete_watcher, 0) != 0)
+    /* Use the compat thread wrapper: it installs the bionic TLS block that
+     * ART's AttachCurrentThread expects.  A raw QNX pthread has tls==0 and
+     * crashes inside libart on attach. */
+    if (a11_pthread_create((unsigned *)&bt, 0, boot_complete_watcher, 0) != 0)
         SAY("BOOTWATCH: thread create failed\n");
     else
         SAY("BOOTWATCH: thread started\n");
