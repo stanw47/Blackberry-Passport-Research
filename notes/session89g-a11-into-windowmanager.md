@@ -304,3 +304,62 @@ contain.  Consequences:
   `product` images or small synthetic `com.android.systemui` and launcher
   APKs (compile against the SDK, sign, stage).  That is a separate milestone
   from "system_server completes startOtherServices".
+
+## zy424-zy426: netd/NSD blocking and a dex-verifier trap
+
+`zy424` completed `startCoreServices` and the early `startOtherServices`, then
+the Watchdog killed the main thread in `NetworkManagementService.create()` ->
+`connectNativeNetdService()` -> `NetdService.get()`, which waits forever for
+the absent netd binder.
+
+`zy425` patched `connectNativeNetdService()` to return early and moved the
+blocker to `NsdService.create()` -> `NativeCallbackReceiver.awaitConnection()`
+(also waiting on netd).
+
+While reading the `zy426` log, a more important bug surfaced:
+
+```
+java.lang.VerifyError: Verifier rejected class com.android.server.StorageManagerService:
+  void ...fstrim(...): 'try' block starts inside an instruction (5)
+  void ...runIdleMaint(...): wide register index out of range (6+1 >= 5)
+...
+BOOT FAILURE starting NetworkManagement Service
+  ... connectNativeNetdService(): register index out of range (5 >= 5)
+```
+
+The old `patch_services_method.py` wrote a 2-byte `return-void` over the first
+code unit of a method.  When the original first instruction was 2-3 code
+units (e.g. `const-string`, `invoke-*`), the leftover units were decoded as
+bogus instructions; every later instruction/try-block boundary shifted and
+ART rejected the **whole class**.  Consequences: `StorageManagerService` never
+started, so `context.getSystemService(StorageManager.class)` was null, and
+`DeviceStorageMonitorService.check()` NPE'd on a handler thread (fatal, zy426).
+`NetworkManagementService` was likewise rejected, cascading into
+Connectivity/NetworkStats/NetworkPolicy/IpSec "BOOT FAILURE" messages.
+
+Fix: `patch_services_method.py` now computes the original first instruction's
+length with a Dalvik instruction-size table and pads the return stub with
+`nop`s to exactly that length (`write_stub`), preserving instruction and
+try-block boundaries.  For the 1-unit case it writes
+`const/4 v0,#0` + a single-unit return over two units.  `services.verify.jar`
+was rebuilt **from stock services.jar** with seven verifier-safe patches:
+
+- `StorageManagerService.fstrim` -> return-void
+- `StorageManagerService.runIdleMaint` -> return-void
+- `StorageManagerService.prepareUserStorageInternal` -> return-void
+- `BatteryService.registerHealthCallback` -> return-void
+- `NetworkManagementService.connectNativeNetdService` -> return-void
+- `NsdService.create` -> return-null
+- `PackageManagerService.waitForAppDataPrepared` -> return-void
+
+Each dex checksum/signature was recomputed and verified locally.
+
+Also fixed: `FakeDisplay.info().density` was `320f`, but
+`SurfaceControl.DisplayInfo.density` is a *scale*
+(`LocalDisplayAdapter` does `densityDpi = density * 160`), so the framework
+computed 51200 dpi and a 2 dp wide display.  It is now `2.0f` (320 dpi,
+1280x720 -> 640x360 dp).  `out/faketest.jar` was rebuilt with javac + d8
+containing only the eight intended classes.
+
+`zy427` tests the verifier-safe jar, the netd/NSD early returns, and the
+corrected display metrics.
