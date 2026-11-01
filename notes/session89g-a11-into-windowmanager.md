@@ -1412,6 +1412,31 @@ proceeds to `updatePowerStateLocked` with defaults.
 
 `zy466` tests powerfix1.
 
+## zy466: phase 600 + user start; native bad_alloc/terminate stall
+
+`zy466` (powerfix1) cleared the PowerManager CursorWindow fatal and completed
+phase 600, `Calling onStartUser 0`, `startPersistentApps` and
+`startHomeOnAllDisplays` (no home).  The log then stalled after a native
+
+```
+CXATHROW ... type=St9bad_alloc
+terminating with uncaught exception of type St9bad_alloc: std::bad_alloc
+```
+
+and the system_server process remained alive but unresponsive.  Two problems
+were addressed:
+
+- `a11_abort` called `abort()` from inside the interposed `abort`, which can
+  recurse/spin instead of terminating.  `a11_abort`, and the `__cxa_throw`/
+  `__cxa_rethrow`/`__cxa_pure_virtual` fallbacks now `_exit(134)` directly.
+- every Android thread requested a 1 MB stack; with ~60 service threads this
+  is a large part of the QNX 32-bit data/address space (also implicated in the
+  2 MB CursorWindow mmap failures).  `a11_pthread_attr_setstacksize` now caps
+  stacks at 512 KB.
+
+`zy467` tests both changes.
+
+
 
 
 

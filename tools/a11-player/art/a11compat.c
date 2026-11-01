@@ -865,7 +865,7 @@ void a11___cxa_throw(void *obj, void *tinfo, void (*dest)(void *))
             (void (*)(void *, void *, void (*)(void *)))q_cxa_throw_p;
         fn(obj, tinfo, dest);
     }
-    abort();
+    _exit(134);
 }
 
 void a11___cxa_rethrow(void)
@@ -876,7 +876,7 @@ void a11___cxa_rethrow(void)
         void (*fn)(void) = (void (*)(void))q_cxa_rethrow_p;
         fn();
     }
-    abort();
+    _exit(134);
 }
 
 void a11___cxa_pure_virtual(void)
@@ -887,7 +887,7 @@ void a11___cxa_pure_virtual(void)
         void (*fn)(void) = (void (*)(void))q_cxa_pure_p;
         fn();
     }
-    abort();
+    _exit(134);
 }
 
 /* QNX libc funnels __stack_chk_fail (and other fortify failures) into a
@@ -937,7 +937,7 @@ void a11_abort(void)
                      __builtin_return_address(0));
     if (n > 0)
         write(2, b, (size_t)n);
-    abort();
+    _exit(134);
 }
 
 void a11_runtime_abort(const char *msg)
@@ -2622,6 +2622,12 @@ int a11_pthread_attr_destroy(void *a) { (void)a; return 0; }
 
 int a11_pthread_attr_setstacksize(void *a, size_t size)
 {
+    /* Android defaults to 1 MB stacks.  On QNX the 32-bit process data /
+     * address space is the scarce resource; many system_server service
+     * threads at 1 MB each contributed to the mmap/pthread EAGAINs.  Cap
+     * the stack at 512 KB (deep call stacks still fit). */
+    if (size > 512 * 1024)
+        size = 512 * 1024;
     ATTR(a)->stack_size = (uint32_t)size;
     return 0;
 }
