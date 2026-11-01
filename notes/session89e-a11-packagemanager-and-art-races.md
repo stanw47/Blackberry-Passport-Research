@@ -193,3 +193,31 @@ Next diagnostics worth doing:
 - aligned `framework-res.apk` at `root/framework` and `res`
 - patched `services.jar` deployed (backup `services.orig.jar`)
 - `run_zygote.sh` restored to `A11_IMAGE=/apex/com.android.art/javalib/boot.art`
+
+## Final observation before checkpoint
+
+The Monitor crash is deterministic across runs:
+
+```
+SAFE sig=11 pc=<libart>+00374c80 lr=<libart>+00373b8d
+r4 = self, r6 = 0x3206c610 (Monitor*), fault at r6+0x24 = 0x3206c634
+Monitor::TryLock <- Monitor::Lock <- ClassLinker::SetupClass
+```
+
+The Monitor pointer `0x3206c610` is identical in every run, so it is not
+random heap corruption — it is a deterministic value being treated as a
+`Monitor*`.  In the same boot the class-status CHECK also fires from
+`SetupClass`; both point at the class-definition/object-lock path.
+
+Two candidate explanations to test next:
+
+1. `ObjectLock` obtains a lock word / monitor value from the class object
+   and, because of the emulated TLS read barrier or the missing boot-image
+   class state, the value is the thin-lock id or an object pointer rather
+   than a `Monitor*`.
+2. `MonitorPool::CreateMonitor` returns memory inside a lazily-committed
+   region and `Monitor::TryLock` faults on the uncommitted page.
+
+The device was left with the last good configuration: boot image enabled,
+aligned framework APK, staged apps, patched services.jar backup present,
+probe stopped.
