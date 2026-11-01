@@ -1308,6 +1308,28 @@ before any service lays out text; exceptions are logged and cleared.
 
 `zy462` tests it.
 
+## zy462: Typeface init was attempted before graphics JNI registration
+
+`zy462` logged the forced Typeface initialization too early:
+
+```
+No implementation found for long android.graphics.Typeface.nativeGetReleaseFunc()
+Landroid/graphics/Typeface; failed initialization:
+  java.lang.UnsatisfiedLinkError: No implementation found for ...
+  at android.graphics.Typeface.<clinit>(Typeface.java:78)
+TYPEFACE: no DEFAULT field
+```
+
+The call was in `zyg_postforkchild`, which runs inside
+`ZygoteHooks.nativePostForkChild` **before** the CHILDREG block registers
+`register_android_graphics_classes`.  `Typeface.<clinit>` therefore threw, and
+the class stayed erroneous, so the later call could not recover.
+
+Fix: remove the early call; keep the single `force_typeface_init(env)` at the
+end of `zyg_child_post_fork`, after the CHILDREG loop has registered the
+graphics JNI entry points.  `zy463` tests it.
+
+
 
 
 
