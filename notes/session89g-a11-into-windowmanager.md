@@ -1155,6 +1155,35 @@ Fix in `a11artprobe.c`:
 
 `zy457` tests the fixed probe with userfix1.
 
+## zy457: GC-stub fix holds; user-start ConnectivityService keystore NPE
+
+`zy457` (near-page registry + userfix1) cleared the PMS GC that killed zy456,
+completed phases 550 and 600, reached `startHomeOnAllDisplays`, and dispatched
+`Calling onStartUser 0`.  It then died on the connectivity service thread:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: ConnectivityServiceThread
+java.lang.RuntimeException: Error receiving broadcast
+  Intent { act=android.intent.action.USER_STARTED ... }
+  in com.android.server.ConnectivityService$5
+Caused by: java.lang.NullPointerException: Attempt to invoke interface method
+  'int android.security.keystore.IKeystoreService.exist(java.lang.String, int)'
+  on a null object reference
+  at android.security.KeyStore.contains(KeyStore.java:292)
+  at android.security.KeyStore.contains(KeyStore.java:300)
+  at com.android.server.net.LockdownVpnTracker.isEnabled(LockdownVpnTracker.java:85)
+  at com.android.server.ConnectivityService.onUserStart(ConnectivityService.java:5311)
+  at com.android.server.ConnectivityService$5.onReceive(ConnectivityService.java:5431)
+```
+
+The keystore service is absent.  Lockdown VPN is not used in this bring-up.
+`services.connectfix1.jar` patches `LockdownVpnTracker.isEnabled()Z` to return
+false, so the USER_STARTED receiver no longer touches the keystore.  The rest
+of `ConnectivityService.onUserStart` (creating the per-user Vpn object) runs.
+
+`zy458` tests connectfix1.
+
+
 
 
 
