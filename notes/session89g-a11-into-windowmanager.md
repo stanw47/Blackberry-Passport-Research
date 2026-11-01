@@ -1183,6 +1183,43 @@ of `ConnectivityService.onUserStart` (creating the per-user Vpn object) runs.
 
 `zy458` tests connectfix1.
 
+## zy458: user start reached; app-side Typeface assert takes system_server down
+
+`zy458` (connectfix1) cleared the ConnectivityService keystore NPE and reached
+the end of AMS startup:
+
+```
+SystemServerTiming: startPersistentApps
+SystemServerTiming: startHomeOnAllDisplays
+No home screen found for Intent { act=MAIN cat=[HOME] flg=0x100 }
+Calling onStartUser 0
+```
+
+An app process was still started (a manifest receiver / NetworkStack bind even
+with `startPersistentApps` skipped), and it hit the hwui fallback assert:
+
+```
+A11-ASSERT OpenGLRenderer: src == nullptr && gDefaultTypeface == nullptr
+```
+
+Our compat's `__android_log_assert` interposer called `_exit(134)` in the
+asserting process; the app crash report then came back through the fake binder
+to AMS, whose crash handler killed system_server (the "Sending signal. PID:
+... SIG: 9" line seen in zy457).  With the app-spawn machinery not yet
+functional, an app-side assert must not be able to take system_server down.
+
+Fixes:
+- `a11compat.c` now logs the asserting `pid` and treats the
+  `OpenGLRenderer`/`gDefaultTypeface` assert as a soft warning (returns
+  instead of `_exit(134)`); all other asserts remain fatal.
+- `services.crashfix1.jar` patches
+  `ActivityManagerService.handleApplicationCrashInner(String, ProcessRecord,
+  String, ApplicationErrorReport$CrashInfo)V` to return-void, so a crash
+  report arriving through the fake binder cannot kill the system process.
+
+`zy459` tests crashfix1 + the soft assert.
+
+
 
 
 

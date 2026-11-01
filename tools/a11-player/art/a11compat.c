@@ -982,6 +982,8 @@ void a11___android_log_assert(const char *cond, const char *tag,
     static const char p1[] = "A11-ASSERT ";
     static const char p2[] = ": ";
     static const char p3[] = " | ";
+    char pidbuf[48];
+    int pn;
     write(2, p1, sizeof(p1) - 1);
     if (tag)
         write(2, tag, strlen(tag));
@@ -991,6 +993,18 @@ void a11___android_log_assert(const char *cond, const char *tag,
     write(2, p3, sizeof(p3) - 1);
     if (fmt)
         write(2, fmt, strlen(fmt));
+    pn = snprintf(pidbuf, sizeof(pidbuf), " pid=%d", (int)getpid());
+    if (pn > 0)
+        write(2, pidbuf, (size_t)pn);
+    /* The hwui/Typeface fallback assert fires during app startup in this
+     * image (no font resource is found) and would otherwise _exit(134) the
+     * caller.  Treat this one as a warning so an app-side failure cannot
+     * take system_server down through the fake binder crash path. */
+    if ((tag && strcmp(tag, "OpenGLRenderer") == 0) ||
+        (cond && strstr(cond, "gDefaultTypeface") != 0)) {
+        write(2, " (soft)\n", 8);
+        return;
+    }
     write(2, "\n", 1);
     _exit(134);
 }
