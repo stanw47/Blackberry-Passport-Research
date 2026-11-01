@@ -4653,7 +4653,13 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
              * go straight to QNX and a QNX-sized mutex overwrites the 4-byte
              * android::Mutex inside JavaBBinderHolder (mBinder at +4). */
             interpose_pthreads();
-            install_ibinder_probe();
+            /* The IBJ diagnostic hook is logging-only (it replays the original
+             * function via a trampoline), but it makes several JNI calls on
+             * Parcel.writeStrongBinder's hot path and caused intermittent
+             * wild-jump crashes during the PMS scan (SAFE pc outside every
+             * module, lr = libandroid_runtime+0xba8c1).  Keep the pthread
+             * interposition above; skip the probe. */
+            /* install_ibinder_probe(); */
             {
                 void **tt2 = *(void ***)env;
                 void *(*fc2b)(void *, const char *) =

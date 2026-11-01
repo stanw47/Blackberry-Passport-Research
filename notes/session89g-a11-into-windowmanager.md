@@ -753,6 +753,37 @@ recoverablekeystore).  `services.phasefix4.jar` additionally no-ops
 
 `zy441` tests phasefix3.
 
+## zy441/zy442: intermittent IBJ wild-jump; phasefix4
+
+`zy441` (phasefix3) hit the same intermittent SAFE signature as zy437 during
+the PMS scan:
+
+```
+SAFE sig=11 pc=78712068 lr=789cc8c1 (.../libandroid_runtime.so+000ba8c1)
+```
+
+The LR is the return address of the libandroid_runtime PLT call whose GOT
+slot is `android::ibinderForJavaObject` (relocation at 0x11c8cc:
+`_ZN7android20ibinderForJavaObjectEP7_JNIEnvP8_jobject`).  That is exactly
+the function the probe's diagnostic IBJ trampoline hooks.  The hook is
+logging-only (it replays the original prologue at entry+4), but it performs
+several JNI calls (GetObjectClass/GetFieldID/GetLongField/DeleteLocalRef)
+on every Parcel.writeStrongBinder and even dumps /proc/self/as memory on the
+first hit.  Since it cannot fix anything and the crash is intermittent
+(zy436/zy438/zy439/zy440 passed the same point), the `install_ibinder_probe()`
+call is now disabled; the pthread interposition immediately above it stays.
+
+`services.phasefix4.jar` additionally no-ops `LockSettingsService.migrateOldData()`
+so the rest of `LockSettingsService.systemReady()` (gatekeeper, weaver,
+device-provisioned observer, prefetch) runs despite the QNX SQLite read-only
+open failure for `/data/system/locksettings.db`.
+
+A `services.pmsfix4.jar` contingency (phasefix4 + `PackageManagerService.systemReady`
+-> void) is built in case the uncaught PMS systemReady call fails.
+
+`zy442` tests IBJ-disabled + phasefix4.
+
+
 
 
 
