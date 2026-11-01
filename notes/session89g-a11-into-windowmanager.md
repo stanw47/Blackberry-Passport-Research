@@ -1278,6 +1278,37 @@ I extracted those from `F:\a11\system.img` with 7-Zip and staged them into
 forward-slash entries).  `Roboto-Regular.ttf` and `fonts.xml` verified present
 on the device.  `zy461` tests boot with fonts staged.
 
+## zy461/zy462: fonts alone do not initialize the hwui default Typeface
+
+`zy461` (fonts staged + syncfix1) still hit the same user-start failure:
+
+```
+A11-ASSERT OpenGLRenderer: src == nullptr && gDefaultTypeface == nullptr
+SAFE sig=11 pc=.../libhwui_r.so+0011c938
+  lr=.../libhwui_r.so+0011c8cf  (MinikinUtils::doLayout)
+```
+
+The 257 fonts and `fonts.xml` are present in the Android root; the crash is not
+a missing-file error but a lazily-uninitialized hwui default.  Nothing in
+system_server had created a `Typeface` before the first text layout, so
+`gDefaultTypeface` was still null and hwui's assert path SIGSEGVs.
+
+`a11artprobe` now calls `force_typeface_init(env)` in both forked-child paths
+(`zyg_postforkchild` for app children, `zyg_child_post_fork` for the
+system_server child).  It performs:
+
+```
+FindClass("android/graphics/Typeface")
+GetStaticFieldID(..., "DEFAULT", "Landroid/graphics/Typeface;")
+GetStaticObjectField(...)
+```
+
+which forces the Java Typeface class and its native default to initialize
+before any service lays out text; exceptions are logged and cleared.
+
+`zy462` tests it.
+
+
 
 
 

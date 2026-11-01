@@ -4471,6 +4471,46 @@ static void *installd_server_thread(void *arg)
 static void *g_real_postforkchild;
 static volatile int g_patches_applied;
 
+/* Force the Java Typeface class (and its native default) to initialize in the
+ * forked child.  Without this, system_server can reach a text-layout call with
+ * gDefaultTypeface still null (libhwui asserts and then SIGSEGVs in
+ * MinikinUtils::doLayout) even when /system/fonts is present, because nothing
+ * has created a Typeface in that process yet. */
+static void force_typeface_init(void *env)
+{
+    void **t = *(void ***)env;
+    void *(*fclass)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    void *(*gsfid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[144];
+    void *(*gsof)(void *, void *, void *) =
+        (void *(*)(void *, void *, void *))t[145];
+    void *(*excp)(void *) = (void *(*)(void *))t[15];
+    void (*excdesc)(void *) = (void (*)(void *))t[16];
+    void (*excclear)(void *) = (void (*)(void *))t[17];
+    void *cls, *fid, *obj;
+    cls = fclass(env, "android/graphics/Typeface");
+    if (!cls || excp(env)) {
+        SAY("TYPEFACE: no class\n");
+        if (excp(env)) { excdesc(env); excclear(env); }
+        return;
+    }
+    fid = gsfid(env, cls, "DEFAULT", "Landroid/graphics/Typeface;");
+    if (!fid || excp(env)) {
+        SAY("TYPEFACE: no DEFAULT field\n");
+        if (excp(env)) { excdesc(env); excclear(env); }
+        return;
+    }
+    obj = gsof(env, cls, fid);
+    if (excp(env)) {
+        SAY("TYPEFACE: DEFAULT threw\n");
+        excdesc(env);
+        excclear(env);
+        return;
+    }
+    say_num("TYPEFACE: DEFAULT -> ", obj != 0);
+}
+
 /* App children fork through the real Zygote.nativeForkAndSpecialize and then
  * call ZygoteHooks.nativePostForkChild from Java.  QNX hands the child clean
  * file-backed code pages, so re-apply the probe's in-memory patches there
@@ -4496,6 +4536,7 @@ static void zyg_postforkchild(void *env, void *cls, long long token,
     } else {
         SAY("APPCHILD: no real postForkChild\n");
     }
+    force_typeface_init(env);
 }
 
 static void zyg_child_post_fork(void *env, int runtime_flags)
@@ -5114,6 +5155,7 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
         else
             SAY("INSTALLDSRV: thread create failed\n");
     }
+    force_typeface_init(env);
 }
 /* Fork the system server.  The Java layer calls ZygoteHooks.preFork()
  * before and postForkCommon() afterwards, in both parent and child. */
