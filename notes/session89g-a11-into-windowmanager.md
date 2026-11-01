@@ -402,3 +402,19 @@ fake `INetd` (its firewall/quota methods then return defaults instead of
 NPE'ing), and `ConnectivityService` gets both `netd` and `dnsresolver`.
 `zy428` tests this.
 
+## LockSettingsService DB
+
+`LockSettingsService` startup failed with `SQLiteCantOpenDatabaseException`:
+`RecoverableKeyStoreManager`'s `CleanupManager.verifyKnownUsers()` ->
+`RecoverableKeyStoreDb.getUserSerialNumbers()` opens
+`/data/system/recoverablekeystore.db` through
+`SQLiteOpenHelper.getReadableDatabase()`, which opens read-only and cannot
+create a missing file.  Left unfixed, this also breaks `TrustManagerService`
+at boot phase 500 (it registers a strong-auth tracker through
+LockSettings).
+
+`make_keystore_db.py` creates a valid DB with the exact
+`RecoverableKeyStoreDbHelper` v6 schema (`keys`, `user_metadata`,
+`recovery_service_metadata`, `root_of_trust`, `PRAGMA user_version=6`);
+it is deployed to `root/data/system/recoverablekeystore.db`.
+
