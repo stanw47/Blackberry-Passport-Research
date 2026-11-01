@@ -21,6 +21,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <errno.h>
+#include "jni_extra.h"
 
 static volatile int spin_samples;
 
@@ -33,6 +34,11 @@ struct mapent {
 static struct mapent g_maps[16384];
 static int g_nmaps;
 static unsigned long g_ibj_entry;
+static void *g_hwui_real;
+static unsigned long g_libart_base;
+static unsigned long g_libartbase_base;
+static unsigned long g_zrp_stub;
+static unsigned long g_mdnz_stub;
 
 static void add_map(unsigned long va, const char *name, unsigned long long off)
 {
@@ -624,7 +630,7 @@ static int tls_fixup(ucontext_t *uc)
                 break;
             }
         }
-        if (!is_tls && g[rn] < 0x1000) {
+        if (!is_tls && off == 0x1c && g[rn] < 0x1000) {
             static int tls_fallback_logged;
             is_tls = 1;
             if (tls_fallback_logged < 8) {
@@ -970,6 +976,14 @@ static void interpose_pthreads(void)
     static const char *names[] = {
         "pthread_mutex_init", "pthread_mutex_lock", "pthread_mutex_trylock",
         "pthread_mutex_unlock", "pthread_mutex_destroy",
+        "pthread_mutexattr_init", "pthread_mutexattr_destroy",
+        "pthread_mutexattr_settype", "pthread_mutexattr_gettype",
+        "pthread_mutexattr_setpshared", "pthread_mutexattr_getpshared",
+        "pthread_condattr_init", "pthread_condattr_destroy",
+        "pthread_condattr_setclock", "pthread_condattr_getclock",
+        "pthread_condattr_setpshared",
+        "pthread_rwlockattr_init", "pthread_rwlockattr_destroy",
+        "pthread_rwlockattr_setpshared",
         "pthread_cond_init", "pthread_cond_wait", "pthread_cond_timedwait",
         "pthread_cond_signal", "pthread_cond_broadcast", "pthread_cond_destroy",
         "pthread_rwlock_init", "pthread_rwlock_rdlock", "pthread_rwlock_wrlock",
@@ -978,7 +992,15 @@ static void interpose_pthreads(void)
         "__android_log_write", "__android_log_buf_write",
         "__android_log_buf_print", "access",
         "stat", "lstat", "fstat", "stat64", "lstat64", "fstat64",
+        "statvfs", "statvfs64", "fstatvfs", "fstatvfs64",
         "sysconf", "getrlimit", "setrlimit", "uname",
+        "getuid", "geteuid",
+        "fcntl", "fcntl64",
+        "getrandom",
+        "ashmem_create_region", "ashmem_set_prot_region",
+        "ashmem_pin_region", "ashmem_unpin_region",
+        "ashmem_valid", "ashmem_get_size_region",
+        "_ZdlPv", "_ZdaPv",
         "eventfd", "read", "write",
         "__connect", "__bind",
         "epoll_create", "epoll_create1", "epoll_ctl", "epoll_wait",
@@ -986,6 +1008,7 @@ static void interpose_pthreads(void)
         "__android_log_write_log_message",        "mmap", "mmap64", "mprotect",
         "readdir", "readdir64", "opendir",
         "getsockopt", "setsockopt", "getsockname", "getpeername",
+        "socketpair",
         "__gnu_strerror_r", "strerror_r",
         "__cxa_throw", "__cxa_rethrow", "__cxa_pure_virtual",
         "abort",
@@ -1397,6 +1420,18 @@ static void patch_ws1_glue(void)
     }
 }
 
+static int raw_qnx_sigaction(int sig, const struct sigaction *act,
+                             struct sigaction *old)
+{
+    static int (*qsa)(int, const struct sigaction *, struct sigaction *);
+    if (!qsa) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        qsa = h ? (int (*)(int, const struct sigaction *,
+                           struct sigaction *))dlsym(h, "sigaction") : 0;
+    }
+    return qsa ? qsa(sig, act, old) : -1;
+}
+
 static void install_fault_handlers(void)
 {
     struct sigaction sa;
@@ -1404,12 +1439,15 @@ static void install_fault_handlers(void)
     sa.sa_sigaction = safe_sample;
     sa.sa_flags = SA_SIGINFO;
     sigemptyset(&sa.sa_mask);
-    sigaction(SIGSEGV, &sa, 0);
-    sigaction(SIGBUS, &sa, 0);
-    sigaction(SIGILL, &sa, 0);
-    sigaction(SIGSYS, &sa, 0);
+    /* The probe is compiled against the QNX headers, so these are QNX signal
+     * numbers.  Installing through the bionic-number-translating
+     * a11_sigaction() would put SIGBUS(10) on SIGUSR1(16). */
+    raw_qnx_sigaction(SIGSEGV, &sa, 0);
+    raw_qnx_sigaction(SIGBUS, &sa, 0);
+    raw_qnx_sigaction(SIGILL, &sa, 0);
+    raw_qnx_sigaction(SIGSYS, &sa, 0);
     if (!getenv("A11_GDB"))
-        sigaction(SIGABRT, &sa, 0);
+        raw_qnx_sigaction(SIGABRT, &sa, 0);
 }
 
 static void patch_fault_manager(void *libart)
@@ -1733,6 +1771,7 @@ extern void a11_defineclass_lock(void);
 extern void a11_defineclass_unlock(void);
 
 static void *map_near_libart(unsigned long base);
+static void fix_art_got_slots(void);
 
 typedef int (*a11_define_fn)(void *, const char *, unsigned int, void *,
                              const void *, const void *);
@@ -1832,6 +1871,7 @@ void a11_setup_probe(void *self, void *dex, void *def, void *handle)
     char b[256];
     int n;
     calls++;
+    fix_art_got_slots();
     if (calls == 4000 && g_ibj_entry) {
         char cb[96];
         int ck = snprintf(cb, sizeof(cb), "IBJCHK n=%d entry=%08x\n",
@@ -1936,6 +1976,7 @@ static void install_setupclass_probe(void *handle)
         return;
     }
     base = (unsigned long)di.dli_fbase;
+    g_libart_base = base;
     entry = (base + 0x14c73c) & ~1UL;
     if (*(unsigned int *)entry != 0x4ff0e92d) {
         n = snprintf(b, sizeof(b), "SCPROBE: unexpected prologue %08x\n",
@@ -1984,8 +2025,85 @@ static void install_setupclass_probe(void *handle)
  * CHECK_EQ(kNotReady, klass->GetStatus()).  Replace both functions with
  * the memset ART would have done if kMadviseZeroes were false. */
 
+/* Place a "call hook and return" Thumb stub at an arbitrary aligned slot. */
+static void make_flat_stub(unsigned char *slot, void *hook)
+{
+    static const unsigned char proto[0x18] = {
+        0x2d, 0xe9, 0x0f, 0x50, 0xdf, 0xf8, 0x0c, 0xc0,
+        0xe0, 0x47, 0x00, 0xbf, 0xbd, 0xe8, 0x0f, 0x50,
+        0x70, 0x47, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    };
+    memcpy(slot, proto, sizeof(proto));
+    *(unsigned int *)(slot + 0x14) = (unsigned int)(uintptr_t)hook;
+    __builtin___clear_cache((char *)slot, (char *)slot + sizeof(proto));
+}
+
+/* Overwrite an ARM PLT veneer with an absolute movw/movt/bx jump.  The
+ * veneers are 16-byte slots and the callers reach them with BLX, so ARM
+ * encodings are required.  This bypasses lazy binding entirely. */
+static void patch_plt_veneer(unsigned long vaddr, unsigned long target)
+{
+    unsigned int *p = (unsigned int *)(g_libart_base + vaddr);
+    unsigned int lo = (unsigned int)target & 0xffffu;
+    unsigned int hi = (unsigned int)(target >> 16) & 0xffffu;
+    unsigned int w0 = 0xE300C000u | ((lo >> 12) << 16) | (lo & 0xfffu);
+    unsigned int w1 = 0xE340C000u | ((hi >> 12) << 16) | (hi & 0xfffu);
+    unsigned int w2 = 0xE12FFF1Cu;              /* bx ip */
+    char b[96];
+    int n;
+    if (!g_libart_base)
+        return;
+    if (p[0] == w0 && p[1] == w1 && p[2] == w2)
+        return;
+    if (mprotect((void *)((unsigned long)p & ~0xfffUL), 0x1000,
+                 PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+        return;
+    p[0] = w0;
+    p[1] = w1;
+    p[2] = w2;
+    __builtin___clear_cache((char *)p, (char *)p + 12);
+    mprotect((void *)((unsigned long)p & ~0xfffUL), 0x1000,
+             PROT_READ | PROT_EXEC);
+    n = snprintf(b, sizeof(b), "PLTFIX vaddr=%lx target=%lx\n",
+                 vaddr, target);
+    if (n > 0)
+        write(2, b, (size_t)n);
+}
+
+/* The WS1 loader can re-resolve libart's lazy PLT slots when more stub
+ * libraries are loaded after fork.  ZeroAndReleasePages was observed
+ * resolving to the module placed immediately after our anonymous stub page
+ * (stub + 0x20000).  Pin both libartbase slots to the real entries and,
+ * more importantly, bypass the GOT by rewriting the PLT veneers. */
+static void fix_art_got_slots(void)
+{
+    unsigned int zv, mv;
+    volatile unsigned int *z, *m;
+    if (!g_libart_base || !g_libartbase_base)
+        return;
+    zv = (unsigned int)(g_libartbase_base + 0x1dda0) | 1u;
+    mv = (unsigned int)(g_libartbase_base + 0x1ce14) | 1u;
+    z = (volatile unsigned int *)(g_libart_base + 0x506458);
+    m = (volatile unsigned int *)(g_libart_base + 0x506294);
+    if (*z != zv) {
+        *z = zv;
+        SAY("ZRPGOT: fixed libart slot\n");
+    }
+    if (*m != mv) {
+        *m = mv;
+        SAY("MDNZGOT: fixed libart slot\n");
+    }
+    patch_plt_veneer(0x4fc1d0,
+                     ((g_zrp_stub ? g_zrp_stub :
+                       g_libartbase_base + 0x1dda0) | 1u));
+    patch_plt_veneer(0x4fbac0,
+                     ((g_mdnz_stub ? g_mdnz_stub :
+                       g_libartbase_base + 0x1ce14) | 1u));
+}
+
 void a11_zrp_hook(void *addr, unsigned int len)
 {
+    fix_art_got_slots();
     static int logged;
     if (!addr || !len)
         return;
@@ -2005,6 +2123,7 @@ void a11_zrp_hook(void *addr, unsigned int len)
 
 void a11_mdnz_hook(void *self)
 {
+    fix_art_got_slots();
     char *p = (char *)self;
     void *base;
     unsigned int size;
@@ -2087,10 +2206,16 @@ static void install_artbase_zero_hooks(void)
         SAY("ZBASE: no code page\n");
         return;
     }
+    g_libartbase_base = base;
+    g_zrp_stub = (unsigned long)(slotpage + 0x100);
+    g_mdnz_stub = (unsigned long)(slotpage + 0x140);
+    make_flat_stub((unsigned char *)g_zrp_stub, (void *)&a11_zrp_hook);
+    make_flat_stub((unsigned char *)g_mdnz_stub, (void *)&a11_mdnz_hook);
     install_flat_hook(base + 0x1dda0, (void *)&a11_zrp_hook,
                       slotpage + 0x00, 0xe92d, "ZRP");
     install_flat_hook(base + 0x1ce14, (void *)&a11_mdnz_hook,
                       slotpage + 0x40, 0xb5f0, "MDNZ");
+    fix_art_got_slots();
 }
 
 /* ---- android::ibinderForJavaObject() probe ----
@@ -3533,6 +3658,20 @@ static void zyg_noop(void *env, void *cls)
     (void)cls;
 }
 
+static int zyg_false(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    return 0;
+}
+
+static int zyg_neg1(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    return -1;
+}
+
 /* android.os.Trace: tracing disabled, so all tag queries are false. */
 static long long zyg_trace_tags(void *env, void *cls)
 {
@@ -4265,6 +4404,33 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
         if (!har) {
             SAY("CHILDREG: dlopen failed\n");
         } else {
+            /* libsqlite.so is dlopen'd lazily by the SQLite JNI registration
+             * (register_android_database_SQLiteGlobal calls into sqlite3),
+             * i.e. after the earlier GOT pass.  Without interposing it, QNX
+             * pthread_mutex_init writes a QNX-sized mutex over bionic's
+             * 4-byte pthread_mutex_t, which sits on the SQLite stack frame
+             * right below its canary.  Preload and interpose before the
+             * registration loop. */
+            dlopen("/accounts/devuser/a11art/androidlibs/libsqlite.so",
+                   RTLD_NOW | RTLD_GLOBAL);
+            /* Load the real libhwui (as libhwui_r.so) *before* the GOT pass
+             * so its dlsym() goes through a11_dlsym and can resolve the
+             * AHardwareBuffer glue that QNX's RTLD_DEFAULT cannot see. */
+            g_hwui_real = dlopen(
+                "/accounts/devuser/a11art/androidlibs/libhwui_r.so", RTLD_NOW);
+            {
+                char hb[96];
+                int hn = snprintf(hb, sizeof(hb), "HWUIREAL %p\n",
+                                  g_hwui_real);
+                if (hn > 0)
+                    write(2, hb, (size_t)hn);
+            }
+            load_maps();
+            interpose_pthreads();
+            /* Fake the whole SurfaceControl/Transaction native surface; the
+             * display-query subset is re-registered with real fakes below. */
+            install_extra_jni(env);
+            SAY("CHILDREG: extra SurfaceControl JNI -> installed\n");
             static const char *syms[] = {
                 "_ZN7android37register_android_content_AssetManagerEP7_JNIEnv",
                 "_ZN7android38register_android_content_res_ApkAssetsEP7_JNIEnv",
@@ -4291,6 +4457,37 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                 "_ZN7android42register_android_view_DisplayEventReceiverEP7_JNIEnv",
                 "_ZN7android50register_android_os_incremental_IncrementalManagerEP7_JNIEnv",
                 "_ZN7android57register_com_android_internal_content_NativeLibraryHelperEP7_JNIEnv",
+                "_ZN7android42register_android_database_SQLiteConnectionEP7_JNIEnv",
+                "_ZN7android38register_android_database_SQLiteGlobalEP7_JNIEnv",
+                "_ZN7android37register_android_database_SQLiteDebugEP7_JNIEnv",
+                "_ZN7android38register_android_database_CursorWindowEP7_JNIEnv",
+                "_ZN7android27register_android_os_SELinuxEP7_JNIEnv",
+                "_Z34register_android_media_AudioSystemP7_JNIEnv",
+                "_Z33register_android_media_AudioTrackP7_JNIEnv",
+                "_Z34register_android_media_AudioRecordP7_JNIEnv",
+                "_Z38register_android_media_AudioAttributesP7_JNIEnv",
+                "_Z45register_android_media_AudioProductStrategiesP7_JNIEnv",
+                "_Z40register_android_media_AudioVolumeGroupsP7_JNIEnv",
+                "_Z44register_android_media_AudioDeviceAttributesP7_JNIEnv",
+                "_Z37register_android_media_MicrophoneInfoP7_JNIEnv",
+                "_ZN7android36register_android_util_MemoryIntArrayEP7_JNIEnv",
+                "_ZN7android30register_android_os_MemoryFileEP7_JNIEnv",
+                "_ZN7android32register_android_os_SharedMemoryEP7_JNIEnv",
+                "_ZN7android32register_android_os_NativeHandleEP7_JNIEnv",
+                "_ZN7android31register_android_os_VintfObjectEP7_JNIEnv",
+                "_ZN7android34register_android_os_UEventObserverEP7_JNIEnv",
+                "_ZN7android35register_android_app_ActivityThreadEP7_JNIEnv",
+                "_ZN7android34register_android_view_InputChannelEP7_JNIEnv",
+                "_ZN7android40register_android_view_InputEventReceiverEP7_JNIEnv",
+                "_Z39register_android_hardware_SensorManagerP7_JNIEnv",
+                "_Z54register_android_hardware_display_DisplayManagerGlobalP7_JNIEnv",
+                "_ZN7android30register_android_view_KeyEventEP7_JNIEnv",
+                "_ZN7android33register_android_view_MotionEventP7_JNIEnv",
+                "_ZN7android33register_android_view_InputDeviceEP7_JNIEnv",
+                "_ZN7android29register_android_view_SurfaceEP7_JNIEnv",
+                "_ZN7android36register_android_view_SurfaceSessionEP7_JNIEnv",
+                "register_android_graphics_classes",
+                "register_android_graphics_GraphicsStatsService",
             };
             const int nsyms = (int)(sizeof(syms) / sizeof(syms[0]));
             int ri;
@@ -4299,6 +4496,11 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                 int (*fn)(void *) = 0;
                 if (ri != 20)
                     fn = (int (*)(void *))dlsym(har, syms[ri]);
+                if (!fn)
+                    fn = (int (*)(void *))dlsym(RTLD_DEFAULT, syms[ri]);
+                if (g_hwui_real &&
+                    strcmp(syms[ri], "register_android_graphics_classes") == 0)
+                    fn = (int (*)(void *))dlsym(g_hwui_real, syms[ri]);
                 if (ri == 0 && fn)
                     asset_fn = (void *)fn;
                 if (ri == 20 && !fn && asset_fn)
@@ -4457,6 +4659,57 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                     if (dcls) {
                         SAY("CHILDREG: DisplayEventReceiver stubs -> ");
                         say_num("", rn(env, dcls, dj, 3));
+                        SAY("\n");
+                    }
+                }
+                {
+                    void *sscls = fc2(env, "android/view/SurfaceSession");
+                    struct { const char *name; const char *sig; void *fn; } ssj[2];
+                    ssj[0].name = "nativeCreate";
+                    ssj[0].sig = "()J";
+                    ssj[0].fn = (void *)zyg_zero_long;
+                    ssj[1].name = "nativeDestroy";
+                    ssj[1].sig = "(J)V";
+                    ssj[1].fn = (void *)zyg_noop;
+                    if (sscls) {
+                        SAY("CHILDREG: SurfaceSession stubs -> ");
+                        say_num("", rn(env, sscls, ssj, 2));
+                        SAY("\n");
+                    }
+                }
+                {
+                    void *scls = fc2(env, "android/hardware/SystemSensorManager");
+                    struct { const char *name; const char *sig; void *fn; } sj[9];
+                    sj[0].name = "nativeClassInit";
+                    sj[0].sig = "()V";
+                    sj[0].fn = (void *)zyg_noop;
+                    sj[1].name = "nativeConfigDirectChannel";
+                    sj[1].sig = "(JIII)I";
+                    sj[1].fn = (void *)zyg_neg1;
+                    sj[2].name = "nativeCreate";
+                    sj[2].sig = "(Ljava/lang/String;)J";
+                    sj[2].fn = (void *)zyg_dummy_long;
+                    sj[3].name = "nativeCreateDirectChannel";
+                    sj[3].sig = "(JJIILandroid/hardware/HardwareBuffer;)I";
+                    sj[3].fn = (void *)zyg_neg1;
+                    sj[4].name = "nativeDestroyDirectChannel";
+                    sj[4].sig = "(JI)V";
+                    sj[4].fn = (void *)zyg_noop;
+                    sj[5].name = "nativeGetDynamicSensors";
+                    sj[5].sig = "(JLjava/util/List;)V";
+                    sj[5].fn = (void *)zyg_noop;
+                    sj[6].name = "nativeGetSensorAtIndex";
+                    sj[6].sig = "(JLandroid/hardware/Sensor;I)Z";
+                    sj[6].fn = (void *)zyg_false;
+                    sj[7].name = "nativeIsDataInjectionEnabled";
+                    sj[7].sig = "(J)Z";
+                    sj[7].fn = (void *)zyg_false;
+                    sj[8].name = "nativeSetOperationParameter";
+                    sj[8].sig = "(JII[F[I)I";
+                    sj[8].fn = (void *)zyg_neg1;
+                    if (scls) {
+                        SAY("CHILDREG: SystemSensorManager stubs -> ");
+                        say_num("", rn(env, scls, sj, 9));
                         SAY("\n");
                     }
                 }
@@ -4844,6 +5097,21 @@ int main(int argc, char **argv)
     const char *lib = argc > 2 ? argv[2] : "/accounts/devuser/a11art/libart.so";
     setup_zygote_socket();
     const char *mode = argc > 1 ? argv[1] : "getdef";
+
+    if (strcmp(mode, "socktest") == 0) {
+        void *hs = dlopen("libsocket.so.3", RTLD_NOW);
+        int (*sp)(int, int, int, int *) =
+            hs ? (int (*)(int, int, int, int *))dlsym(hs, "socketpair") : 0;
+        int sv[2];
+        int r5 = sp ? sp(1, 5, 0, sv) : -99;
+        int r1 = sp ? sp(1, 1, 0, sv) : -99;
+        char b[128];
+        int n = snprintf(b, sizeof(b), "SOCKTEST sp=%p seqpacket=%d stream=%d\n",
+                         (void *)sp, r5, r1);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return 0;
+    }
 
     if (strcmp(mode, "slots") == 0) {
         report_missing_slots();

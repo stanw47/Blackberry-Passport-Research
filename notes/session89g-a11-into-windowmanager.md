@@ -1,0 +1,112 @@
+# Session 89g — from the kResolving CHECK into WindowManagerService
+
+## Headline
+
+system_server now reaches `startOtherServices` and starts WindowManagerService.
+The boot no longer dies on ART, Binder, PackageManager, SettingsProvider or
+the input stack; the current frontier is the display/SurfaceControl boundary
+(no SurfaceFlinger).
+
+## Blockers cleared in this session (in order)
+
+1. **Stale heap / kResolving CHECK** (previous entry): patched
+   `art::ZeroAndReleasePages` and `art::MemMap::MadviseDontNeedAndZero` in
+   libartbase to zero pages, because `kMadviseZeroes` is true in this build and
+   QNX treats `madvise` as a hint.
+2. **Binder `ibinderForJavaObject` crash**: `libandroid_runtime.so` was above
+   the 4 MB `/proc/self/mappings` buffer, so its GOT was never interposed and
+   QNX's `pthread_mutex_init` overwrote `android::Mutex` in
+   `JavaBBinderHolder`, clobbering `wp<JavaBBinder>`. Buffer raised to 20 MB and
+   a second `interpose_pthreads()` runs after libandroid_runtime is mapped.
+3. **`ZeroAndReleasePages` resolving into a stub library**: the WS1 loader's
+   lazy binding is unusable for these modules (GOT[1] link map is invalid), so
+   the PLT veneers `0x4fc1d0`/`0x4fbac0` are rewritten with absolute
+   `movw/movt/bx` jumps to flat Thumb trampolines that call the hooks.
+4. **BatteryService health HAL**: `services.jar` patched so
+   `registerHealthCallback` returns instead of calling
+   `RemoteException.rethrowFromSystemServer()` (`services.health2.jar`,
+   dex offset `0x32a5be`, `invoke` → `return-void`).
+5. **SettingsProvider**:
+   - staged `SettingsProvider.apk` (runs in the `system` process);
+   - created `/data/user_de/0/com.android.providers.settings/databases`;
+   - registered `SQLiteConnection`/`SQLiteGlobal`/`SQLiteDebug`/`CursorWindow`
+     JNI;
+   - `pthread_mutexattr_*`/`pthread_condattr_*` shims (QNX's attr structs are
+     bigger than bionic's 4-byte ones and were smashing the SQLite stack
+     canary);
+   - bionic→QNX `open()` flag translation (`O_CREAT` 0x40 vs 0x100): settings.db
+     was never created before;
+   - `fcntl` record locks emulated as success (single process);
+   - `/data` mapped onto `$ANDROID_DATA` for all path-taking libc wrappers;
+   - `statvfs` translated to the bionic struct layout plus a path mapping;
+   - ashmem emulated on QNX `/dev/shmem` (CursorWindow).
+6. **AMS `DevelopmentSettingsObserver`**: staged `Shell.apk`
+   (`com.android.shell`).
+7. **`getrandom`**: implemented from `/dev/urandom` and wired to syscall 384;
+   BoringSSL aborts without it.
+8. **`libandroid_servers.so`**: the real library pulls in ~230 HIDL libs and
+   crashes while loading one of them.  Replaced it with a generated stub that
+   registers every `com.android.server` native method (263 methods / 50
+   classes) against return-type-appropriate no-ops, including
+   `VibratorService.vibratorInit` and `InputManagerService.nativeInit`.
+   Generator: `gen_servers_stub.py`.
+9. **Graphics JNI**: a generated `stubs/libhwui.so` shadows the real library,
+   so `register_android_graphics_classes` was a no-op.  The real libhwui is
+   loaded as `libhwui_r.so` (soname patched) and used only for the graphics
+   registration; `dlsym` interception supplies the
+   `AHardwareBuffer_*`/`ANativeWindow_*`/`ASurfaceTexture_*`/`AImage*` glue.
+10. **Input**: real `libinput.so` installed over the stub; `socketpair`
+    `SOCK_SEQPACKET` emulated with `SOCK_STREAM`; InputChannel and
+    InputEventReceiver JNI groups registered.
+11. **Signal numbers**: the probe's own `sigaction(SIGBUS)` was going through
+    the bionic→QNX translator (QNX SIGBUS 10 → SIGUSR1 16), so real SIGBUS
+    faults terminated without a dump.  Fault handlers now use raw QNX
+    `sigaction`.
+12. **WMS display plumbing**:
+    - `SurfaceSession.nativeCreate/nativeDestroy` stubbed (the real
+      `SurfaceComposerClient` constructor resolves to a stub and returns 0,
+      so `incStrong(null)` crashed);
+    - `SystemSensorManager` natives stubbed (nativeCreate blocked on the absent
+      sensor service and tripped the Watchdog);
+    - all 88 `android.view.SurfaceControl`/`Transaction` natives are now
+      generated as signature-correct stubs (`gen_jni_stubs.py` →
+      `jni_extra.h`, `install_extra_jni()`), with the existing display-query
+      fakes re-registered afterwards.
+
+## Current state
+
+`out/zy415.txt` (run in progress at the time of writing) is the first attempt
+with the SurfaceControl stubs.  The prior run (`zy414.txt`) reached
+`SystemServerTiming: StartWindowManagerService` and then the Watchdog killed
+the process with:
+
+```
+Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main)
+Watchdog:     at android.view.SurfaceControl.nativeCreate(Native Method)
+Watchdog:     at android.view.SurfaceControl.<init>(SurfaceControl.java:988)
+Watchdog:     at android.view.SurfaceControl$Builder.build(SurfaceControl.java:657)
+Watchdog:     at com.android.server.wm.DisplayContent.<init>(DisplayContent.java:996)
+```
+
+The Watchdog report also shows `/data/system/dropbox` missing; create it on the
+device when convenient.
+
+## Device state
+
+- probe + compat deployed; `libs/libandroid_servers.so` = generated stub
+  (real copy: `libs/libandroid_servers.so.oldstub` is the previous 5 KB stub;
+  the full real library is in `servlibs/`).
+- `stubs/libinput.so` = real libinput (backup `libinput.so.oldstub`).
+- `stubs/libpdfium.so` = FPDF stub (backup `libpdfium.so.old`).
+- `androidlibs/libhwui_r.so` = real libhwui with soname patched to
+  `libhwui_so`.
+- `root/priv-app/{SettingsProvider,Shell,LineageSettingsProvider}` staged.
+- `servlibs/` holds the 234-library closure (unused now, kept for future
+  reference).
+- `/apex` and `A11_IMAGE` unchanged.
+
+## Next
+
+1. Confirm `zy415` gets past `DisplayContent`/`SurfaceControl.nativeCreate`.
+2. Then chase the next blocker until `PHASE_500/550/600`; `startHomeActivity`
+   and SystemUI will need `SystemUI.apk` and more of the app layer.

@@ -24,6 +24,7 @@
 #include <time.h>
 #include <stdarg.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/socket.h>
 #include <sys/mman.h>
 #include <signal.h>
@@ -68,6 +69,9 @@ static q_cond_timedwait_fn q_cond_timedwait;
 static q_cond_signal_fn q_cond_signal;
 static q_cond_broadcast_fn q_cond_broadcast;
 static q_cond_destroy_fn q_cond_destroy;
+int a11_socketpair(int domain, int type, int protocol, int *sv);
+ssize_t a11_getrandom(void *buf, size_t len, unsigned flags);
+static int bq_open_flags(int f);
 static q_rw_init_fn q_rw_init;
 static q_rw_rdlock_fn q_rw_rdlock;
 static q_rw_wrlock_fn q_rw_wrlock;
@@ -438,6 +442,117 @@ static void b_pthread_init(void)
             q_socketpair = (int (*)(int, int, int, int *))dlsym(hs, "socketpair");
         }
     }
+}
+
+/* Bionic's pthread_mutexattr_t / pthread_condattr_t are 4-byte objects;
+ * QNX's are struct _sync_attr (larger).  If these calls reach QNX libc
+ * directly, the QNX init writes past the caller's 4-byte stack slot and
+ * destroys the adjacent stack canary (observed in libsqlite.so during
+ * SettingsProvider DB creation).  Keep them entirely inside the bionic
+ * layout; a11_pthread_mutex_init ignores the attr anyway. */
+int a11_pthread_mutexattr_init(void *a)
+{
+    if (!a)
+        return EINVAL;
+    *(volatile unsigned int *)a = 0;
+    return 0;
+}
+
+int a11_pthread_mutexattr_destroy(void *a)
+{
+    (void)a;
+    return 0;
+}
+
+int a11_pthread_mutexattr_settype(void *a, int type)
+{
+    if (!a || type < 0 || type > 2)
+        return EINVAL;
+    *(volatile unsigned int *)a =
+        (*(volatile unsigned int *)a & ~3u) | (unsigned)type;
+    return 0;
+}
+
+int a11_pthread_mutexattr_gettype(const void *a, int *type)
+{
+    if (!a || !type)
+        return EINVAL;
+    *type = (int)(*(const volatile unsigned int *)a & 3u);
+    return 0;
+}
+
+int a11_pthread_mutexattr_setpshared(void *a, int pshared)
+{
+    if (!a || pshared != 0)
+        return EINVAL;
+    return 0;
+}
+
+int a11_pthread_mutexattr_getpshared(const void *a, int *pshared)
+{
+    if (!a || !pshared)
+        return EINVAL;
+    *pshared = 0;
+    return 0;
+}
+
+int a11_pthread_condattr_init(void *a)
+{
+    if (!a)
+        return EINVAL;
+    *(volatile unsigned int *)a = 0;
+    return 0;
+}
+
+int a11_pthread_condattr_destroy(void *a)
+{
+    (void)a;
+    return 0;
+}
+
+int a11_pthread_condattr_setclock(void *a, int clock)
+{
+    if (!a)
+        return EINVAL;
+    *(volatile unsigned int *)a =
+        (*(volatile unsigned int *)a & ~3u) | ((unsigned)clock & 3u);
+    return 0;
+}
+
+int a11_pthread_condattr_getclock(const void *a, int *clock)
+{
+    if (!a || !clock)
+        return EINVAL;
+    *clock = (int)(*(const volatile unsigned int *)a & 3u);
+    return 0;
+}
+
+int a11_pthread_condattr_setpshared(void *a, int pshared)
+{
+    if (!a || pshared != 0)
+        return EINVAL;
+    return 0;
+}
+
+int a11_pthread_rwlockattr_init(void *a)
+{
+    if (!a)
+        return EINVAL;
+    *(volatile unsigned int *)a = 0;
+    return 0;
+}
+
+int a11_pthread_rwlockattr_destroy(void *a)
+{
+    (void)a;
+    return 0;
+}
+
+int a11_pthread_rwlockattr_setpshared(void *a, int pshared)
+{
+    if (!a || pshared != 0)
+        return EINVAL;
+    return 0;
 }
 
 int a11_pthread_mutex_init(void *m, const void *attr)
@@ -958,14 +1073,39 @@ static const char *a11_map_system_path(const char *path, char *buf, size_t n)
 {
     const char *root;
     struct stat st;
-    if (!path || path[0] != '/' || strncmp(path, "/system/", 8) != 0)
+    if (!path || path[0] != '/')
         return path;
     root = getenv("ANDROID_ROOT");
     if (!root || !*root || strcmp(root, "/system") == 0)
         return path;
-    snprintf(buf, n, "%s/%s", root, path + 8);
-    if (q_stat && q_stat(buf, &st) == 0)
+    if (strncmp(path, "/system/", 8) == 0) {
+        snprintf(buf, n, "%s/%s", root, path + 8);
+        if (q_stat && q_stat(buf, &st) == 0)
+            return buf;
+        return path;
+    }
+    if (strcmp(path, "/system") == 0) {
+        snprintf(buf, n, "%s", root);
+        if (q_stat && q_stat(buf, &st) == 0)
+            return buf;
+        return path;
+    }
+    /* The framework uses the literal Android paths /data and /cache.
+     * Redirect them onto the staged root; unlike /system this must happen
+     * even when the leaf does not exist yet, or O_CREAT lands elsewhere. */
+    if (strcmp(path, "/data") == 0 || strncmp(path, "/data/", 6) == 0) {
+        const char *d = getenv("ANDROID_DATA");
+        if (d && *d)
+            snprintf(buf, n, "%s%s", d, path + 5);
+        else
+            snprintf(buf, n, "%s%s", root, path);
         return buf;
+    }
+    if (strcmp(path, "/cache") == 0 || strncmp(path, "/cache/", 7) == 0) {
+        snprintf(buf, n, "%s/cache%s", root, path + 6);
+        if (q_stat && q_stat(buf, &st) == 0)
+            return buf;
+    }
     return path;
 }
 
@@ -992,6 +1132,78 @@ int a11_stat(const char *path, void *buf)
         return -1;
     fill_bionic_stat(buf, &q);
     return 0;
+}
+
+/* QNX's struct statvfs has an extra f_basetype[16] before f_flag, so the
+ * bionic layout expected by libcore must be filled explicitly.  Only the
+ * scalar fields that libcore exposes matter here. */
+static void fill_bionic_statvfs(void *out, const struct statvfs *q)
+{
+    unsigned long *o = (unsigned long *)out;
+    o[0] = (unsigned long)q->f_bsize;
+    o[1] = (unsigned long)q->f_frsize;
+    o[2] = (unsigned long)q->f_blocks;
+    o[3] = (unsigned long)q->f_bfree;
+    o[4] = (unsigned long)q->f_bavail;
+    o[5] = (unsigned long)q->f_files;
+    o[6] = (unsigned long)q->f_ffree;
+    o[7] = (unsigned long)q->f_favail;
+    o[8] = (unsigned long)q->f_fsid;
+    o[9] = (unsigned long)q->f_flag;
+    o[10] = (unsigned long)q->f_namemax;
+}
+
+int a11_statvfs(const char *path, void *buf)
+{
+    static int (*q_statvfs)(const char *, struct statvfs *);
+    struct statvfs q;
+    char rb[512];
+    const char *rp;
+    if (!buf)
+        return -1;
+    if (!q_statvfs) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_statvfs = h ? (int (*)(const char *, struct statvfs *))
+            dlsym(h, "statvfs") : 0;
+    }
+    if (!q_statvfs)
+        return -1;
+    rp = a11_map_system_path(path, rb, sizeof(rb));
+    memset(&q, 0, sizeof(q));
+    if (q_statvfs(rp, &q) != 0)
+        return -1;
+    fill_bionic_statvfs(buf, &q);
+    return 0;
+}
+
+int a11_fstatvfs(int fd, void *buf)
+{
+    static int (*q_fstatvfs)(int, struct statvfs *);
+    struct statvfs q;
+    if (!buf)
+        return -1;
+    if (!q_fstatvfs) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_fstatvfs = h ? (int (*)(int, struct statvfs *))
+            dlsym(h, "fstatvfs") : 0;
+    }
+    if (!q_fstatvfs)
+        return -1;
+    memset(&q, 0, sizeof(q));
+    if (q_fstatvfs(fd, &q) != 0)
+        return -1;
+    fill_bionic_statvfs(buf, &q);
+    return 0;
+}
+
+int a11_statvfs64(const char *path, void *buf)
+{
+    return a11_statvfs(path, buf);
+}
+
+int a11_fstatvfs64(int fd, void *buf)
+{
+    return a11_fstatvfs(fd, buf);
 }
 
 int a11_lstat(const char *path, void *buf)
@@ -1162,12 +1374,31 @@ int SetSpecialSignalHandlerFn(int signal, void *fn)
 }
 
 void *__loader_dlsym(void *handle, const char *symbol, const void *caller);
+void *AHardwareBuffer_fromHardwareBuffer(void *env, void *obj);
+void *AHardwareBuffer_toHardwareBuffer(void *env, void *buf);
+
+static void *a11_null_stub(void)
+{
+    return 0;
+}
 
 void *a11_dlsym(void *handle, const char *name)
 {
     void *r;
     if (name && strcmp(name, "SetSpecialSignalHandlerFn") == 0)
         return (void *)SetSpecialSignalHandlerFn;
+    if (name && strcmp(name, "AHardwareBuffer_fromHardwareBuffer") == 0)
+        return (void *)AHardwareBuffer_fromHardwareBuffer;
+    if (name && strcmp(name, "AHardwareBuffer_toHardwareBuffer") == 0)
+        return (void *)AHardwareBuffer_toHardwareBuffer;
+    /* libhwui aborts if any of these graphics glue symbols are absent, but
+     * their real implementations are backed by the (absent) graphics HAL. */
+    if (name &&
+        (strncmp(name, "ANativeWindow_", 14) == 0 ||
+         strncmp(name, "AHardwareBuffer_", 16) == 0 ||
+         strncmp(name, "ASurfaceTexture_", 16) == 0 ||
+         strncmp(name, "AImage", 6) == 0))
+        return (void *)a11_null_stub;
     r = __loader_dlsym(handle, name, 0);
     return r;
 }
@@ -1305,6 +1536,26 @@ int a11_setsockopt(int fd, int level, int optname, const void *optval,
     return q_setsockopt(fd, level, optname, optval, optlen);
 }
 
+/* QNX does not implement SOCK_SEQPACKET for AF_UNIX; Android's
+ * InputChannel relies on it.  Stream sockets preserve the required
+ * connected-pair semantics for bring-up. */
+int a11_socketpair(int domain, int type, int protocol, int *sv)
+{
+    int r;
+    if (!q_socketpair) {
+        void *h = dlopen("libsocket.so.3", RTLD_NOW);
+        if (h)
+            q_socketpair = (int (*)(int, int, int, int *))
+                dlsym(h, "socketpair");
+    }
+    if (!q_socketpair)
+        return -1;
+    r = q_socketpair(domain, type & 0xf, protocol, sv);
+    if (r != 0 && (type & 0xf) == 5)
+        r = q_socketpair(domain, (type & ~0xf) | 1, protocol, sv);
+    return r;
+}
+
 int a11_madvise(void *addr, size_t len, int advice)
 {
     /* ART's kMadviseZeroes users are patched at the source instead
@@ -1312,6 +1563,20 @@ int a11_madvise(void *addr, size_t len, int advice)
      * libartbase.so), so the generic shim stays a hint-only no-op. */
     (void)addr; (void)len; (void)advice;
     return 0;
+}
+
+/* The Android runtime must believe it runs as SYSTEM_UID (1000), otherwise
+ * system_server's own permission checks fail (e.g. MANAGE_USERS while
+ * starting OverlayManagerService).  The QNX process still runs as the real
+ * devuser uid for file access; only the Android-visible identity changes. */
+int a11_getuid(void)
+{
+    return 1000;
+}
+
+int a11_geteuid(void)
+{
+    return 1000;
 }
 
 int a11_prctl(int option, unsigned long a2, unsigned long a3,
@@ -1579,7 +1844,7 @@ long a11_syscall(long number, ...)
     case 54:   /* ioctl */
         return q_ioctl ? q_ioctl((int)a, (unsigned long)b, (void *)c) : -1;
     case 55:   /* fcntl */
-        return q_fcntl ? q_fcntl((int)a, (int)b, c) : -1;
+        return a11_fcntl((int)a, (int)b, c);
     case 281:  /* socket */
         return q_socket ? q_socket((int)a, (int)b & 0xf, (int)c) : -1;
     case 282:  /* bind */
@@ -1587,9 +1852,12 @@ long a11_syscall(long number, ...)
     case 283:  /* connect */
         return q_connect ? q_connect((int)a, (const void *)b, (unsigned int)c) : -1;
     case 288:  /* socketpair */
-        return q_socketpair ? q_socketpair((int)a, (int)b & 0xf, (int)c, (int *)d) : -1;
+        return a11_socketpair((int)a, (int)b & 0xf, (int)c, (int *)d);
     case 5:    /* open */
-        return q_open ? q_open((const char *)a, (int)b, (int)c) : -1;
+        return q_open ? q_open((const char *)a, bq_open_flags((int)b),
+                               (int)c) : -1;
+    case 384:  /* getrandom */
+        return (long)a11_getrandom((void *)a, (size_t)b, (unsigned)c);
     case 3:    /* read */
         return q_read ? q_read((int)a, (void *)b, (size_t)c) : -1;
     case 4:    /* write */
@@ -2525,6 +2793,232 @@ int a11_ioctl(int fd, unsigned long req, void *arg)
     return q_ioctl ? q_ioctl(fd, req, arg) : -1;
 }
 
+/* bionic and QNX use different bit values for the open(2) flags.  Passing
+ * bionic flags straight to QNX means O_CREAT (0x40) becomes QNX O_RSYNC, so
+ * sqlite's attempt to create settings.db fails with ENOENT.  Translate the
+ * flags we care about. */
+static int bq_open_flags(int f)
+{
+    int r = f & 3;                    /* O_RDONLY/WRONLY/RDWR are identical */
+    if (f & 0x40)     r |= 0x100;     /* O_CREAT    bionic 0x40  -> qnx 0x100 */
+    if (f & 0x80)     r |= 0x400;     /* O_EXCL     bionic 0x80  -> qnx 0x400 */
+    if (f & 0x100)    r |= 0x800;     /* O_NOCTTY   bionic 0x100 -> qnx 0x800 */
+    if (f & 0x200)    r |= 0x200;     /* O_TRUNC    same value */
+    if (f & 0x400)    r |= 0x8;       /* O_APPEND   bionic 0x400 -> qnx 000010 */
+    if (f & 0x800)    r |= 0x80;      /* O_NONBLOCK bionic 0x800 -> qnx 000200 */
+    if (f & 0x100000) r |= 0x20;      /* O_SYNC     bionic 0x101000 -> qnx 000040 */
+    else if (f & 0x1000) r |= 0x10;   /* O_DSYNC    bionic 0x1000 -> qnx 000020 */
+    if (f & 0x20000)  r |= 0x1000;    /* O_NOFOLLOW bionic 0x20000 -> qnx 010000 */
+    if (f & 0x80000)  r |= 0x2000;    /* O_CLOEXEC  bionic 0x80000 -> qnx 020000 */
+    /* O_DIRECT/O_DIRECTORY/O_PATH have no matching QNX bits here; drop. */
+    return r;
+}
+
+/* bionic's struct flock on this 32-bit ABI is 16 bytes; QNX's is 32 bytes
+ * with a different field order.  Rather than risk misinterpreting it, treat
+ * the advisory record locks as always granted: only system_server accesses
+ * these databases right now, so there is no real contention. */
+int a11_fcntl(int fd, int cmd, long arg)
+{
+    switch (cmd) {
+    case 5:    /* F_GETLK  */
+    case 12:   /* F_GETLK64 */
+        if (arg)
+            *(short *)(void *)arg = 2;   /* F_UNLCK */
+        return 0;
+    case 6:    /* F_SETLK  */
+    case 7:    /* F_SETLKW */
+    case 13:   /* F_SETLK64 */
+    case 14:   /* F_SETLKW64 */
+        return 0;
+    default:
+        return q_fcntl ? q_fcntl(fd, cmd, arg) : -1;
+    }
+}
+
+int a11_fcntl64(int fd, int cmd, long arg)
+{
+    return a11_fcntl(fd, cmd, arg);
+}
+
+/* Android's ashmem is a Linux driver.  QNX has POSIX shared memory under
+ * /dev/shmem, which supports mmap like ashmem.  Provide the six libcutils
+ * ashmem entry points libandroid_runtime imports.  The sizes are small
+ * (CursorWindow is 2 MB), so RAM-backed shmem is fine. */
+int a11_ashmem_create_region(const char *name, size_t size)
+{
+    static volatile int seq;
+    char path[96];
+    unsigned n = (unsigned)__sync_add_and_fetch(&seq, 1);
+    int fd;
+    (void)name;
+    if (!q_open)
+        return -1;
+    snprintf(path, sizeof(path), "/dev/shmem/a11_%d_%u",
+             (int)getpid(), n);
+    fd = q_open(path, 0x100 | 0x2 | 0x400, 0600);  /* CREAT|RDWR|EXCL */
+    if (fd < 0)
+        return -1;
+    if (ftruncate(fd, (off_t)size) != 0) {
+        q_close(fd);
+        unlink(path);
+        return -1;
+    }
+    unlink(path);   /* anonymous once open, like ashmem */
+    return fd;
+}
+
+int a11_ashmem_set_prot_region(int fd, int prot)
+{
+    (void)fd;
+    (void)prot;
+    return 0;
+}
+
+int a11_ashmem_pin_region(int fd, size_t offset, size_t len)
+{
+    (void)fd;
+    (void)offset;
+    (void)len;
+    return 0;
+}
+
+int a11_ashmem_unpin_region(int fd, size_t offset, size_t len)
+{
+    (void)fd;
+    (void)offset;
+    (void)len;
+    return 0;
+}
+
+int a11_ashmem_valid(int fd)
+{
+    struct stat st;
+    return q_fstat && q_fstat(fd, &st) == 0;
+}
+
+int a11_ashmem_get_size_region(int fd)
+{
+    struct stat st;
+    if (!q_fstat || q_fstat(fd, &st) != 0)
+        return -1;
+    return (int)st.st_size;
+}
+
+/* QNX has /dev/urandom but no Linux getrandom(2).  BoringSSL treats a
+ * failed getrandom as fatal, so back it with /dev/urandom and expose the
+ * libc symbol as well as syscall 384. */
+ssize_t a11_getrandom(void *buf, size_t len, unsigned flags)
+{
+    static int fd = -2;
+    size_t got = 0;
+    (void)flags;
+    if (!buf) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (fd == -2)
+        fd = q_open ? q_open("/dev/urandom", 0, 0) : -1;
+    if (fd >= 0) {
+        while (got < len) {
+            long r = q_read ? q_read(fd, (char *)buf + got, len - got) : -1;
+            if (r < 0) {
+                if (errno == EINTR)
+                    continue;
+                break;
+            }
+            if (r == 0)
+                break;
+            got += (size_t)r;
+        }
+        if (got == len)
+            return (ssize_t)len;
+    }
+    {
+        /* Fallback only for bring-up if /dev/urandom is unavailable. */
+        static uint32_t s = 0x9e3779b9u;
+        size_t i;
+        s ^= (uint32_t)time(0) ^ (uint32_t)getpid() ^
+             (uint32_t)(uintptr_t)buf;
+        for (i = 0; i < len; i++) {
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
+            ((unsigned char *)buf)[i] = (unsigned char)(s >> 24);
+        }
+    }
+    return (ssize_t)len;
+}
+
+/* The WS1 loader resolves JUMP_SLOTs eagerly while dlopen'ing the real
+ * libandroid_servers closure, and bionic fortify names are not in QNX libc.
+ * Export the two names it reports (the compat library is already mapped, so
+ * they are visible to the loader). */
+/* libhwui's graphics registration resolves this symbol with dlsym and
+ * LOG_ALWAYS_FATALs if it is missing.  HardwareBuffer-backed bitmaps are not
+ * used during bring-up, so return null. */
+void *AHardwareBuffer_fromHardwareBuffer(void *env, void *obj)
+{
+    (void)env;
+    (void)obj;
+    return 0;
+}
+
+void *AHardwareBuffer_toHardwareBuffer(void *env, void *buf)
+{
+    (void)env;
+    (void)buf;
+    return 0;
+}
+
+char *__fgets_chk(char *dst, int size, void *stream, size_t dst_len)
+{
+    static char *(*q_fgets)(char *, int, void *);
+    if (!dst || size <= 0)
+        return 0;
+    if ((size_t)size > dst_len) {
+        errno = EOVERFLOW;
+        if (dst_len)
+            dst[0] = 0;
+        return 0;
+    }
+    if (!q_fgets) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_fgets = h ? (char *(*)(char *, int, void *))dlsym(h, "fgets") : 0;
+    }
+    return q_fgets ? q_fgets(dst, size, stream) : 0;
+}
+
+ssize_t __pread_chk(int fd, void *buf, size_t count, int offset,
+                    size_t buflen)
+{
+    static ssize_t (*q_pread)(int, void *, size_t, off_t);
+    if (count > buflen) {
+        errno = EOVERFLOW;
+        return -1;
+    }
+    if (!q_pread) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_pread = h ? (ssize_t (*)(int, void *, size_t, off_t))
+            dlsym(h, "pread") : 0;
+    }
+    return q_pread ? q_pread(fd, buf, count, (off_t)offset) : -1;
+}
+
+/* C++ deleting destructors on objects created by fakes whose lifetime is
+ * not modelled.  The pointer can already be stale by the time delete runs,
+ * so treat delete as a no-op (leak by design for bring-up).  Interposing it
+ * also avoids the broken QNX lazy-binding slot for _ZdlPv. */
+void a11__ZdlPv(void *p)
+{
+    (void)p;
+}
+
+void a11__ZdaPv(void *p)
+{
+    (void)p;
+}
+
 int a11_open(const char *path, int flags, int mode)
 {
     const char *bp = getenv("BINDER_PATH");
@@ -2544,12 +3038,13 @@ int a11_open(const char *path, int flags, int mode)
     }
     char rb[512];
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
-    int r = q_open ? q_open(rp, flags, mode) : -1;
-    if (path && (strstr(path, "boot") || strstr(path, ".art"))) {
+    int r = q_open ? q_open(rp, bq_open_flags(flags), mode) : -1;
+    if (path && (strstr(path, "boot") || strstr(path, ".art") ||
+                 strstr(path, ".db"))) {
         char b[288];
-        int n = snprintf(b, sizeof(b), "OPEN %s%s%s flags=%x -> %d\n",
+        int n = snprintf(b, sizeof(b), "OPEN %s%s%s flags=%x->%x -> %d\n",
                          path, rp != path ? " => " : "", rp != path ? rp : "",
-                         (unsigned)flags, r);
+                         (unsigned)flags, (unsigned)bq_open_flags(flags), r);
         if (n > 0)
             write(2, b, (size_t)n);
     }
@@ -2560,7 +3055,7 @@ int a11_open64(const char *path, int flags, int mode)
 {
     char rb[512];
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
-    int r = q_open ? q_open(rp, flags, mode) : -1;
+    int r = q_open ? q_open(rp, bq_open_flags(flags), mode) : -1;
     if (path && (strstr(path, "boot") || strstr(path, ".art"))) {
         char b[288];
         int n = snprintf(b, sizeof(b), "OPEN64 %s%s%s flags=%x -> %d\n",
@@ -2583,7 +3078,7 @@ int a11_openat(int dirfd, const char *path, int flags, int mode)
         q_openat = h ? (int (*)(int, const char *, int, int))dlsym(h, "openat") : 0;
     }
     rp = a11_map_system_path(path, rb, sizeof(rb));
-    r = q_openat ? q_openat(dirfd, rp, flags, mode) : -1;
+    r = q_openat ? q_openat(dirfd, rp, bq_open_flags(flags), mode) : -1;
     if (path && (strstr(path, "boot") || strstr(path, ".art"))) {
         char b[288];
         int n = snprintf(b, sizeof(b), "OPENAT %s flags=%x -> %d\n",
@@ -3386,12 +3881,38 @@ static void b_from_q_passwd(struct b_passwd *b, const struct q_passwd *q)
     b->pw_shell = q->pw_shell;
 }
 
+static int synthetic_system_passwd(void *pwd, void **result)
+{
+    struct b_passwd *b = (struct b_passwd *)pwd;
+    static char nm[] = "system";
+    static char pw[] = "*";
+    static char home[] = "/";
+    static char shell[] = "/bin/sh";
+    if (!pwd) {
+        if (result)
+            *result = 0;
+        return EINVAL;
+    }
+    b->pw_name = nm;
+    b->pw_passwd = pw;
+    b->pw_uid = 1000;
+    b->pw_gid = 1000;
+    b->pw_gecos = nm;
+    b->pw_dir = home;
+    b->pw_shell = shell;
+    if (result)
+        *result = pwd;
+    return 0;
+}
+
 int a11_getpwuid_r(unsigned uid, void *pwd, char *buf, size_t buflen,
                    void **result)
 {
     struct q_passwd q;
     struct q_passwd *qr = 0;
     int r;
+    if (uid == 1000)
+        return synthetic_system_passwd(pwd, result);
     if (!q_getpwuid_r)
         return -1;
     r = q_getpwuid_r(uid, &q, buf, buflen, &qr);
@@ -3413,6 +3934,8 @@ int a11_getpwnam_r(const char *name, void *pwd, char *buf, size_t buflen,
     struct q_passwd q;
     struct q_passwd *qr = 0;
     int r;
+    if (name && strcmp(name, "system") == 0)
+        return synthetic_system_passwd(pwd, result);
     if (!q_getpwnam_r)
         return -1;
     r = q_getpwnam_r(name, &q, buf, buflen, &qr);
