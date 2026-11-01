@@ -973,6 +973,42 @@ are deferred until the app/binder pipeline exists.
 
 `zy450` tests ppskip1.
 
+## zy450: phase 550 reached; QNX thread limit breaks SyncManager
+
+`zy450` (ppskip1 + the fixed sockaddr redirect) passed phase 500/520 and entered
+phase 550, then died during the phase-550 loop:
+
+```
+java.lang.OutOfMemoryError: pthread_create (1040KB stack) failed:
+    Resource temporarily unavailable
+  at java.lang.Thread.nativeCreate(Thread.java)
+  at java.lang.Thread.start(Thread.java:887)
+  at com.android.server.content.SyncManager.<init>(SyncManager.java:618)
+  at com.android.server.content.ContentService.getSyncManager(ContentService.java:197)
+  at com.android.server.content.ContentService.onBootPhase(ContentService.java:322)
+  at com.android.server.content.ContentService$Lifecycle.onBootPhase(...)
+  at com.android.server.SystemServiceManager.startBootPhase(SystemServiceManager.java:208)
+```
+
+The ART heap was not exhausted (no Java OOM); QNX refused to create one more
+1 MB-stack thread.  QNX has a per-process thread limit (`RLIMIT_NTHR`,
+`sys/resource.h`), separate from `ulimit -a`'s process limit, and system_server
+had accumulated ~100 service threads by phase 550.
+
+Fixes:
+- `services.contentfix1.jar` patches `ContentService.onBootPhase(I)V` to
+  return-void, so the SyncManager thread is not created during the boot phase
+  (it is created lazily if content sync is ever used).
+- `a11artprobe` now calls `raise_process_limits()` at startup, raising
+  `RLIMIT_NTHR`, `RLIMIT_NPROC` and `RLIMIT_NOFILE` soft limits to their hard
+  limits before any Android code can start threads.
+- `/data/system/dropbox` and `/data/system/sync` are created on the staged
+  root so the near-constant WTF/DropBox churn no longer fails to open its
+  directory.
+
+`zy452` tests the new probe + contentfix1.
+
+
 
 
 
