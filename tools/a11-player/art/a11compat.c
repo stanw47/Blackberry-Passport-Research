@@ -854,11 +854,26 @@ static void cxa_init(void)
 void a11___cxa_throw(void *obj, void *tinfo, void (*dest)(void *))
 {
     const char *nm = tinfo ? *(const char **)((char *)tinfo + 4) : 0;
-    char b[192];
+    char b[256];
     int n = snprintf(b, sizeof(b), "CXATHROW obj=%p type=%s\n",
                      obj, nm ? nm : "(none)");
     if (n > 0)
         write(2, b, (size_t)n);
+    if (nm && strstr(nm, "bad_alloc")) {
+        Dl_info di;
+        void *ra = __builtin_return_address(0);
+        const char *fn = "?";
+        unsigned long off = 0;
+        if (ra && dladdr(ra, &di) && di.dli_fbase) {
+            if (di.dli_fname)
+                fn = di.dli_fname;
+            off = (unsigned long)((char *)ra - (char *)di.dli_fbase);
+        }
+        n = snprintf(b, sizeof(b), "CXATHROW bad_alloc ra=%p %s+%lx\n",
+                     ra, fn, off);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
     cxa_init();
     if (q_cxa_throw_p) {
         void (*fn)(void *, void *, void (*)(void *)) =
