@@ -710,6 +710,50 @@ onBootPhase` (avoids the 10 s latch timeout) and
 
 `zy440` tests facsimile2 + phasefix.
 
+## zy440: phase 500 reached; NotificationManager statsd puller NPE
+
+`zy440` (MediaStore + Session2Token + phasefix) is the furthest run: it cleared
+the whole service tail including DiskStatsService (MediaStore shim),
+DreamManager, GraphicsStats, MediaSessionService (Session2Token shim),
+JobScheduler, TrustManager, ShortcutService, LauncherApps, CrossProfileApps,
+People, MediaProjection, Slice, CameraServiceProxy, StatsCompanion (skipped via
+`startServiceFromJar`), StatsPullAtom, Mms, Clipboard, then executed phases 480
+and 500:
+
+```
+SystemServiceManager: Starting phase 480
+SystemServiceManager: Starting phase 500
+```
+
+It died inside phase 500 on NotificationManagerService:
+
+```
+RuntimeException: Failed to boot service
+  com.android.server.notification.NotificationManagerService:
+  onBootPhase threw an exception during phase 500
+Caused by: NullPointerException: Attempt to invoke interface method
+  'void android.os.IStatsManagerService.registerPullAtomCallback(...)'
+  on a null object reference
+  at android.app.StatsManager.setPullAtomCallback(StatsManager.java:510)
+  at NotificationManagerService.registerNotificationPreferencesPullers(...:2306)
+  at NotificationManagerService.onBootPhase(...:2450)
+```
+
+statsd is absent, so `IStatsManagerService` is null.
+`services.phasefix3.jar` patches
+`NotificationManagerService.registerNotificationPreferencesPullers()V` to
+return-void (precise: only the statsd pullers are skipped).
+
+Also non-fatal: `LockSettingsService.systemReady()` fails in
+`migrateOldData()` because `/data/system/locksettings.db` does not exist and
+the read-only open returns SQLite code 14 (same QNX SQLite read-only issue as
+recoverablekeystore).  `services.phasefix4.jar` additionally no-ops
+`LockSettingsService.migrateOldData()V` so the rest of `systemReady()`
+(gatekeeper, weaver, device-provisioned observer, prefetch) runs.
+
+`zy441` tests phasefix3.
+
+
 
 
 
