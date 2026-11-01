@@ -1825,6 +1825,28 @@ friends untouched and overrides `nativeForkSystemServer` with
 `zy482` tests the stack cap, the relaxed guards, and the real app-fork
 natives.
 
+## SystemUI/Trebuchet: system_ext is a literal partition, not the staged root
+
+PMS logs its scan targets:
+
+```
+Directories scanned as system partitions:
+  [/accounts/devuser/a11art/root:0, /vendor:524288, /odm:4194304,
+   /oem:262144, /product:1048576, /system_ext:2097152, ...]
+No files in app dir /system_ext/priv-app
+```
+
+Only `/system` is redirected to the staged `ANDROID_ROOT`; `/system_ext` (and
+`/product`, `/vendor`, ...) are scanned at the literal QNX paths, which do not
+exist.  The SystemUI/TrebuchetQuickStep APKs staged under
+`root/system_ext/priv-app` were therefore never installed, and
+`startHomeOnAllDisplays` kept logging `No home screen found for Intent {
+act=android.intent.action.MAIN cat=[android.intent.category.HOME] }`.
+
+Fix: move both APK directories under `root/priv-app/` (the mapped system
+partition) with their `oat/` trees; the permission XMLs already live in
+`root/etc/permissions`.  `zy483` will scan them.
+
 
 
 
