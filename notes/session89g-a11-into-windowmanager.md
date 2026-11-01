@@ -1070,6 +1070,30 @@ could still hit the null keystore; that is a separate, later concern.
 
 `zy454` tests trustfix1.
 
+## zy454: phase 600 TrustManager fixed; BlobStore statsd puller NPE
+
+`zy454` (trustfix1) passed the phase-600 TrustManager handler and continued
+through the phase-600 loop.  It then died in BlobStoreManagerService:
+
+```
+RuntimeException: Failed to boot service com.android.server.blob.BlobStoreManagerService:
+  onBootPhase threw an exception during phase 600
+Caused by: NullPointerException: Attempt to invoke interface method
+  'void android.os.IStatsManagerService.registerPullAtomCallback(int, long, long, int[], android.os.IPullAtomCallback)'
+  on a null object reference
+  at android.app.StatsManager.setPullAtomCallback(StatsManager.java:510)
+  at com.android.server.blob.BlobStoreManagerService.registerBlobStorePuller(BlobStoreManagerService.java:1865)
+  at com.android.server.blob.BlobStoreManagerService.onBootPhase(BlobStoreManagerService.java:223)
+```
+
+Same missing-statsd issue as NotificationManagerService earlier:
+`registerBlobStorePuller` calls `StatsManager` with no statsd service.
+`services.blobfix1.jar` patches `BlobStoreManagerService.registerBlobStorePuller()V`
+to return-void; the rest of BlobStore's boot phases run.
+
+`zy455` tests blobfix1.
+
+
 
 
 
