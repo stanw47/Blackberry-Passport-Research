@@ -4335,6 +4335,8 @@ static void set_art_self_key(void *h)
 
 /* QNX fork() hands the child clean file-backed code pages, so every runtime
  * patch made in the parent has to be re-applied after the fork. */
+static void install_refbase_got_guards(void);
+
 static void reapply_code_patches(const char *who)
 {
     void *h = g_art_handle;
@@ -4343,6 +4345,7 @@ static void reapply_code_patches(const char *who)
     if (!h)
         h = dlopen("libart.so", RTLD_NOW);
     load_maps();
+    install_refbase_got_guards();
     set_art_self_key(h);
     patch_stackchk();
     patch_ws1_unimpl();
@@ -4390,6 +4393,75 @@ static void reapply_code_patches(const char *who)
 }
 
 static void *g_child_main_pthread;
+
+/* Some Java wrappers end up holding small fake "native" tokens (the fake
+ * SurfaceControl/ColorSpace JNI returns 0 now, but a stale 0x1000 can still
+ * reach RefBase::incStrong from libandroid_runtime).  Guard the GOT slots in
+ * libandroid_runtime: small pointers are ignored, real objects go through. */
+static void (*g_real_incstrong)(void *, const void *);
+static void (*g_real_decstrong)(void *, const void *);
+
+static void a11_incstrong_guard(void *self, const void *id)
+{
+    if ((unsigned long)self < 0x10000UL)
+        return;
+    if (g_real_incstrong)
+        g_real_incstrong(self, id);
+}
+
+static void a11_decstrong_guard(void *self, const void *id)
+{
+    if ((unsigned long)self < 0x10000UL)
+        return;
+    if (g_real_decstrong)
+        g_real_decstrong(self, id);
+}
+
+static void install_refbase_got_guards(void)
+{
+    void *hr = dlopen("libandroid_runtime.so", RTLD_NOW);
+    void *hs = dlopen("libutils.so", RTLD_NOW);
+    void *inc = hs ? dlsym(hs, "_ZNK7android7RefBase9incStrongEPKv") : 0;
+    void *dec = hs ? dlsym(hs, "_ZNK7android7RefBase9decStrongEPKv") : 0;
+    Dl_info di;
+    unsigned long base = 0;
+    unsigned long *slot;
+    unsigned long page;
+    if (!hr || !hs || !inc || !dec) {
+        SAY("REFGUARD: missing symbols\n");
+        return;
+    }
+    {
+        void *anchor = dlsym(hr,
+            "_ZN7android38register_android_view_SurfaceEP7_JNIEnv");
+        if (!anchor)
+            anchor = dlsym(hr, "JNI_OnLoad");
+        if (!anchor || !dladdr(anchor, &di) || !di.dli_fbase) {
+            SAY("REFGUARD: no runtime base\n");
+            return;
+        }
+        base = (unsigned long)di.dli_fbase;
+    }
+    g_real_incstrong = (void (*)(void *, const void *))inc;
+    g_real_decstrong = (void (*)(void *, const void *))dec;
+    slot = (unsigned long *)(base + 0x11bd38UL);
+    page = (unsigned long)slot & ~0xfffUL;
+    if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE) == 0) {
+        *slot = (unsigned long)&a11_incstrong_guard;
+        SAY("REFGUARD: incStrong guarded\n");
+    } else {
+        SAY("REFGUARD: mprotect inc failed\n");
+    }
+    slot = (unsigned long *)(base + 0x11b9ecUL);
+    page = (unsigned long)slot & ~0xfffUL;
+    if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE) == 0) {
+        *slot = (unsigned long)&a11_decstrong_guard;
+        SAY("REFGUARD: decStrong guarded\n");
+    } else {
+        SAY("REFGUARD: mprotect dec failed\n");
+    }
+}
+
 static void *child_dump_thread(void *arg)
 {
     struct timespec ts;

@@ -1676,6 +1676,27 @@ objects; a later real JNI path interpreted 0x1000 as a `RefBase*` and called
 
 `zyg_dummy_long()` now returns 0, matching `j_long()`.  `zy476` tests it.
 
+## zy477: RefBase GOT guards in libandroid_runtime
+
+`zy476` still completed phase 1000 and then crashed at
+`RefBase::incStrong(0x1000)` even with both fake `jlong` sources zeroed, so the
+0x1000 was reaching the native path from yet another Java-side token.  Rather
+than chase every fake handle, the probe now guards the crash site itself:
+
+- `libandroid_runtime`'s GOT slots for
+  `_ZNK7android7RefBase9incStrongEPKv` (base + 0x11bd38) and
+  `_ZNK7android7RefBase9decStrongEPKv` (base + 0x11b9ec) are rewritten to C
+  hooks in the probe;
+- the hooks ignore pointers below 0x10000 (the fake-token range) and forward
+  real pointers to the resolved libutils implementations.
+
+The guards are installed in `reapply_code_patches()` after `load_maps()`, so
+system_server and app children both get them.  The GOT offsets are from the
+staged `libandroid_runtime.so` (verified with `readelf -r`); the hook target
+comes from `dlsym(libutils, ...)`, not a lazy PLT slot.
+
+`zy477` tests the guards.
+
 
 
 
