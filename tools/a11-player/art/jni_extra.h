@@ -100,5 +100,9 @@ static void install_extra_jni(void *env) {
   void *(*FindClass)(void*,const char*) = (void*(*)(void*,const char*))t[6];
   int (*RegisterNatives)(void*,void*,const void*,int) = (int(*)(void*,void*,const void*,int))t[215];
   void (*ExceptionClear)(void*) = (void(*)(void*))t[17];
-  { void *c = FindClass(env, "android/view/SurfaceControl"); if (c) RegisterNatives(env, c, jx0, 88); ExceptionClear(env); }
+  { void *c = FindClass(env, "android/view/SurfaceControl"); int i, ok = 0, bad = 0;
+    if (c) { for (i = 0; i < 88; i++) { if (RegisterNatives(env, c, &jx0[i], 1) == 0) ok++; else { bad++; ExceptionClear(env); } } }
+    else { bad = -1; }
+    { char b[96]; int k = snprintf(b, sizeof(b), "JX android/view/SurfaceControl ok=%d bad=%d\n", ok, bad); if (k > 0) write(2, b, (size_t)k); }
+    ExceptionClear(env); }
 }

@@ -75,10 +75,17 @@ the input stack; the current frontier is the display/SurfaceControl boundary
 
 ## Current state
 
-`out/zy415.txt` (run in progress at the time of writing) is the first attempt
-with the SurfaceControl stubs.  The prior run (`zy414.txt`) reached
-`SystemServerTiming: StartWindowManagerService` and then the Watchdog killed
-the process with:
+`out/zy415.txt`: the 88-method SurfaceControl table was installed, but the
+Watchdog still reported the main thread blocked in
+`SurfaceControl.nativeCreate`.  A single 88-entry `RegisterNatives` call
+appears to abort on the first signature that does not match the deployed
+framework (the local `out/jars/framework.jar` is older/smaller than the
+deployed one), leaving `nativeCreate` bound to the real implementation.
+`gen_jni_stubs.py` now registers each method individually and logs
+`JX <class> ok=N bad=M`, so one mismatch cannot block the rest.  `zy416.txt`
+is the first run with per-method registration.
+
+The zy414/zy415 block looked like:
 
 ```
 Watchdog: *** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main)
@@ -88,8 +95,7 @@ Watchdog:     at android.view.SurfaceControl$Builder.build(SurfaceControl.java:6
 Watchdog:     at com.android.server.wm.DisplayContent.<init>(DisplayContent.java:996)
 ```
 
-The Watchdog report also shows `/data/system/dropbox` missing; create it on the
-device when convenient.
+`/data/system/dropbox` was also missing; it now exists on the staged root.
 
 ## Device state
 

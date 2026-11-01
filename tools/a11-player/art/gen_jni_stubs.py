@@ -117,8 +117,13 @@ def main():
     lines.append("  int (*RegisterNatives)(void*,void*,const void*,int) = (int(*)(void*,void*,const void*,int))t[215];")
     lines.append("  void (*ExceptionClear)(void*) = (void(*)(void*))t[17];")
     for java, arr, n in tables:
-        lines.append('  { void *c = FindClass(env, "%s"); if (c) RegisterNatives(env, c, %s, %d); ExceptionClear(env); }'
-                     % (java, arr, n))
+        # One method at a time: a single signature mismatch must not prevent
+        # the rest (notably nativeCreate) from being registered.
+        lines.append('  { void *c = FindClass(env, "%s"); int i, ok = 0, bad = 0;' % java)
+        lines.append('    if (c) { for (i = 0; i < %d; i++) { if (RegisterNatives(env, c, &%s[i], 1) == 0) ok++; else { bad++; ExceptionClear(env); } } }' % (n, arr))
+        lines.append('    else { bad = -1; }')
+        lines.append('    { char b[96]; int k = snprintf(b, sizeof(b), "JX %s ok=%%d bad=%%d\\n", ok, bad); if (k > 0) write(2, b, (size_t)k); }' % java)
+        lines.append('    ExceptionClear(env); }')
     lines.append("}")
     open(dst, "w").write("\n".join(lines) + "\n")
     total = sum(len(v) for v in classes.values())
