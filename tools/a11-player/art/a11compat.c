@@ -1568,15 +1568,158 @@ int a11_madvise(void *addr, size_t len, int advice)
 /* The Android runtime must believe it runs as SYSTEM_UID (1000), otherwise
  * system_server's own permission checks fail (e.g. MANAGE_USERS while
  * starting OverlayManagerService).  The QNX process still runs as the real
- * devuser uid for file access; only the Android-visible identity changes. */
+ * devuser uid for file access; only the Android-visible identity changes.
+ *
+ * App children go through the real Zygote ForkAndSpecializeCommon, which
+ * calls setgroups/setresgid/setresuid; as devuser those would fail and
+ * Zygote aborts the child.  The shims below succeed and record the target
+ * identity so Process.myUid()/myGid() report the app's uid.  Defaults stay
+ * 1000 so the system_server child needs no extra call. */
+static int a11_fake_uid = 1000;
+static int a11_fake_gid = 1000;
+
 int a11_getuid(void)
 {
-    return 1000;
+    return a11_fake_uid;
 }
 
 int a11_geteuid(void)
 {
-    return 1000;
+    return a11_fake_uid;
+}
+
+int a11_getgid(void)
+{
+    return a11_fake_gid;
+}
+
+int a11_getegid(void)
+{
+    return a11_fake_gid;
+}
+
+int a11_setuid(unsigned int uid)
+{
+    a11_fake_uid = (int)uid;
+    return 0;
+}
+
+int a11_setgid(unsigned int gid)
+{
+    a11_fake_gid = (int)gid;
+    return 0;
+}
+
+int a11_setreuid(unsigned int ruid, unsigned int euid)
+{
+    (void)ruid;
+    a11_fake_uid = (int)euid;
+    return 0;
+}
+
+int a11_setregid(unsigned int rgid, unsigned int egid)
+{
+    (void)rgid;
+    a11_fake_gid = (int)egid;
+    return 0;
+}
+
+int a11_setresuid(unsigned int ruid, unsigned int euid, unsigned int suid)
+{
+    (void)ruid;
+    (void)suid;
+    a11_fake_uid = (int)euid;
+    return 0;
+}
+
+int a11_setresgid(unsigned int rgid, unsigned int egid, unsigned int sgid)
+{
+    (void)rgid;
+    (void)sgid;
+    a11_fake_gid = (int)egid;
+    return 0;
+}
+
+int a11_setgroups(unsigned int n, const unsigned int *list)
+{
+    (void)n;
+    (void)list;
+    return 0;
+}
+
+int a11_personality(unsigned int persona)
+{
+    (void)persona;
+    return 0;
+}
+
+/* The app-child specialization path treats failures from these as fatal.
+ * QNX has no Linux mount namespaces/cgroups, so make them benign no-ops:
+ * the process keeps the staged root and the Android-visible paths are
+ * already present there.  (Real storage mounting is vold's job, and vold
+ * is absent on this bring-up.) */
+int a11_set_sched_policy(int tid, int policy)
+{
+    (void)tid;
+    (void)policy;
+    return 0;
+}
+
+int a11_set_cpuset_policy(int tid, int policy)
+{
+    (void)tid;
+    (void)policy;
+    return 0;
+}
+
+int a11_unshare(int flags)
+{
+    (void)flags;
+    return 0;
+}
+
+int a11_mount(const char *source, const char *target, const char *fstype,
+              unsigned long flags, const void *data)
+{
+    (void)source;
+    (void)target;
+    (void)fstype;
+    (void)flags;
+    (void)data;
+    return 0;
+}
+
+int a11_umount2(const char *target, int flags)
+{
+    (void)target;
+    (void)flags;
+    return 0;
+}
+
+int a11_fs_prepare_dir(const char *path, unsigned int mode,
+                       unsigned int uid, unsigned int gid)
+{
+    (void)path;
+    (void)mode;
+    (void)uid;
+    (void)gid;
+    return 0;
+}
+
+/* Zygote's DetachDescriptors() replaces inherited zygote fds with /dev/null
+ * using dup3(); if it fails the child is killed before postForkChild runs.
+ * QNX has dup2 but no dup3. */
+int a11_dup3(int oldfd, int newfd, int flags)
+{
+    if (oldfd == newfd) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (dup2(oldfd, newfd) < 0)
+        return -1;
+    if (flags & 0x80000)        /* O_CLOEXEC */
+        a11_fcntl(newfd, 2 /* F_SETFD */, 1 /* FD_CLOEXEC */);
+    return newfd;
 }
 
 int a11_prctl(int option, unsigned long a2, unsigned long a3,
@@ -1816,6 +1959,30 @@ long a11_syscall(long number, ...)
     switch (number) {
     case 224:  /* gettid */
         return q_gettid ? q_gettid() : 1;
+    case 164:  /* setresuid */
+        a11_fake_uid = (int)b;
+        return 0;
+    case 165:  /* getresuid */
+        return 0;
+    case 170:  /* setresgid */
+        a11_fake_gid = (int)b;
+        return 0;
+    case 171:  /* getresgid */
+        return 0;
+    case 203:  /* setreuid */
+        a11_fake_uid = (int)b;
+        return 0;
+    case 204:  /* setregid */
+        a11_fake_gid = (int)b;
+        return 0;
+    case 206:  /* setgroups */
+        return 0;
+    case 213:  /* setuid */
+        a11_fake_uid = (int)a;
+        return 0;
+    case 214:  /* setgid */
+        a11_fake_gid = (int)a;
+        return 0;
     case 172:  /* prctl */
         return a11_prctl((int)a, (unsigned long)b, (unsigned long)c,
                          (unsigned long)d, (unsigned long)e);
@@ -2122,6 +2289,14 @@ static int a11_map_un(const void *addr, char *buf, size_t bufsz)
         p++;
     if (strstr(p, "installd")) {
         snprintf(buf, bufsz, "/accounts/devuser/a11art/installd.sock");
+        return 1;
+    }
+    /* Android's RESERVED-namespace LocalSocket names (zygote,
+     * usap_pool_primary, ...) resolve to /dev/socket/<name> on Linux.
+     * QNX's /dev/socket is read-only devfs, so redirect them into the
+     * staging directory where our probe/zygote binds them. */
+    if (strncmp(p, "/dev/socket/", 12) == 0 && p[12]) {
+        snprintf(buf, bufsz, "/accounts/devuser/a11art/%s.sock", p + 12);
         return 1;
     }
     if (un->sun_path[0] == '\0' && p[0]) {
@@ -3282,7 +3457,11 @@ int a11_setrlimit(int resource, const void *lim)
         q.rlim_cur = (uint64_t)-3;
     if (q.rlim_max == 0xffffffffU)
         q.rlim_max = (uint64_t)-3;
-    return setrlimit(qr, (const struct rlimit *)&q);
+    /* Zygote treats a setrlimit failure as fatal.  QNX rejects several
+     * Linux-only resources, so still make the call (RLIMIT_NOFILE must
+     * really be raised) but never report failure to the caller. */
+    (void)setrlimit(qr, (const struct rlimit *)&q);
+    return 0;
 }
 
 /* bionic's struct utsname is 6 x 65 bytes; QNX's is 5 x 257.  A direct
