@@ -225,6 +225,22 @@ are ever restored, `WIFI_APEX_SERVICE_JAR_PATH`
 (`/apex/com.android.wifi/javalib/service-wifi.jar`) must be staged from
 `/system/apex/com.android.wifi/javalib/service-wifi.jar` as well.
 
+`zy422` then died at AMS start because the **Watchdog thread** hit:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: watchdog
+java.lang.NullPointerException: Attempt to invoke interface method
+  'java.util.ArrayList android.hidl.manager.V1_0.IServiceManager.debugDump()'
+  on a null object reference
+  at com.android.server.Watchdog.getInterestingHalPids(Watchdog.java:520)
+```
+
+`getInterestingHalPids()` catches `RemoteException` but not a null HIDL
+manager.  The HwBinder override therefore now throws `RemoteException` only
+for interface names containing `android.hidl.manager` (Watchdog's path) and
+returns null for every other HAL (so `OemLockService.isHalPresent()` and
+similar stay non-fatal).  `zy423` tests this.
+
 ## Zygote / app spawning status (next milestone after system_server)
 
 `setup_zygote_socket()` creates and listens on

@@ -3639,16 +3639,39 @@ static void sc_noop_tok_bool(void *env, void *cls, void *tok, int v)
 static void *zyg_hwbinder_getservice(void *env, void *cls, void *a, void *b, int c)
 {
     static int logged;
-    (void)env;
+    void **t = *(void ***)env;
+    void *(*fclass)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*relstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    long (*thrownew)(void *, void *, const char *) =
+        (long (*)(void *, void *, const char *))t[14];
+    unsigned char iscopy = 0;
+    const char *name = 0;
     (void)cls;
-    (void)a;
     (void)b;
     (void)c;
-    /* Returning null is the normal "HAL absent" path.  Throwing
-     * RemoteException broke callers that do not catch, e.g.
-     * OemLockService.isHalPresent() -> VendorLock.getOemLockHalService(). */
+    if (a)
+        name = gstr(env, a, &iscopy);
+    /* The HIDL service manager itself: callers such as Watchdog catch
+     * RemoteException and treat it as "no HALs"; returning null would NPE
+     * inside Watchdog.getInterestingHalPids(). */
+    if (name && strstr(name, "android.hidl.manager")) {
+        void *ec = fclass(env, "android/os/RemoteException");
+        if (ec)
+            thrownew(env, ec, "no hwservicemanager");
+        if (name)
+            relstr(env, a, name);
+        return 0;
+    }
+    if (name)
+        relstr(env, a, name);
+    /* Every other HAL: absent (null) is the normal path; callers such as
+     * OemLockService.isHalPresent() do not catch RemoteException. */
     if (!logged) {
-        SAY("HWBINDER getService -> null (no hwservicemanager)\n");
+        SAY("HWBINDER getService -> null (HAL absent)\n");
         logged = 1;
     }
     return 0;
