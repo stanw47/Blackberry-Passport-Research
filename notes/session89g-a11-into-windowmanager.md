@@ -447,4 +447,29 @@ dereference it, so boot is unaffected.
 `services.audiofix.jar` = fake-netd + LockSettings bypass + AudioService
 reinit no-op (all verifier-safe).  `zy429` tests it.
 
+## zy429: AudioService low-RAM native hang
+
+`zy429` passed LockSettings (5.9 s) and Connectivity, then the Watchdog killed
+the main thread at StartAudioService:
+
+```
+Watchdog: at android.os.Process.getTotalMemory(Native Method)
+Watchdog: at com.android.server.am.ProcessList.getMemoryInfo(ProcessList.java:1582)
+Watchdog: at com.android.server.am.ActivityManagerService.getMemoryInfo(...)
+Watchdog: at com.android.server.audio.AudioService.readAndSetLowRamDevice(AudioService.java:7693)
+Watchdog: at com.android.server.audio.AudioService.<init>(AudioService.java:853)
+Watchdog: at com.android.server.SystemServiceManager.startService(...:150)
+Watchdog: at com.android.server.SystemServer.startOtherServices(SystemServer.java:1647)
+```
+
+The bionic `android_os_Process_getTotalMemory` native blocks under QNX; the
+probe registers `getTotalMemory`/`getFreeMemory` overrides, but libandroid_runtime
+re-binds them during runtime init, so the real JNI still ran.  Fix:
+`AudioService.readAndSetLowRamDevice()` -> return-void
+(`services.audiofix3.jar`), which avoids the `AMS.getMemoryInfo` binder call in
+the AudioService constructor.  `services.audiofix4.jar` additionally no-ops
+`LocationManagerService.initializeGnss()` as phase-600 insurance.  `zy430`
+tests audiofix3.
+
+
 
