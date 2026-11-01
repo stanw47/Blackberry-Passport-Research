@@ -34,15 +34,22 @@ static void raise_process_limits(void)
     struct rlimit rl;
     char b[160];
     int n;
-    const int which[] = { RLIMIT_NTHR, RLIMIT_NPROC, RLIMIT_NOFILE };
-    const char *names[] = { "NTHR", "NPROC", "NOFILE" };
+    const int which[] = { RLIMIT_NTHR, RLIMIT_NPROC, RLIMIT_NOFILE,
+                          RLIMIT_DATA, RLIMIT_AS, RLIMIT_FREEMEM };
+    const char *names[] = { "NTHR", "NPROC", "NOFILE",
+                            "DATA", "AS", "FREEMEM" };
     unsigned i;
     for (i = 0; i < sizeof(which) / sizeof(which[0]); i++) {
         if (getrlimit(which[i], &rl) != 0)
             continue;
         if (rl.rlim_cur != rl.rlim_max) {
             rl.rlim_cur = rl.rlim_max;
-            setrlimit(which[i], &rl);
+            if (setrlimit(which[i], &rl) != 0) {
+                n = snprintf(b, sizeof(b),
+                             "RLIMIT %s setrlimit failed\n", names[i]);
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            }
         }
         n = snprintf(b, sizeof(b), "RLIMIT %s cur=%lu max=%lu\n", names[i],
                      (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);

@@ -1351,6 +1351,41 @@ them on longjmp (libft2 is softfp, so no VFP state is needed).
 
 `zy464` tests it.
 
+## zy464: Typeface fixed; QNX data/address-space exhaustion at user start
+
+`zy464` (setjmp/longjmp + post-registration Typeface init) verified the fix:
+
+```
+TYPEFACE: DEFAULT -> 1
+```
+
+It completed phase 600 and reached `Calling onStartUser 0`, `startPersistentApps`
+and `startHomeOnAllDisplays` (no home).  It then hit QNX resource exhaustion:
+
+```
+PTHREADCREATE rc=11
+java.lang.OutOfMemoryError: pthread_create (1040KB stack) failed:
+  Resource temporarily unavailable
+  at ... SharedPreferencesImpl.startLoadFromDisk
+  at ... ConnectivityModuleConnector.startModuleService
+...
+java.lang.OutOfMemoryError ... NetworkTimeUpdateService.systemRunning
+*** FATAL EXCEPTION IN SYSTEM PROCESS: PowerManagerService
+Caused by: android.database.CursorWindowAllocationException:
+  Could not allocate CursorWindow ... of size 2097152 due to error -2
+  at ... LineageSettingsProvider.lookupSingleValue
+  at ... PowerManagerService.updateSettingsLocked
+```
+
+The Java heap is already small (`A11_EXTRA=-Xint;-Xmx64m`), so this is the QNX
+per-process data/address-space limit, not Java heap.  `raise_process_limits()`
+previously raised only NTHR/NPROC/NOFILE; it now also raises
+`RLIMIT_DATA`, `RLIMIT_AS` and `RLIMIT_FREEMEM` to their hard limits in the
+probe before any Android threads/mappings are created.
+
+`zy465` tests it.
+
+
 
 
 
