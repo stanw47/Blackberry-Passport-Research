@@ -576,6 +576,41 @@ block:
 
 `zy435` tests it.
 
+## zy435: GC crash in the flat-stub page (child re-apply bug)
+
+`zy435` (GraphicsStats stubs) crashed during the PMS scan, right after
+`PackageManagerTiming: GC`:
+
+```
+0000000b pc=786b8130 lr=12b8295b ip=786b8101
+SEGVTID tid=1 addr=a4
+SAFE sig=11 pc=786b8130 ... lr=libart.so+001a395b
+STK libart+1af839  (ConcurrentCopying::BindBitmaps)
+STK libart+1a395b  (CardTable::ClearCardRange)
+```
+
+`CardTable::ClearCardRange` legitimately calls `ZeroAndReleasePages(start,len)`,
+whose libart PLT veneer (`0x4fc1d0`) is patched to our stub at `0x786b8100`.
+The stub page had been remapped by `install_artbase_zero_hooks()` during the
+child's `reapply_code_patches()`: `map_near_libart()` uses `MAP_FIXED` at
+`libartbase+0x600000`, and because the anonymous page was already inherited
+from the zygote (and QNX fork preserves runtime code patches, as the
+`ZRP: unexpected f1e2` / `MDNZ: unexpected f1e3` lines prove), the remap
+zeroed the entry stubs at `+0x00`/`+0x40` that the still-patched libartbase
+entry branches jump to, then only rewrote `+0x100`/`+0x140`.
+
+Fix in `a11artprobe.c`:
+- `install_artbase_zero_hooks()` now detects that the libartbase entry is
+  already patched and **reuses the inherited stub page** instead of remapping
+  it, refreshing all four flat stubs in place (`ZBASE: reused inherited stub
+  page`).
+- `ensure_flat_stubs()` re-verifies the four 24-byte stubs (first word
+  `0x500fe92d` + hook literal) at every ZRP/MDNZ hook call and rewrites any
+  that were clobbered (`STUBFIX: rewrote flat stub`).
+
+`zy436` tests this.
+
+
 
 
 

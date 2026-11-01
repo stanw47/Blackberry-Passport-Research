@@ -1778,6 +1778,7 @@ extern void a11_defineclass_unlock(void);
 static void *map_near_libart(unsigned long base);
 static void patch_surface_create(void *rt_handle);
 static void fix_art_got_slots(void);
+static void ensure_flat_stubs(void);
 
 typedef int (*a11_define_fn)(void *, const char *, unsigned int, void *,
                              const void *, const void *);
@@ -2109,6 +2110,7 @@ static void fix_art_got_slots(void)
 
 void a11_zrp_hook(void *addr, unsigned int len)
 {
+    ensure_flat_stubs();
     fix_art_got_slots();
     static int logged;
     if (!addr || !len)
@@ -2129,6 +2131,7 @@ void a11_zrp_hook(void *addr, unsigned int len)
 
 void a11_mdnz_hook(void *self)
 {
+    ensure_flat_stubs();
     fix_art_got_slots();
     char *p = (char *)self;
     void *base;
@@ -2193,8 +2196,38 @@ static void install_flat_hook(unsigned long entry, void *hook,
         write(2, b, (size_t)n);
 }
 
+/* Re-write any flat stub whose 24-byte body/literal was clobbered.
+ * After fork, ART's own heap or another installer can reuse the anonymous
+ * page; a clobbered stub is executed from an untrusted PC, so verify the
+ * two entry slots and the two veneer slots before every GC hook call. */
+static void ensure_flat_stubs(void)
+{
+    unsigned long slots[4];
+    void *hooks[4];
+    int i;
+    if (!g_zrp_stub || !g_mdnz_stub)
+        return;
+    slots[0] = g_zrp_stub - 0x100;
+    slots[1] = g_mdnz_stub - 0x100;
+    slots[2] = g_zrp_stub;
+    slots[3] = g_mdnz_stub;
+    hooks[0] = (void *)&a11_zrp_hook;
+    hooks[1] = (void *)&a11_mdnz_hook;
+    hooks[2] = (void *)&a11_zrp_hook;
+    hooks[3] = (void *)&a11_mdnz_hook;
+    for (i = 0; i < 4; i++) {
+        unsigned char *p = (unsigned char *)slots[i];
+        if (*(unsigned int *)p == 0x500fe92du &&
+            *(unsigned int *)(p + 0x14) == (unsigned int)(uintptr_t)hooks[i])
+            continue;
+        make_flat_stub(p, hooks[i]);
+        SAY("STUBFIX: rewrote flat stub\n");
+    }
+}
+
 static void install_artbase_zero_hooks(void)
-{    unsigned long base = 0;
+{
+    unsigned long base = 0;
     unsigned char *slotpage;
     int i;
     for (i = 0; i < g_nmaps; i++) {
@@ -2207,12 +2240,28 @@ static void install_artbase_zero_hooks(void)
         SAY("ZBASE: libartbase not mapped\n");
         return;
     }
+    g_libartbase_base = base;
+    /* QNX fork keeps the parent's runtime patches (the entry checks below
+     * fail with the already-encoded branch), and the anonymous stub page is
+     * inherited too.  Re-mapping it here would zero the entry stubs at
+     * +0x00/+0x40 that the still-patched libartbase branches jump to, so
+     * reuse the inherited page and refresh all four stubs in place. */
+    if (*(unsigned short *)(base + 0x1dda0) != 0xe92d && g_zrp_stub &&
+        g_mdnz_stub) {
+        slotpage = (unsigned char *)(g_zrp_stub - 0x100);
+        make_flat_stub(slotpage + 0x00, (void *)&a11_zrp_hook);
+        make_flat_stub(slotpage + 0x40, (void *)&a11_mdnz_hook);
+        make_flat_stub(slotpage + 0x100, (void *)&a11_zrp_hook);
+        make_flat_stub(slotpage + 0x140, (void *)&a11_mdnz_hook);
+        SAY("ZBASE: reused inherited stub page\n");
+        fix_art_got_slots();
+        return;
+    }
     slotpage = (unsigned char *)map_near_libart(base);
     if (!slotpage) {
         SAY("ZBASE: no code page\n");
         return;
     }
-    g_libartbase_base = base;
     g_zrp_stub = (unsigned long)(slotpage + 0x100);
     g_mdnz_stub = (unsigned long)(slotpage + 0x140);
     make_flat_stub((unsigned char *)g_zrp_stub, (void *)&a11_zrp_hook);
