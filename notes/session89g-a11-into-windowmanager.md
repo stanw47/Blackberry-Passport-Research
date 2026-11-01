@@ -159,6 +159,42 @@ the app set.  A11 only records privapp violations (and throws in
 `ro.control_privapp_permissions=enforce`, which is unset here, so the missing
 allowlists were not fatal — but the files are now deployed for correctness.
 
+## zy419 result: into the long tail of startOtherServices
+
+`zy419.txt` (700 s window) reached:
+
+```
+StartWindowManagerService
+StartStorageManagerService
+StartStorageStatsService
+StartUiModeManager
+```
+
+with no SAFE dump, no watchdog, no `Failure starting ...`.  The process then
+died from an uncaught exception on the StorageManagerService handler thread:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: StorageManagerService
+java.lang.NullPointerException: Attempt to invoke interface method
+    'boolean android.os.IVold.needsCheckpoint()' on a null object reference
+  at StorageManagerService.needsCheckpoint(StorageManagerService.java:3191)
+  at StorageManagerService.fstrim(StorageManagerService.java:2503)
+  at StorageManagerService$StorageManagerServiceHandler.handleMessage(...:749)
+```
+
+`UpdatePackagesIfNeeded` triggers `Running fstrim idle maintenance`; with no
+`vold` binder, the maintenance path NPEs and AndroidRuntime kills the system
+process.  Patching `needsCheckpoint()` alone is not enough (it then NPEs on
+`mVold.fstrim`), so `patch_services_vold.py` rewrites both maintenance entry
+points to `return-void`:
+
+- `StorageManagerService.fstrim(ILandroid/os/IVoldTaskListener;)V`
+- `StorageManagerService.runIdleMaint(Ljava/lang/Runnable;)V`
+
+Result jar: `out/jars/services.vold.jar` (checksum/signature recomputed).
+Skipping fstrim/idle-GC is harmless for bring-up.  `zy420.txt` tests this and
+the new app-child `nativePostForkChild` wrapper.
+
 ## Zygote / app spawning status (next milestone after system_server)
 
 `setup_zygote_socket()` creates and listens on
