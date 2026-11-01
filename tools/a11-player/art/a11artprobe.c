@@ -4894,22 +4894,6 @@ static void *boot_complete_watcher(void *unused)
     }
     if (excp(env))
         excclear(env);
-    /* Package-resolution diagnostic: PM query for the launcher package and
-     * the HOME intent, via the reflection shim in faketest.jar. */
-    {
-        void *pkgcls = fclass(env, "PkgDiag");
-        if (pkgcls) {
-            void *pmid = gsmid(env, pkgcls, "dump", "()V");
-            if (pmid) {
-                cstaticA(env, pkgcls, pmid, 0);
-                SAY("BOOTWATCH: PkgDiag called\n");
-            }
-        }
-        if (excp(env)) {
-            excdesc(env);
-            excclear(env);
-        }
-    }
     /* finishBooting() blocks in ZYGOTE_PROCESS.bootCompleted() when the
      * single-threaded zygote server is busy forking an app (our environment
      * then never completes the socket read).  Dispatch PHASE_BOOT_COMPLETED
@@ -5005,6 +4989,29 @@ static void *boot_complete_watcher(void *unused)
             if (excp(env))
                 excclear(env);
         }
+        /* In-process HOME/package diagnostic: run after PHASE_BOOT_COMPLETED
+         * and the boot properties so a PM lock stall cannot hold up the
+         * boot phase.  Uses LocalServices/PackageManagerInternal through the
+         * system-server class loader (the interface lives in services.jar). */
+        {
+            void *pkgcls = fclass(env, "PkgDiag2");
+            if (pkgcls) {
+                void *pmid = gsmid(env, pkgcls, "dump",
+                                   "(Ljava/lang/ClassLoader;)V");
+                if (pmid) {
+                    union { long long j; int i; void *l;
+                            unsigned char z; }
+                        pj[1] __attribute__((aligned(8)));
+                    pj[0].l = loader;
+                    cstaticA(env, pkgcls, pmid, pj);
+                    SAY("BOOTWATCH: PkgDiag2 called\n");
+                }
+            }
+            if (excp(env)) {
+                excdesc(env);
+                excclear(env);
+            }
+        }
         /* Run the watcher thread's message queue so handlers created above
          * (e.g. LineageBatteryLights) can service their posted messages. */
         {
@@ -5061,6 +5068,14 @@ static void zyg_postforkchild(void *env, void *cls, long long token,
                               int flags, int is_system_server,
                               int is_zygote, void *isa)
 {
+    {
+        char ab[96];
+        int an = snprintf(ab, sizeof(ab),
+                          "APPCHILD enter pid=%d token=%lld patched=%d\n",
+                          (int)getpid(), token, g_patches_applied);
+        if (an > 0)
+            write(2, ab, (size_t)an);
+    }
     if (!g_patches_applied) {
         g_child_main_pthread = (void *)pthread_self();
         reapply_code_patches("app");

@@ -854,9 +854,9 @@ static void cxa_init(void)
 void a11___cxa_throw(void *obj, void *tinfo, void (*dest)(void *))
 {
     const char *nm = tinfo ? *(const char **)((char *)tinfo + 4) : 0;
-    char b[256];
-    int n = snprintf(b, sizeof(b), "CXATHROW obj=%p type=%s\n",
-                     obj, nm ? nm : "(none)");
+    char b[288];
+    int n = snprintf(b, sizeof(b), "CXATHROW obj=%p type=%s pid=%d\n",
+                     obj, nm ? nm : "(none)", (int)getpid());
     if (n > 0)
         write(2, b, (size_t)n);
     if (nm && strstr(nm, "bad_alloc")) {
@@ -869,8 +869,8 @@ void a11___cxa_throw(void *obj, void *tinfo, void (*dest)(void *))
                 fn = di.dli_fname;
             off = (unsigned long)((char *)ra - (char *)di.dli_fbase);
         }
-        n = snprintf(b, sizeof(b), "CXATHROW bad_alloc ra=%p %s+%lx\n",
-                     ra, fn, off);
+        n = snprintf(b, sizeof(b), "CXATHROW bad_alloc ra=%p %s+%lx pid=%d\n",
+                     ra, fn, off, (int)getpid());
         if (n > 0)
             write(2, b, (size_t)n);
     }
@@ -3160,7 +3160,11 @@ int a11_ashmem_create_region(const char *name, size_t size)
         unlink(path);
         return -1;
     }
-    unlink(path);   /* anonymous once open, like ashmem */
+    /* Do NOT unlink immediately: QNX resolves the shmem object by name at
+     * mmap() time, and an unlinked /dev/shmem file makes the 2 MB CursorWindow
+     * mmap fail with ENOENT ("Could not allocate CursorWindow ... error -2").
+     * Leaving the object in /dev/shmem leaks a few files per boot but keeps
+     * SQLite CursorWindows working. */
     return fd;
 }
 
