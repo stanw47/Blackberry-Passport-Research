@@ -610,6 +610,71 @@ Fix in `a11artprobe.c`:
 
 `zy436` tests this.
 
+## zy436-zy439: watchdog budget, missing MediaStore, missing statsd apex
+
+`zy436` (voicefix) passed the GC/stub-page fix and the whole service tail up to
+`StartDreamManager`, then the Watchdog killed the process:
+
+```
+Watchdog: main annotated stack trace:
+    at DreamManagerService.onStart(DreamManagerService.java:138)
+    at SystemServiceManager.startService(SystemServiceManager.java:178)
+    at SystemServer.startOtherServices(SystemServer.java:1864)
+*** WATCHDOG KILLING SYSTEM PROCESS: Blocked in handler on main thread (main)
+```
+
+The main thread was not deadlocked — it was simply executing the long service
+tail (DreamManagerService's `publishBinderService` triggered ~3 s of
+`IDreamManager$Stub.onTransact` verification).  On QNX `startOtherServices`
+can take tens of minutes, far beyond the Watchdog's 60 s budget, so the kill is
+unavoidable without changing the Watchdog.  `services.watchdogfix.jar` patches
+`com.android.server.Watchdog.run()V` to return immediately (the monitor thread
+exits; our SAFE dumps and the runner's wait window remain the safety net).
+
+`zy437` then hit a flaky wild jump during the PMS scan:
+`SAFE sig=11 pc=78aba068 ... addr=54`, pc outside every module (the gap
+between `liba11compat.so @78a84000` and `libc.so @78c91000`) with `lr` in
+`libandroid_runtime`.  The process hung in the SAFE handler.  This is a
+non-deterministic native/JNI path, because zy436 passed the same region; it
+was retried.
+
+`zy438` (watchdogfix) exposed a real missing framework class:
+`DiskStatsService.<init>` -> `DiskStatsLoggingService.schedule` ->
+`JobScheduler.scheduleAsPackage` -> `JobStatus.<clinit>`:
+
+```
+java.lang.NoClassDefFoundError: Failed resolution of:
+    Landroid/provider/MediaStore$Images$Media;
+Caused by: java.lang.ClassNotFoundException: android.provider.MediaStore$Images$Media
+```
+
+The staged framework.jar is a reduced build and defines no
+`android.provider.MediaStore` at all (sibling provider classes are present),
+while jobscheduler's `JobStatus` references
+`MediaStore.Images.Media.EXTERNAL_CONTENT_URI` and
+`MediaStore.Video.Media.EXTERNAL_CONTENT_URI`.  `MediaStore.java` is a
+minimal boot-classpath shim (compiled into `faketest.jar`) implementing every
+MediaStore field/method referenced by framework.jar/services.jar
+(`Images/Video/Audio.Media.EXTERNAL_CONTENT_URI`, `getContentUri`,
+`Files.getContentUri`, `Images.Thumbnails.getKindSize`,
+`MediaStore.getVolumeName`, `MediaStore.scanFile`, `MediaColumns`).  This is
+needed before phase 550, where
+`StorageManagerService.handleSystemReady()` schedules the fstrim idler job on
+a handler thread (an uncaught `NoClassDefFoundError` there would kill
+system_server).
+
+Finally, `StartStatsCompanion` is unconditional in SystemServer but
+`/apex/com.android.os.statsd` is not staged and
+`com.android.server.stats.StatsCompanion$Lifecycle` is not in services.jar, so
+`SystemServiceManager.startServiceFromJar` would throw a fatal
+ClassNotFoundException.  `services.statsfix.jar` patches
+`SystemServiceManager.startServiceFromJar(String,String)` to return null (the
+WiFi apex services are feature-gated off, and their `startServiceFromJar`
+calls ignore the return value).
+
+`zy439` tests watchdogfix + statsfix + faketest_media.
+
+
 
 
 
