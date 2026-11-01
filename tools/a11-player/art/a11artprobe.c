@@ -20,9 +20,36 @@
 #include <ucontext.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/resource.h>
 #include <errno.h>
 #include "jni_extra.h"
 #include "scjni_patch.h"
+
+/* QNX caps the number of threads per process; the default was low enough
+ * that Android's system_server hit EAGAIN in pthread_create at phase 550
+ * (ContentService -> new SyncManager -> Thread.start).  Raise the soft
+ * limits to the hard limits before any Android code can create threads. */
+static void raise_process_limits(void)
+{
+    struct rlimit rl;
+    char b[160];
+    int n;
+    const int which[] = { RLIMIT_NTHR, RLIMIT_NPROC, RLIMIT_NOFILE };
+    const char *names[] = { "NTHR", "NPROC", "NOFILE" };
+    unsigned i;
+    for (i = 0; i < sizeof(which) / sizeof(which[0]); i++) {
+        if (getrlimit(which[i], &rl) != 0)
+            continue;
+        if (rl.rlim_cur != rl.rlim_max) {
+            rl.rlim_cur = rl.rlim_max;
+            setrlimit(which[i], &rl);
+        }
+        n = snprintf(b, sizeof(b), "RLIMIT %s cur=%lu max=%lu\n", names[i],
+                     (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+}
 
 static volatile int spin_samples;
 
@@ -5263,6 +5290,7 @@ static void patch_surface_create(void *rt_handle)
 int main(int argc, char **argv)
 {
     const char *lib = argc > 2 ? argv[2] : "/accounts/devuser/a11art/libart.so";
+    raise_process_limits();
     setup_zygote_socket();
     const char *mode = argc > 1 ? argv[1] : "getdef";
 
