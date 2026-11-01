@@ -951,6 +951,29 @@ runnable, so a preload failure can never propagate through
 
 `zy449` tests the new compat + zygfix1.
 
+## zy449/zy450: preload lambda skipped; PermissionController grant deferred
+
+`zy449` (zygfix1) booted with no `SecondaryZygotePreload` connect attempt at
+all — the no-op lambda returns before `ZygoteProcess.preloadDefault`, so the
+phase-600 `webviewPrep` wait cannot fail.  (This also means zy449 did not
+exercise the new `/dev/socket/zygote` redirect; app spawning will.)
+
+The next likely blocker is `PermissionPolicyService.grantOrUpgradeDefaultRuntimePermissionsIfNeeded(int)`,
+reached via `SystemServiceManager.startUser()` after phase 600:
+`isPermissionUpgradeNeeded()` defaults to true (`RuntimePermissionPersistence`
+returns true until a matching permission-controller fingerprint is persisted),
+so the service binds `com.android.permissioncontroller` and blocks the main
+thread on `future.get()` until the app responds.  Cross-process binder is not
+available in this bring-up (system_server runs on the local fake service
+manager), so the bind can never complete.  `services.ppskip1.jar` patches
+`grantOrUpgradeDefaultRuntimePermissionsIfNeeded(int)` to return-void; the rest
+of `onStartUser()` (mark started, synchronize permission/appop state,
+onInitialized callback) still runs.  Default runtime permissions for user apps
+are deferred until the app/binder pipeline exists.
+
+`zy450` tests ppskip1.
+
+
 
 
 
