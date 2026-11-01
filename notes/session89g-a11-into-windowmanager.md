@@ -874,6 +874,48 @@ The HIDL thermal service is absent and `connectToHal()` does not null-check.
 `services.thermfix1.jar` patches `ThermalManagerService.onBootPhase(I)V` to
 return-void (thermal monitoring is non-essential for boot).  `zy447` tests it.
 
+## zy447: phase 550 passes Thermal; SoundPool load kills SfxWorker
+
+`zy447` (thermfix1) is the first run to execute the phase-550 handlers past
+`ThermalManagerService`.  It cleared the entire phase-550 loop through
+`CrossProfileAppsService`, including AudioService, SoundTrigger, DockObserver,
+AdbService, Twilight, ColorDisplay, JobScheduler, TrustManager, RoleManager,
+VoiceInteraction, GestureLauncher, SensorNotification, EmergencyAffordance,
+DreamManager, BlobStore, Restrictions, MediaSession, Biometric, Auth,
+ShortcutService and LauncherApps.  The process was then killed by an uncaught
+exception on the audio sound-effects worker thread:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: AS.SfxWorker
+java.lang.UnsatisfiedLinkError: Library cannot be found
+  at java.lang.System.loadLibrary(System.java:1664)
+  at android.media.SoundPool.<clinit>(SoundPool.java:109)
+  at android.media.SoundPool$Builder.build(SoundPool.java:603)
+  at com.android.server.audio.SoundEffectsHelper.onLoadSoundEffects(SoundEffectsHelper.java:178)
+  ...
+  at com.android.server.audio.SoundEffectsHelper$SfxWorker.run(SoundEffectsHelper.java:424)
+```
+
+The staged image has no `libsoundpool`-backing library, so
+`AudioService.onSystemReady()` -> `scheduleLoadSoundEffects()` posts
+`MSG_LOAD_SOUND_EFFECTS`, and the worker's `SoundPool` static initializer
+throws `UnsatisfiedLinkError`, which kills system_server.  A thread-level
+uncaught exception is fatal even though the main thread is healthy.
+
+`services.audiofix2.jar` patches, on top of the thermfix1 chain:
+- `AudioService.scheduleLoadSoundEffects()V` -> return-void (no boot-time post)
+- `AudioService.loadSoundEffects()Z` -> return false (any later caller)
+
+It also carries three pre-emptive no-ops for non-essential handlers that were
+next in the phase-550/600 sequence:
+- `StorageManagerService.handleSystemReady()V` -> void (fstrim/zram settings
+  observers on the storage handler thread; user storage prep is separate)
+- `SnoozeHelper.scheduleRepostsForPersistedNotifications(J)V` -> void
+- `GestureLauncherService.onBootPhase(I)V` -> void
+
+`zy448` tests audiofix2.
+
+
 
 
 
