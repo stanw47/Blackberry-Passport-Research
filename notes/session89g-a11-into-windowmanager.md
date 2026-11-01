@@ -471,5 +471,32 @@ the AudioService constructor.  `services.audiofix4.jar` additionally no-ops
 `LocationManagerService.initializeGnss()` as phase-600 insurance.  `zy430`
 tests audiofix3.
 
+## zy430: DockObserver UEventObserver abort
+
+`zy430` (audiofix3) passed AudioService's constructor (the
+`readAndSetLowRamDevice` no-op worked) and SoundTriggerMiddleware, then froze
+at StartDockObserver:
+
+```
+This kernel does not have dock station support
+PTHREADCREATE ... tid=51
+A11-ABORT caller=7828309d
+ABORTHOOK caller=78733c8c tls=11be4ef0 self=1
+```
+
+`DockObserver`'s constructor calls
+`mObserver.startObserving(DOCK_UEVENT_MATCH)` (`android.os.UEventObserver`);
+the uevent thread aborts on QNX (kobject uevent/netlink not supported).
+`patch_callsite.py` nops the 3-unit `invoke-virtual` in
+`DockObserver.<init>` (same instruction size, so verifier boundaries are
+preserved).  `services.dockfix.jar` = audiofix5 (all prior patches plus the
+GNSS and WebView no-ops) + that call-site nop.
+
+`WiredAccessoryManager`'s `WiredAccessoryObserver.init()` has the same
+`startObserving` call; `services.wirefix2.jar` no-ops
+`WiredAccessoryManager.onSystemReady()` so neither the switch nor the extcon
+observer initializes.  `zy431` tests dockfix; wirefix2 is the follow-up.
+
+
 
 
