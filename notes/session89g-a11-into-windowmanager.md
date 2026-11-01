@@ -1249,6 +1249,36 @@ functionality is deferred.
 
 `zy460` tests syncfix1.
 
+## zy460: user start reached; Minikin SIGBUS because the staged root had no fonts
+
+`zy460` (syncfix1) cleared the lazy-SyncManager OOM and reached phase 600,
+`Calling onStartUser 0`, `startPersistentApps`, `startHomeOnAllDisplays`
+(no home screen), then a process hit the soft hwui assert and SIGBUSed in
+`MinikinUtils::doLayout`:
+
+```
+A11-ASSERT OpenGLRenderer: src == nullptr && gDefaultTypeface == nullptr
+ | pid=135139476 (soft)
+Process 135139476 (a11artprobe) terminated SIGBUS code=1 fltno=5
+ ip=.../libhwui_r.so@MinikinUtils::doLayout...+0x57
+```
+
+The Android root (`/accounts/devuser/a11art/root`, mounted as `/system`) had
+**no `fonts/` directory and no `etc/fonts.xml`**, so `Typeface` had no default
+font and hwui dereferenced the null fallback.  The A11 image does contain
+them:
+
+```
+system/fonts/*.ttf   (257 files, ~77 MB)
+system/etc/fonts.xml
+```
+
+I extracted those from `F:\a11\system.img` with 7-Zip and staged them into
+`/accounts/devuser/a11art/root/fonts` + `root/etc/fonts.xml` (59 MB zip,
+forward-slash entries).  `Roboto-Regular.ttf` and `fonts.xml` verified present
+on the device.  `zy461` tests boot with fonts staged.
+
+
 
 
 
