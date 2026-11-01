@@ -3638,19 +3638,19 @@ static void sc_noop_tok_bool(void *env, void *cls, void *tok, int v)
 
 static void *zyg_hwbinder_getservice(void *env, void *cls, void *a, void *b, int c)
 {
-    void **t = *(void ***)env;
-    void *(*fclass)(void *, const char *) =
-        (void *(*)(void *, const char *))t[6];
-    long (*thrownew)(void *, void *, const char *) =
-        (long (*)(void *, void *, const char *))t[14];
-    void *ec;
+    static int logged;
+    (void)env;
     (void)cls;
     (void)a;
     (void)b;
     (void)c;
-    ec = fclass(env, "android/os/RemoteException");
-    if (ec)
-        thrownew(env, ec, "no hwservicemanager");
+    /* Returning null is the normal "HAL absent" path.  Throwing
+     * RemoteException broke callers that do not catch, e.g.
+     * OemLockService.isHalPresent() -> VendorLock.getOemLockHalService(). */
+    if (!logged) {
+        SAY("HWBINDER getService -> null (no hwservicemanager)\n");
+        logged = 1;
+    }
     return 0;
 }
 

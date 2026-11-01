@@ -201,6 +201,21 @@ executed Thumb code in ARM state.  Fixed by storing
 `(void *)((unsigned long)p | 1UL)`; the prologue check remains.  `zy421`
 tests the fix plus the vold patch.
 
+`zy421` passed fstrim, reached `StartLockSettingsService` and
+`StartTestHarnessMode`, then failed with:
+
+```
+java.lang.RuntimeException: android.os.RemoteException: no hwservicemanager
+  at VendorLock.getOemLockHalService(VendorLock.java:46)
+  at OemLockService.isHalPresent(OemLockService.java:57)
+  at SystemServer.startOtherServices(SystemServer.java:1374)
+```
+
+`isHalPresent()` is called unguarded, so the HwBinder override that threw
+`RemoteException` for every HIDL service broke boot.  It now returns null and
+logs once (`HWBINDER getService -> null`), which is the normal "HAL absent"
+contract for HIDL clients.  `zy422` tests this.
+
 ## Zygote / app spawning status (next milestone after system_server)
 
 `setup_zygote_socket()` creates and listens on
