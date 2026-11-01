@@ -3218,6 +3218,37 @@ void a11__ZdlPv(void *p)
     (void)p;
 }
 
+/* FreeType (libft2) imports setjmp/longjmp from bionic libc for its error
+ * unwinding; the WS1 libc shim has no implementation and spins in the
+ * unimplemented hook, which hangs font loading (and therefore Typeface).
+ * Save the callee-saved integer registers, SP and LR in the caller's jmp_buf
+ * (bionic's buffer is much larger than this 40-byte layout) and restore them
+ * in longjmp.  libft2 is built softfp, so no VFP state is needed. */
+__attribute__((naked)) int a11_setjmp(void *env)
+{
+    __asm__ volatile(
+        "stmia   r0!, {r4-r11}\n\t"
+        "mov     r1, sp\n\t"
+        "str     r1, [r0], #4\n\t"
+        "str     lr, [r0], #4\n\t"
+        "mov     r0, #0\n\t"
+        "bx      lr\n\t");
+}
+
+__attribute__((naked)) void a11_longjmp(void *env, int val)
+{
+    __asm__ volatile(
+        "mov     r2, r1\n\t"
+        "ldmia   r0!, {r4-r11}\n\t"
+        "ldr     r1, [r0], #4\n\t"
+        "mov     sp, r1\n\t"
+        "ldr     lr, [r0], #4\n\t"
+        "mov     r0, r2\n\t"
+        "cmp     r0, #0\n\t"
+        "moveq   r0, #1\n\t"
+        "bx      lr\n\t");
+}
+
 void a11__ZdaPv(void *p)
 {
     (void)p;

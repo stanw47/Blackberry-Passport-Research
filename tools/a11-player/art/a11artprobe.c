@@ -4163,6 +4163,7 @@ static void patch_ws1_slots(void)
         "readdir", "readdir64", "opendir",
         "sysconf", "mmap", "mmap64", "mprotect",
         "open", "open64", "openat", "ioctl",
+        "setjmp", "longjmp", "sigsetjmp", "siglongjmp",
     };
     unsigned i;
     int j, patched = 0;
@@ -4536,7 +4537,6 @@ static void zyg_postforkchild(void *env, void *cls, long long token,
     } else {
         SAY("APPCHILD: no real postForkChild\n");
     }
-    force_typeface_init(env);
 }
 
 static void zyg_child_post_fork(void *env, int runtime_flags)

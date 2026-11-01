@@ -1329,6 +1329,29 @@ Fix: remove the early call; keep the single `force_typeface_init(env)` at the
 end of `zyg_child_post_fork`, after the CHILDREG loop has registered the
 graphics JNI entry points.  `zy463` tests it.
 
+## zy463: Typeface init hangs in FreeType's setjmp/longjmp
+
+`zy463` no longer had the early-Typeface error, but the system_server fork hung
+after the CHILDREG block, before any SystemServer timing log:
+
+```
+WS1UNIMPL lr=7964df38 /accounts/devuser/a11art/androidlibs/libft2.so+6af38
+```
+
+`libft2.so` (FreeType) imports `setjmp@LIBC` and `longjmp@LIBC` for its error
+unwinding (GOT slots 0x8bfbc/0x8bdf4).  The WS1 libc shim has no implementation
+for either, so the resolver lands on the unimplemented-symbol spin stub and
+font loading never returns.
+
+`a11compat.c` now implements `a11_setjmp`/`a11_longjmp` in ARM assembly:
+they save r4-r11, SP and LR in the caller's (bionic-sized) jmp_buf and restore
+them on longjmp (libft2 is softfp, so no VFP state is needed).
+`a11artprobe`'s `patch_ws1_slots` now binds the `setjmp`, `longjmp`,
+`sigsetjmp` and `siglongjmp` slots to those implementations.
+
+`zy464` tests it.
+
+
 
 
 
