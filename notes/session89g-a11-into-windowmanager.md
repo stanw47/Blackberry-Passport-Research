@@ -1039,6 +1039,38 @@ ship.  Location providers are not needed to finish boot.
 (skipping `initializeProvidersLocked()`; `initializeGnss()` was already a
 no-op).  `zy453` tests it.
 
+## zy453: phase 600 passes LocationManager; TrustManager KeyStore NPE
+
+`zy453` (locfix1) completed phase 550 and reached phase 600.  It passed the
+LocationManager handler (the previous blocker) and most of the phase-600 loop,
+then died at TrustManagerService:
+
+```
+RuntimeException: Failed to boot service com.android.server.trust.TrustManagerService:
+  onBootPhase threw an exception during phase 600
+Caused by: NullPointerException: Attempt to invoke interface method
+  'int android.security.keystore.IKeystoreService.onKeyguardVisibilityChanged(boolean, int)'
+  on a null object reference
+  at android.security.KeyStore.onUserLockedStateChanged(KeyStore.java:1073)
+  at com.android.server.trust.TrustManagerService.setDeviceLockedForUser(TrustManagerService.java:699)
+  at com.android.server.trust.TrustManagerService.refreshDeviceLockedForUser(TrustManagerService.java:686)
+  at com.android.server.trust.TrustManagerService.onBootPhase(TrustManagerService.java:217)
+```
+
+The keystore binder service is not present, so `KeyStore.mKeyStoreService` is
+null.  Trust-agent boot state is not needed to finish boot; trust agents and
+keyguard cannot function in this bring-up anyway.
+
+`services.trustfix1.jar` patches `TrustManagerService.onBootPhase(I)V` to
+return-void (it skips the phase-500 package-monitor/strong-auth registration,
+the phase-600 agent refresh, and the phase-1000 factory-agent setup).  The
+binder service and its per-user methods remain available for later app use,
+so a caller that reaches `refreshDeviceLockedForUser` outside the boot phase
+could still hit the null keystore; that is a separate, later concern.
+
+`zy454` tests trustfix1.
+
+
 
 
 
