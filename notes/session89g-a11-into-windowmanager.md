@@ -1008,6 +1008,38 @@ Fixes:
 
 `zy452` tests the new probe + contentfix1.
 
+## zy452: phase 550 passes; phase 600 dies on ActivityRecognitionHardware JNI
+
+`zy452` (RLIMIT_NTHR raised + contentfix1) is the first run to complete phase
+550 (all handlers, including PermissionPolicyService, NotificationManager and
+StorageManagerService) and then enter phase 600.  It also passed SystemUI
+start (SystemUI absent; caught), network-management/network-policy/IPsec/
+network-stats/connectivity `systemReady()` calls, and `waitForAppDataPrepared`
+(our no-op).  It died in the phase-600 loop at LocationManagerService:
+
+```
+java.lang.UnsatisfiedLinkError: No implementation found for void
+    android.hardware.location.ActivityRecognitionHardware.nativeClassInit()
+  at android.hardware.location.ActivityRecognitionHardware.<clinit>
+  at com.android.server.location.HardwareActivityRecognitionProxy.<init>
+  at com.android.server.location.HardwareActivityRecognitionProxy.createAndRegister
+  at com.android.server.location.LocationManagerService.initializeProvidersLocked(LocationManagerService.java:582)
+  at com.android.server.location.LocationManagerService.onSystemThirdPartyAppsCanStart(LocationManagerService.java:382)
+  at com.android.server.location.LocationManagerService$Lifecycle.onBootPhase(LocationManagerService.java:167)
+  at com.android.server.SystemServiceManager.startBootPhase(SystemServiceManager.java:208)
+```
+
+This is an `Error`, not an `Exception`, so `SystemServiceManager`'s per-service
+try/catch does not contain it and the whole system_server exits.  The missing
+JNI is in the ActivityRecognition native library, which this image does not
+ship.  Location providers are not needed to finish boot.
+
+`services.locfix1.jar` patches
+`LocationManagerService.onSystemThirdPartyAppsCanStart()V` to return-void
+(skipping `initializeProvidersLocked()`; `initializeGnss()` was already a
+no-op).  `zy453` tests it.
+
+
 
 
 
