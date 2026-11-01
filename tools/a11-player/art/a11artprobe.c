@@ -4519,6 +4519,212 @@ static void force_typeface_init(void *env)
     say_num("TYPEFACE: DEFAULT -> ", obj != 0);
 }
 
+/* ---- boot completion watcher -------------------------------------------
+ * This image has no SystemUI/Launcher, so no activity ever reports idle and
+ * ActivityManagerService.finishBooting() is never called; boot stops right
+ * before PHASE_BOOT_COMPLETED (1000).  Once AMS.systemReady() has set
+ * mBooting, call IActivityManager.bootAnimationComplete() and
+ * ActivityManagerInternal.finishBooting() from a helper thread to drive the
+ * final phase.  The system-server class loader is installed by RuntimeInit
+ * *after* the fork, so every lookup is retried until it resolves. */
+static void *g_boot_vm;
+
+static void *boot_complete_watcher(void *unused)
+{
+    void **vt, **jt;
+    void *env = 0;
+    int (*attach)(void *, void **, void *);
+    void *(*fclass)(void *, const char *);
+    void *(*gmeth)(void *, void *, const char *, const char *);
+    void *(*gsmid)(void *, void *, const char *, const char *);
+    void *(*sobj)(void *, void *, void *);
+    void *(*sobjv)(void *, void *, ...);
+    void *(*oobj)(void *, void *, void *);
+    void *(*oobjv)(void *, void *, ...);
+    void (*ovoid)(void *, void *, ...);
+    int (*obool)(void *, void *, ...);
+    void *(*excp)(void *);
+    void (*excdesc)(void *);
+    void (*excclear)(void *);
+    void (*delref)(void *, void *);
+    void *(*newstr)(void *, const char *);
+    void *looper_cls, *am_cls, *thread_cls, *cl_cls, *ami_cls, *iam_cls;
+    void *looper_mid, *am_mid, *thread_mid, *ccl_mid, *load_mid;
+    void *looper = 0, *thread = 0, *loader = 0;
+    void *ls_cls = 0, *getsvc_mid = 0, *ami = 0;
+    void *isb_mid = 0, *fin_mid = 0, *boot_mid = 0, *am = 0;
+    int i;
+    (void)unused;
+    if (!g_boot_vm)
+        return 0;
+    vt = *(void ***)g_boot_vm;
+    attach = (int (*)(void *, void **, void *))vt[4];
+    if (attach(g_boot_vm, (void **)&env, 0) != 0 || !env) {
+        SAY("BOOTWATCH: attach failed\n");
+        return 0;
+    }
+    jt = *(void ***)env;
+    fclass = (void *(*)(void *, const char *))jt[6];
+    gmeth = (void *(*)(void *, void *, const char *, const char *))jt[33];
+    gsmid = (void *(*)(void *, void *, const char *, const char *))jt[113];
+    sobj = (void *(*)(void *, void *, void *))jt[114];
+    sobjv = (void *(*)(void *, void *, ...))jt[114];
+    oobj = (void *(*)(void *, void *, void *))jt[34];
+    oobjv = (void *(*)(void *, void *, ...))jt[34];
+    ovoid = (void (*)(void *, void *, ...))jt[61];
+    obool = (int (*)(void *, void *, ...))jt[37];
+    excp = (void *(*)(void *))jt[15];
+    excdesc = (void (*)(void *))jt[16];
+    excclear = (void (*)(void *))jt[17];
+    delref = (void (*)(void *, void *))jt[23];
+    newstr = (void *(*)(void *, const char *))jt[167];
+    (void)sobj; (void)sobjv; (void)oobj; (void)oobjv;
+
+    looper_cls = fclass(env, "android/os/Looper");
+    am_cls = fclass(env, "android/app/ActivityManager");
+    thread_cls = fclass(env, "java/lang/Thread");
+    cl_cls = fclass(env, "java/lang/ClassLoader");
+    ami_cls = fclass(env, "android/app/ActivityManagerInternal");
+    iam_cls = fclass(env, "android/app/IActivityManager");
+    if (excp(env))
+        excclear(env);
+    if (!looper_cls || !am_cls || !thread_cls || !cl_cls || !ami_cls ||
+        !iam_cls) {
+        SAY("BOOTWATCH: class lookup failed\n");
+        goto out;
+    }
+    looper_mid = gsmid(env, looper_cls, "getMainLooper",
+                       "()Landroid/os/Looper;");
+    am_mid = gsmid(env, am_cls, "getService",
+                   "()Landroid/app/IActivityManager;");
+    thread_mid = gmeth(env, looper_cls, "getThread", "()Ljava/lang/Thread;");
+    ccl_mid = gmeth(env, thread_cls, "getContextClassLoader",
+                    "()Ljava/lang/ClassLoader;");
+    load_mid = gmeth(env, cl_cls, "loadClass",
+                     "(Ljava/lang/String;)Ljava/lang/Class;");
+    boot_mid = gmeth(env, iam_cls, "bootAnimationComplete", "()V");
+    if (excp(env))
+        excclear(env);
+    if (!looper_mid || !am_mid || !thread_mid || !ccl_mid || !load_mid ||
+        !boot_mid) {
+        SAY("BOOTWATCH: method lookup failed\n");
+        goto out;
+    }
+
+    /* Wait for RuntimeInit to install the system-server PathClassLoader on
+     * the main thread, then reach LocalServices/ActivityManagerInternal. */
+    {
+        void *ls_name = newstr(env, "com.android.server.LocalServices");
+        for (i = 0; i < 900; i++) {
+            void *old;
+            if (!looper)
+                looper = sobj(env, looper_cls, looper_mid);
+            if (looper && !thread)
+                thread = oobj(env, looper, thread_mid);
+            if (thread) {
+                old = loader;
+                loader = oobj(env, thread, ccl_mid);
+                if (old)
+                    delref(env, old);
+            }
+            if (loader) {
+                void *s = ls_cls;
+                ls_cls = oobjv(env, loader, load_mid, ls_name);
+                if (s)
+                    delref(env, s);
+                if (ls_cls && !excp(env)) {
+                    getsvc_mid = gsmid(env, ls_cls, "getService",
+                                       "(Ljava/lang/Class;)Ljava/lang/Object;");
+                    if (getsvc_mid) {
+                        ami = sobjv(env, ls_cls, getsvc_mid, ami_cls);
+                        if (ami && !excp(env))
+                            break;
+                    }
+                }
+            }
+            if (excp(env)) {
+                /* Expected until RuntimeInit installs the system-server
+                 * class loader; clear silently. */
+                excclear(env);
+            }
+            sleep(2);
+        }
+        delref(env, ls_name);
+    }
+    if (i >= 900 || !ami) {
+        SAY("BOOTWATCH: no ActivityManagerInternal\n");
+        goto out;
+    }
+    isb_mid = gmeth(env, ami_cls, "isBooting", "()Z");
+    fin_mid = gmeth(env, ami_cls, "finishBooting", "()V");
+    if (excp(env))
+        excclear(env);
+    if (!isb_mid || !fin_mid) {
+        SAY("BOOTWATCH: no boot methods\n");
+        goto out;
+    }
+    for (i = 0; i < 1800; i++) {
+        if (obool(env, ami, isb_mid))
+            break;
+        if (excp(env)) {
+            excdesc(env);
+            excclear(env);
+        }
+        sleep(2);
+    }
+    if (i >= 1800) {
+        SAY("BOOTWATCH: never booting\n");
+        goto out;
+    }
+    SAY("BOOTWATCH: booting -> finish\n");
+    am = sobj(env, am_cls, am_mid);
+    if (am && !excp(env)) {
+        ovoid(env, am, boot_mid);
+        if (excp(env)) {
+            SAY("BOOTWATCH: bootAnimationComplete threw\n");
+            excdesc(env);
+            excclear(env);
+        } else {
+            SAY("BOOTWATCH: bootAnimationComplete ok\n");
+        }
+    }
+    if (excp(env))
+        excclear(env);
+    ovoid(env, ami, fin_mid);
+    if (excp(env)) {
+        SAY("BOOTWATCH: finishBooting threw\n");
+        excdesc(env);
+        excclear(env);
+    } else {
+        SAY("BOOTWATCH: finishBooting ok\n");
+    }
+out:
+    {
+        void (*detach)(void *) = (void (*)(void *))vt[5];
+        if (detach)
+            detach(g_boot_vm);
+    }
+    return 0;
+}
+
+static void start_boot_watcher(void *env)
+{
+    void *vm = 0;
+    int (*getvm)(void *, void **);
+    void **jt = *(void ***)env;
+    pthread_t bt;
+    getvm = (int (*)(void *, void **))jt[219];
+    if (!getvm || getvm(env, &vm) != 0 || !vm) {
+        SAY("BOOTWATCH: no JavaVM\n");
+        return;
+    }
+    g_boot_vm = vm;
+    if (pthread_create(&bt, 0, boot_complete_watcher, 0) != 0)
+        SAY("BOOTWATCH: thread create failed\n");
+    else
+        SAY("BOOTWATCH: thread started\n");
+}
+
 /* App children fork through the real Zygote.nativeForkAndSpecialize and then
  * call ZygoteHooks.nativePostForkChild from Java.  QNX hands the child clean
  * file-backed code pages, so re-apply the probe's in-memory patches there
@@ -5163,6 +5369,7 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
             SAY("INSTALLDSRV: thread create failed\n");
     }
     force_typeface_init(env);
+    start_boot_watcher(env);
 }
 /* Fork the system server.  The Java layer calls ZygoteHooks.preFork()
  * before and postForkCommon() afterwards, in both parent and child. */

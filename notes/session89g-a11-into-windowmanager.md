@@ -1436,6 +1436,39 @@ were addressed:
 
 `zy467` tests both changes.
 
+## zy468: 512 KB stacks fix the bad_alloc/TLS stall; user start survives
+
+`zy468` (the create path now honoring `A11_THREAD_STACK = 512 KB`) is the first
+run to reach and *stay past* user start:
+
+- phases 500/520/550/600 all completed;
+- `CONNECTMAP /accounts/devuser/a11art/zygote.sock rc=0`;
+- `Calling onStartUser 0` dispatched through the service list;
+- `startPersistentApps` and `startHomeOnAllDisplays` ran (`No home screen
+  found`, expected without Launcher/SystemUI);
+- no `std::bad_alloc`/`std::__libcpp_tls_set` stall on the system_server
+  thread, no `A11-ABORT`, no SIGSEGV/SIGBUS, and the system_server child
+  (`pidin ar`: two `a11artprobe` processes) remained alive.
+
+The recurring `std::bad_alloc` / "terminating" lines later in the log come from
+*app children* (Tethering/NetworkStack bindings, shared stderr), not from
+system_server: the app-child boot.art pipeline still fails, while system_server
+keeps running.
+
+The remaining boot milestone is phase 1000 (`PHASE_BOOT_COMPLETED`).  On a
+normal device it is reached from `ActivityManagerService.finishBooting()` after
+home launches and reports idle.  With no home activity, `finishBooting()` is
+never called and also refuses to proceed until `mBootAnimationComplete` is set
+by `WindowManagerService.performEnableScreen()`.
+
+`a11artprobe` now starts a `BOOTWATCH` helper thread in the system_server
+child.  It waits for RuntimeInit's system-server class loader, resolves
+`LocalServices.getService(ActivityManagerInternal.class)`, polls
+`isBooting()`, then calls `IActivityManager.bootAnimationComplete()` followed
+by `ActivityManagerInternal.finishBooting()` to drive phase 1000 without a UI.
+
+`zy469` tests the boot watcher.
+
 
 
 
