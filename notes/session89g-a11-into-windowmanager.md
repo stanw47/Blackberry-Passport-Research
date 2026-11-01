@@ -1596,6 +1596,46 @@ phase-600 sensor listener registration and its phase-1000 location request.
 
 `zy473` tests sensorfix1.
 
+## zy473: PHASE_BOOT_COMPLETED completes
+
+`zy473` (sensorfix1) is the first run to complete the Android 11 boot:
+
+```
+BOOTWATCH: current phase 600
+SystemServiceManager: Starting phase 1000
+OnBootPhase_1000_... (89 services, in order)
+OnBootPhase_1000_com.android.server.policy.PermissionPolicyService
+TotalBootTime took to complete: 347415ms
+SystemServerInitThreadPool: Shutdown requested
+SystemServerInitThreadPool: Shutdown successful
+BOOTWATCH: startBootPhase(1000) called
+BOOTWATCH: boot properties set
+BOOTWATCH: looper loop
+```
+
+Every phase-1000 handler ran to the end of the service list, the init
+thread-pool was shut down, and `sys.boot_completed` / `dev.bootcomplete`
+were set.  This is the full `PHASE_BOOT_COMPLETED` milestone.
+
+Shortly afterwards a background thread (ZenModeHelper / condition-provider
+activity) hit a genuine native fault:
+
+```
+ConditionProviders.CCP: onConnected
+ConditionProviders.SCP: onConnected
+DisplayEventReceiver: ... display event receiver has already been disposed.
+SEGVTID tid=20 addr=1004
+SAFE sig=11 pc=.../libutils.so+0000b986 (RefBase::incStrong)
+  lr=.../libandroid_runtime.so+000a4591
+  r0=00001000
+```
+
+`r0 == 0x1000` is the fake `jlong` returned by the probe's fabricated
+SurfaceControl JNI (`jni_extra.h: j_long()`), so a Java surface object built
+from a faked handle was passed to a non-faked native method which then called
+`RefBase::incStrong(0x1000)`.  The boot itself is complete; this is a
+post-boot stability issue in the fake-Surface path.
+
 
 
 
