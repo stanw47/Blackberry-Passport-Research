@@ -150,6 +150,15 @@ longer start with a missing package.
 (`"vold not found; trying again"` and retries), so no fake vold is required
 yet.
 
+The staged root originally had **no `/system/etc/permissions` at all**.
+`gen_extra_etc.py` now extracts `etc/permissions`, `etc/sysconfig` and
+`etc/default-permissions` (39 files, 118 KB) into `out/extra_etc.tar` with a
+tree rooted at `ANDROID_ROOT`; `stage_fullapps.ps1` deploys it together with
+the app set.  A11 only records privapp violations (and throws in
+`PermissionManagerService.systemReady`) when
+`ro.control_privapp_permissions=enforce`, which is unset here, so the missing
+allowlists were not fatal — but the files are now deployed for correctness.
+
 Home activity: `RootWindowContainer.startHomeOnDisplay` returns a boolean and
 logs when nothing resolves; callers ignore the result, so a missing launcher
 does not abort boot.
