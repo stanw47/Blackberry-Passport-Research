@@ -829,6 +829,30 @@ storage-policy, user/app reconcile and module-info setup are skipped; if a
 later phase depends on them we will see the specific failure and can
 reintroduce the individual steps.
 
+## zy445: phase 520 reached; WiFi display adapter fatal
+
+`zy445` (pmsfix7 + MediaStore/Session2Token) went further than any run: it
+completed phase 500 (all handlers), then **phase 520** (244 OnBootPhase
+lines), with the fake display reporting `sw360dp w640dp h288dp 320dpi`.
+It died on the `android.display` thread:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: android.display
+java.lang.RuntimeException: WiFi display was requested, but there is no
+    WiFi Direct feature
+  at com.android.server.display.WifiDisplayAdapter.<init>(WifiDisplayAdapter.java:101)
+  at com.android.server.display.DisplayManagerService.registerWifiDisplayAdapterLocked(
+      DisplayManagerService.java:919)
+  at ...registerAdditionalDisplayAdapters(DisplayManagerService.java:905)
+```
+
+Despite the `config_enableWifiDisplay` resource check, the feature flag path
+still constructs `WifiDisplayAdapter`, which requires WiFi Direct.
+`services.dispfix1.jar` patches
+`DisplayManagerService.registerWifiDisplayAdapterLocked()V` to return-void
+(WiFi display adapter is non-essential for boot).  `zy446` tests it.
+
+
 
 
 
