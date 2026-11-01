@@ -3701,6 +3701,13 @@ static int zyg_neg1(void *env, void *cls)
     return -1;
 }
 
+static int zyg_4096(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    return 4096;
+}
+
 /* android.os.Trace: tracing disabled, so all tag queries are false. */
 static long long zyg_trace_tags(void *env, void *cls)
 {
@@ -6042,6 +6049,49 @@ int main(int argc, char **argv)
                             mcls ? reg(env, mcls, mm, 1) : -1);
                     if (excp(env)) {
                         SAY("ZYG: MediaMetrics registration threw:\n");
+                        excdesc(env);
+                        excclear(env);
+                    }
+                }
+                {
+                    /* GraphicsStatsService.<init> calls nGetAshmemSize();
+                     * its JNI is not registered in this bring-up and the
+                     * UnsatisfiedLinkError kills system_server at
+                     * AddGraphicsStatsService.  Bind all of its natives to
+                     * benign stubs (App parses/produces statistics only). */
+                    struct zyg_jni_native gs[9];
+                    void *gcls = fclass(env, "android/graphics/GraphicsStatsService");
+                    gs[0].name = "nGetAshmemSize";
+                    gs[0].sig = "()I";
+                    gs[0].fn = (void *)zyg_4096;
+                    gs[1].name = "nCreateDump";
+                    gs[1].sig = "(IZ)J";
+                    gs[1].fn = (void *)zyg_zero_long;
+                    gs[2].name = "nAddToDump";
+                    gs[2].sig = "(JLjava/lang/String;Ljava/lang/String;JJJ[B)V";
+                    gs[2].fn = (void *)zyg_noop;
+                    gs[3].name = "nAddToDump";
+                    gs[3].sig = "(JLjava/lang/String;)V";
+                    gs[3].fn = (void *)zyg_noop;
+                    gs[4].name = "nFinishDump";
+                    gs[4].sig = "(J)V";
+                    gs[4].fn = (void *)zyg_noop;
+                    gs[5].name = "nFinishDumpInMemory";
+                    gs[5].sig = "(JJZ)V";
+                    gs[5].fn = (void *)zyg_noop;
+                    gs[6].name = "nSaveBuffer";
+                    gs[6].sig = "(Ljava/lang/String;Ljava/lang/String;JJJ[B)V";
+                    gs[6].fn = (void *)zyg_noop;
+                    gs[7].name = "nativeInit";
+                    gs[7].sig = "()V";
+                    gs[7].fn = (void *)zyg_noop;
+                    gs[8].name = "nativeDestructor";
+                    gs[8].sig = "()V";
+                    gs[8].fn = (void *)zyg_noop;
+                    say_num("ZYG: RegisterNatives GraphicsStats -> ",
+                            gcls ? reg(env, gcls, gs, 9) : -1);
+                    if (excp(env)) {
+                        SAY("ZYG: GraphicsStats registration threw:\n");
                         excdesc(env);
                         excclear(env);
                     }

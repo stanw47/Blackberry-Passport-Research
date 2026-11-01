@@ -551,6 +551,32 @@ are no-ops; `isSupported`/`isUserSupported` return false.  The service is
 non-essential for the boot phases.  `services.voicefix.jar` =
 services.batteryfix.jar + those patches.  `zy434` tests it.
 
+## zy434: GraphicsStatsService missing JNI
+
+`zy434` (voicefix) passed JobScheduler, TrustManager, and
+VoiceInteractionManagerService (the constructor/lifecycle bypass worked), then
+died at AddGraphicsStatsService:
+
+```
+java.lang.UnsatisfiedLinkError: No implementation found for int
+  android.graphics.GraphicsStatsService.nGetAshmemSize()
+  at android.graphics.GraphicsStatsService.<init>(GraphicsStatsService.java:90)
+  at com.android.server.SystemServer.startOtherServices(SystemServer.java:1868)
+```
+
+The probe now registers stubs for the graphics-stats natives in the zygote
+block:
+
+- `nGetAshmemSize` -> 4096
+- `nCreateDump` -> 0
+- `nAddToDump` (both overloads) -> no-op
+- `nFinishDump` / `nFinishDumpInMemory` -> no-op
+- `nSaveBuffer` -> no-op
+- `nativeInit` / `nativeDestructor` -> no-op
+
+`zy435` tests it.
+
+
 
 
 
