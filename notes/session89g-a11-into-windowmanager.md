@@ -162,16 +162,27 @@ allowlists were not fatal — but the files are now deployed for correctness.
 ## Zygote / app spawning status (next milestone after system_server)
 
 `setup_zygote_socket()` creates and listens on
-`/accounts/devuser/a11art/zygote.sock` and `usap_pool.sock`, and registers
-the `Zygote` native stubs (`nativeEmptyUsapPool`, `nativeGetUsapPoolCount`,
-...).  There is **no `accept()` loop**: a spawn request from
-`ZygoteProcess` connects and is never answered.  Consequently:
+`/accounts/devuser/a11art/zygote.sock` and `usap_pool.sock`.  The probe then
+calls the real `ZygoteInit.main("app_process", "--abi-list=...",
+"--enable-lazy-preload", "start-system-server")`; the log shows
+`Zygote: Accepting command socket connections`, i.e. the **Java
+`ZygoteServer` select loop is running and does accept app-spawn requests**.
+The system_server fork itself goes through our `nativeForkSystemServer`
+override (`zyg_fork_system_server`).
 
-- services that bind/start app processes (Bluetooth, SystemUI, launcher,
-  WallpaperManager) will fail asynchronously, not spawn anything;
-- a real app spawner needs the zygote wire protocol (argc/argv/fds over
-  SCM_RIGHTS), a fork from the zygote parent, and `ZygoteInit.zygoteInit`
-  in the child, before any visible app or home screen is possible.
+That means the remaining app-child problem is not the socket protocol: real
+app forks use `Zygote.nativeForkAndSpecialize`, and QNX restores clean
+file-backed code pages in the child, so the child needs the probe's in-memory
+patches re-applied (TLS, PLT veneers, GOT interpositions).  The system_server
+child does this in `zyg_child_post_fork`; app children do not.  Next step for
+app spawning is to wrap the real `nativePostForkChild` (JNI entry patch) so
+every child runs the patch re-application before continuing, then exercise a
+spawn (Bluetooth/SystemUI) and see whether `app_process` reaches the app main.
+
+This is why a visible launcher/SystemUI is a separate milestone from
+`startOtherServices`: the services can start without app processes, but any
+`bindService`/`startService` into an app needs a working child.
+
 
 
 Home activity: `RootWindowContainer.startHomeOnDisplay` returns a boolean and
