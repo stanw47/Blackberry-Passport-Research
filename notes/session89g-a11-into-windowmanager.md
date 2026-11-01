@@ -1385,6 +1385,34 @@ probe before any Android threads/mappings are created.
 
 `zy465` tests it.
 
+## zy465: thread OOM fixed; PowerManager CursorWindow fatal
+
+`zy465` (raised DATA/AS/FREEMEM limits) cleared the `pthread_create` OOMs and
+again reached phase 600, `Calling onStartUser 0`, `startPersistentApps` and
+`startHomeOnAllDisplays` (no home).  It then died on the PowerManager service
+thread:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: PowerManagerService
+RuntimeException: Error receiving broadcast Intent { act=USER_SWITCHED } in
+  PowerManagerService$UserSwitchedReceiver
+Caused by: CursorWindowAllocationException: Could not allocate CursorWindow
+  '.../org.lineageos.lineagesettings/databases/lineagesettings.db' of size
+  2097152 due to error -2
+  at ... LineageSettingsProvider.lookupSingleValue
+  at ... PowerManagerService.updateSettingsLocked(PowerManagerService.java:1372)
+  at ... PowerManagerService$UserSwitchedReceiver.onReceive
+```
+
+The 2 MB CursorWindow mmap still fails under QNX even with the raised limits,
+and PowerManager's settings refresh is not needed to finish boot.
+`services.powerfix1.jar` patches
+`PowerManagerService.updateSettingsLocked()V` to return-void; the receiver then
+proceeds to `updatePowerStateLocked` with defaults.
+
+`zy466` tests powerfix1.
+
+
 
 
 
