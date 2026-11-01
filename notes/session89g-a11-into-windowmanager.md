@@ -783,6 +783,43 @@ A `services.pmsfix4.jar` contingency (phasefix4 + `PackageManagerService.systemR
 
 `zy442` tests IBJ-disabled + phasefix4.
 
+## zy443: phase 500 passes; PMS systemReady bad_alloc in permission restore
+
+`zy443` (IBJ disabled + phasefix4) is the best run yet.  It passed the whole
+service tail, phases 480 and 500 (189 `OnBootPhase_500` handlers), started
+PermissionPolicyService, and entered the uncaught
+`PackageManagerService.systemReady()`:
+
+```
+PackageManager: Permission ownership changed. Updating all permissions.
+...
+CXATHROW obj=... type=St9bad_alloc
+terminating with uncaught exception of type St9bad_alloc: std::bad_alloc
+std::__libcpp_tls_set failure in __cxa_get_globals()
+```
+
+The message is from `PermissionManagerService.updatePermissions()`: because the
+permission source package changed, it takes the `UPDATE_PERMISSIONS_ALL` path
+and calls `restorePermissionState()` for every package, which exhausts native
+memory (libc++ `new` -> `std::bad_alloc`, and the C++ exception then fails in
+`__cxa_get_globals()` under our TLS shim).
+
+Fix: `services.phasefix7.jar` patches the implementation entry
+`PermissionManagerService$PermissionManagerServiceInternalImpl.updateAllPermissions(
+String,boolean)` to return-void.  That skips only the boot-time all-package
+permission restore; per-package permission updates used on install/update stay
+intact.  This also removes the need for the `LockSettingsStorage.readKeyValue`
+patch in most paths, but phasefix6 keeps it.
+
+Also confirmed: the fake display now reports `sw360dp w640dp h288dp 320dpi`
+(the density-scale fix), and the WindowManager "BOOT FAILURE making Window
+Manager Service ready" is non-fatal (wrapped).
+
+`zy444` tests phasefix7.  `services.pmsfix7.jar` (phasefix7 +
+`PackageManagerService.systemReady` -> void) is the contingency if the
+permission patch is not enough.
+
+
 
 
 
