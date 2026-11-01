@@ -418,3 +418,33 @@ LockSettings).
 `recovery_service_metadata`, `root_of_trust`, `PRAGMA user_version=6`);
 it is deployed to `root/data/system/recoverablekeystore.db`.
 
+## zy428: AudioService onReinitVolumes; LockSettings bypass
+
+`zy428` (MediaMetrics stub + fake netd/dnsresolver + pre-created DB) got past
+the MediaMetrics `UnsatisfiedLinkError`, but AudioService then died on its
+handler thread:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: AudioService
+java.lang.NullPointerException: Attempt to read from field
+  'int com.android.server.audio.AudioService$VolumeStreamState.mIndexMin'
+  on a null object reference
+  at AudioService.onReinitVolumes(AudioService.java:1188)
+```
+
+`AudioSystem.initStreamVolume` failed for stream 10 (no audio policy), so
+`mStreamStates[streamType]` is null; `onReinitVolumes` dereferences it while
+retrying.  Patch `AudioService.onReinitVolumes(String)` -> return-void.
+
+The pre-created `recoverablekeystore.db` still could not be opened
+read-only (`SQLiteCantOpenDatabaseException: Unknown reason`, native code 14
+- the WAL/shm read path does not survive the QNX shim).  Cleaner bypass for
+this bring-up: `LockSettingsService$Injector.getRecoverableKeyStoreManager(
+android.security.KeyStore)` -> return-null.  The constructor stores it
+without a null check, and only binder entry points (recoverable-keystore API)
+dereference it, so boot is unaffected.
+
+`services.audiofix.jar` = fake-netd + LockSettings bypass + AudioService
+reinit no-op (all verifier-safe).  `zy429` tests it.
+
+
