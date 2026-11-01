@@ -1553,6 +1553,49 @@ Fix: the watcher thread now calls `Looper.prepare()` before dispatching phase
 properties it calls `Looper.loop()` so messages posted to those handlers are
 serviced.  `zy472` tests it.
 
+## zy472: phase 1000 runs through SensorNotification; native RefBase crash
+
+`zy472` (Looper.prepare on the watcher thread) is the first run to dispatch
+phase 1000 past `BatteryService`.  The handler loop ran, in order, through:
+
+```
+FileIntegrityService, Installer, DeviceIdentifiersPolicyService,
+UriGrantsManagerService, ActivityTaskManagerService, ActivityManagerService,
+DataLoaderManagerService, PowerManagerService, ThermalManagerService,
+RecoverySystemService, LightsService, DisplayManagerService,
+UserManagerService, OverlayManagerService, SensorPrivacyService,
+SystemConfigService, BatteryService, ...
+StorageManagerService, UiModeManagerService, LockSettingsService,
+TestHarnessModeService, DeviceIdleController, DevicePolicyManagerService,
+TextServicesManagerService, TextClassificationManagerService,
+NetworkScoreService, NotificationManagerService, DeviceStorageMonitorService,
+LocationManagerService, TimeDetectorService, TimeZoneDetectorService,
+SearchManagerService, WallpaperManagerService, AudioService,
+SoundTriggerMiddlewareService, DockObserver, AdbService, TwilightService,
+ColorDisplayService, JobSchedulerService, SoundTriggerService,
+TrustManagerService, RoleManagerService, VoiceInteractionManagerService,
+GestureLauncherService, SensorNotificationService
+```
+
+then the process hit a genuine native fault:
+
+```
+ADDRDESC r9=21ff01d0 unmapped
+SAFE sig=11 pc=7843198a ... libutils.so+0000b98a
+  lr=78a45591 libandroid_runtime.so+000a4591
+PCDL .../libutils.so+b98a      (android::RefBase::incStrong)
+```
+
+Nearby log lines show `SensorNotificationService.onBootPhase(1000)` and
+`ZenModeHelper: evaluateZenMode`; the `incStrong` fault is consistent with a
+fake sensor-event-queue / display RefBase object.  SensorNotification is
+non-essential (dynamic sensor broadcasts), so
+`services.sensorfix1.jar` patches
+`SensorNotificationService.onBootPhase(I)V` to return-void, removing both its
+phase-600 sensor listener registration and its phase-1000 location request.
+
+`zy473` tests sensorfix1.
+
 
 
 
