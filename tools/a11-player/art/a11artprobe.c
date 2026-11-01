@@ -6103,7 +6103,8 @@ int main(int argc, char **argv)
                                 (unsigned char *)di.dli_fbase + 0x38dbdc;
                             if (p[0] == 0x2d && p[1] == 0xe9 &&
                                 p[2] == 0xf0 && p[3] == 0x4f)
-                                g_real_postforkchild = (void *)p;
+                                g_real_postforkchild =
+                                    (void *)((unsigned long)p | 1UL);
                         }
                     }
                     say_num("ZYG: postForkChild real -> ",

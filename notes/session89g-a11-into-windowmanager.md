@@ -195,6 +195,12 @@ Result jar: `out/jars/services.vold.jar` (checksum/signature recomputed).
 Skipping fstrim/idle-GC is harmless for bring-up.  `zy420.txt` tests this and
 the new app-child `nativePostForkChild` wrapper.
 
+`zy420` failed early with SIGILL at `libart+0x38dbe0`: the wrapper called the
+real `nativePostForkChild` function pointer without the Thumb bit, so it
+executed Thumb code in ARM state.  Fixed by storing
+`(void *)((unsigned long)p | 1UL)`; the prologue check remains.  `zy421`
+tests the fix plus the vold patch.
+
 ## Zygote / app spawning status (next milestone after system_server)
 
 `setup_zygote_socket()` creates and listens on
