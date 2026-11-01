@@ -135,6 +135,17 @@ Home activity: `RootWindowContainer.startHomeOnDisplay` returns a boolean and
 logs when nothing resolves; callers ignore the result, so a missing launcher
 does not abort boot.
 
+## Fallback for the SurfaceControl binding
+
+`gen_sc_jni_patch.py` scans `libandroid_runtime` for the 88 real
+`JNINativeMethod` entries of `android.view.SurfaceControl` and emits
+`scjni_patch.h`, a table of function VAs plus a `patch_sc_jni_all()` that
+overwrites each entry with a return-type-appropriate stub (all 88 are Thumb
+in this build).  Use it if `DisplayContent` proceeds past `nativeCreate` but
+blocks/crashes in the follow-up calls (`Transaction.setLayer`,
+`setLayerStack`, `show`, `apply`), which would mean the Java-side
+`RegisterNatives` override is not reaching the class WMS uses.
+
 ## Image completeness (UI is not in system.img)
 
 Enumerating `system.img` shows 41 priv-app and 24 app packages, but **no
