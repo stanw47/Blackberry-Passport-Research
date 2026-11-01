@@ -1093,6 +1093,40 @@ to return-void; the rest of BlobStore's boot phases run.
 
 `zy455` tests blobfix1.
 
+## zy455: phase 600 completes; zygote redirect works; RoleManagerSp app spawn asserts
+
+`zy455` (blobfix1) is the first run to complete all of phase 600 and enter the
+post-phase-600 callback.  Key results:
+
+- `CONNECTMAP /accounts/devuser/a11art/zygote.sock rc=0 errno=0` — the
+  Linux-layout `sockaddr_un` fix works, and Android's zygote client now
+  reaches the staged listening socket.
+- Tethering start failed ("Could not resolve the networking module") but was
+  caught by the existing try/catch; NetworkStack start also fails without
+  killing the process.
+- AMS proceeded to `Calling onStartUser 0` and dispatched `ssm.onStartUser`
+  for ~68 services, through RoleManagerService.
+- The log then ends with
+  `A11-ASSERT OpenGLRenderer: src == nullptr && gDefaultTypeface == nullptr`,
+  and the system_server child is gone while the zygote parent remains (the
+  staged socket still accepts connections).  The assert handler exits the
+  calling process (134); the last dispatch was RoleManagerService.onStartUser,
+  which calls `maybeGrantDefaultRolesSync()` and waits up to 30 s on a future
+  that needs the PermissionController app (app spawn / Typeface), so this is
+  almost certainly an app-child/role-controller path rather than a missing
+  system service.
+
+To get boot past user start without spawning apps (and without blocking on
+the role-controller future), `services.userfix1.jar` patches:
+- `RoleManagerService.onStartUser(I)V` -> void (default-role grants deferred;
+  the role service itself remains available),
+- `ActivityManagerService.startPersistentApps(I)V` -> void,
+- `ActivityTaskManagerService$LocalService.showSystemReadyErrorDialogsIfNeeded()V`
+  -> void.
+
+`zy456` tests userfix1.
+
+
 
 
 
