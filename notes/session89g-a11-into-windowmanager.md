@@ -174,10 +174,15 @@ That means the remaining app-child problem is not the socket protocol: real
 app forks use `Zygote.nativeForkAndSpecialize`, and QNX restores clean
 file-backed code pages in the child, so the child needs the probe's in-memory
 patches re-applied (TLS, PLT veneers, GOT interpositions).  The system_server
-child does this in `zyg_child_post_fork`; app children do not.  Next step for
-app spawning is to wrap the real `nativePostForkChild` (JNI entry patch) so
-every child runs the patch re-application before continuing, then exercise a
-spawn (Bluetooth/SystemUI) and see whether `app_process` reaches the app main.
+child does this in `zyg_child_post_fork`; app children do not.
+
+Implemented (not yet exercised): the probe resolves the real
+`ZygoteHooks.nativePostForkChild` in libart (`0x38dbdc`, prologue-checked),
+registers `zyg_postforkchild` under the same JNI name, and the wrapper
+re-applies `reapply_code_patches("app")` when `g_patches_applied` is 0 before
+calling the real native.  The system_server child sets that flag in
+`zyg_child_post_fork`, so its path is a pass-through.  A real spawn
+(Bluetooth/SystemUI after boot) will exercise the app path.
 
 This is why a visible launcher/SystemUI is a separate milestone from
 `startOtherServices`: the services can start without app processes, but any

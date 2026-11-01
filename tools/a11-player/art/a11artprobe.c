@@ -4325,6 +4325,36 @@ static void *installd_server_thread(void *arg)
     return 0;
 }
 
+static void *g_real_postforkchild;
+static volatile int g_patches_applied;
+
+/* App children fork through the real Zygote.nativeForkAndSpecialize and then
+ * call ZygoteHooks.nativePostForkChild from Java.  QNX hands the child clean
+ * file-backed code pages, so re-apply the probe's in-memory patches there
+ * before the runtime reinitializes.  The system_server child already did this
+ * in zyg_child_post_fork (g_patches_applied is set) and simply passes
+ * through.  The native is in libart (not libandroid_runtime). */
+static void zyg_postforkchild(void *env, void *cls, long long token,
+                              int flags, int is_system_server,
+                              int is_zygote, void *isa)
+{
+    if (!g_patches_applied) {
+        g_child_main_pthread = (void *)pthread_self();
+        reapply_code_patches("app");
+        hookcheck("app");
+        g_patches_applied = 1;
+        SAY("APPCHILD: code patches reapplied\n");
+    }
+    if (g_real_postforkchild) {
+        void (*fn)(void *, void *, long long, int, int, int, void *) =
+            (void (*)(void *, void *, long long, int, int, int, void *))
+            g_real_postforkchild;
+        fn(env, cls, token, flags, is_system_server, is_zygote, isa);
+    } else {
+        SAY("APPCHILD: no real postForkChild\n");
+    }
+}
+
 static void zyg_child_post_fork(void *env, int runtime_flags)
 {
     void **t = *(void ***)env;
@@ -4349,6 +4379,7 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
     token = *(void **)((char *)env + g_self_off);
     reapply_code_patches("child");
     hookcheck("child");
+    g_patches_applied = 1;
     say_num("ZYGCHILD pid -> ", (int)getpid());
     say_num("ZYGCHILD: token ok -> ", token != 0);
     hc = fclass(env, "dalvik/system/ZygoteHooks");
@@ -6054,6 +6085,37 @@ int main(int argc, char **argv)
                             zcls ? reg(env, zcls, zmethods, 15) : -1);
                     if (excp(env)) {
                         SAY("ZYG: Zygote registration threw:\n");
+                        excdesc(env);
+                        excclear(env);
+                    }
+                }
+
+                {
+                    struct zyg_jni_native phk[1];
+                    void *phcls = fclass(env, "dalvik/system/ZygoteHooks");
+                    if (!g_real_postforkchild) {
+                        void *ha = dlopen("/accounts/devuser/a11art/libart.so",
+                                          RTLD_NOW);
+                        void *anchor = ha ? dlsym(ha, "JNI_CreateJavaVM") : 0;
+                        Dl_info di;
+                        if (anchor && dladdr(anchor, &di) && di.dli_fbase) {
+                            unsigned char *p =
+                                (unsigned char *)di.dli_fbase + 0x38dbdc;
+                            if (p[0] == 0x2d && p[1] == 0xe9 &&
+                                p[2] == 0xf0 && p[3] == 0x4f)
+                                g_real_postforkchild = (void *)p;
+                        }
+                    }
+                    say_num("ZYG: postForkChild real -> ",
+                            g_real_postforkchild != 0);
+                    phk[0].name = "nativePostForkChild";
+                    phk[0].sig = "(JIZZLjava/lang/String;)V";
+                    phk[0].fn = (void *)zyg_postforkchild;
+                    say_num("ZYG: RegisterNatives ZygoteHooks -> ",
+                            (phcls && g_real_postforkchild) ?
+                                reg(env, phcls, phk, 1) : -1);
+                    if (excp(env)) {
+                        SAY("ZYG: ZygoteHooks registration threw:\n");
                         excdesc(env);
                         excclear(env);
                     }
