@@ -10,4 +10,5 @@ $env:BB_TIMEOUT = '900'
 & $py "$a\bb.py" put "$a\out\liba11compat.so" /accounts/devuser/a11art/shim/liba11compat.so 2>&1 | Select-Object -Last 1
 & $py "$a\bb.py" put "$a\out\a11artprobe" /accounts/devuser/a11art/a11artprobe 2>&1 | Select-Object -Last 1
 & $py "$a\bb.py" put "$a\out\fullapps.tar" /accounts/devuser/a11art/fullapps.tar 2>&1 | Select-Object -Last 1
-& $py "$a\bb.py" run 'cd /accounts/devuser/a11art/root; tar -xf ../fullapps.tar && echo EXTRACTED; ls priv-app | wc -l; ls app | wc -l' 2>&1 | Select-Object -Last 4
+& $py "$a\bb.py" put "$a\out\extra_etc.tar" /accounts/devuser/a11art/extra_etc.tar 2>&1 | Select-Object -Last 1
+& $py "$a\bb.py" run 'cd /accounts/devuser/a11art/root; tar -xf ../fullapps.tar && echo EXTRACTED; tar -xf ../extra_etc.tar && echo ETCEXTRACTED; ls priv-app | wc -l; ls app | wc -l' 2>&1 | Select-Object -Last 5
