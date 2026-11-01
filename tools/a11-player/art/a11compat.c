@@ -2728,20 +2728,79 @@ int a11_pthread_attr_getschedpolicy(const void *a, int *policy)
  * value by a11_pthread_attr_setstacksize. */
 #define A11_THREAD_STACK (512u << 10)
 
+/* On a failing pthread_create, report how much address space the process
+ * already has mapped (QNX lists one line per page in /proc/self/mappings).
+ * The sum of mi_pgsize (field 10) is the total mapped bytes. */
+static void a11_log_mapped(const char *tag)
+{
+    static char mbuf[2097152];
+    int fd, n, total = 0;
+    unsigned long long sum = 0;
+    unsigned long lines = 0;
+    char b[160];
+    char *p;
+    fd = open("/proc/self/mappings", O_RDONLY);
+    if (fd < 0)
+        return;
+    while (total < (int)sizeof(mbuf) - 1 &&
+           (n = (int)read(fd, mbuf + total, sizeof(mbuf) - 1 - total)) > 0)
+        total += n;
+    close(fd);
+    if (total <= 0)
+        return;
+    mbuf[total] = 0;
+    p = mbuf;
+    while (*p) {
+        char *e = strchr(p, '\n');
+        if (e)
+            *e = 0;
+        if (p[0] == '0' && p[1] == 'x') {
+            int ci = 0;
+            char *q;
+            unsigned long pg = 0;
+            for (q = p; *q; q++) {
+                if (*q != ',')
+                    continue;
+                ci++;
+                if (ci == 9) {
+                    pg = strtoul(q + 1, 0, 16);
+                    break;
+                }
+            }
+            if (!pg)
+                pg = 4096;
+            sum += pg;
+            lines++;
+        }
+        if (!e)
+            break;
+        p = e + 1;
+    }
+    n = snprintf(b, sizeof(b), "%s mapped=%lluKB lines=%lu%s\n", tag,
+                 sum / 1024ULL, lines,
+                 total >= (int)sizeof(mbuf) - 1 ? " (truncated)" : "");
+    if (n > 0)
+        write(2, b, (size_t)n);
+}
+
 int a11_pthread_create(unsigned *thread, const void *attr,
                        void *(*start)(void *), void *arg)
 {
     unsigned char qattr[128] __attribute__((aligned(8)));
     void *qa = 0;
+    unsigned ssize = A11_THREAD_STACK;
+    void *sb = 0;
+    unsigned bs = 0, gs = 0;
     if (q_attr_init) {
         const struct b_attr *b = (const struct b_attr *)attr;
-        unsigned ssize = A11_THREAD_STACK;
         memset(qattr, 0, sizeof(qattr));
         q_attr_init(qattr);
         /* QNX's default thread stack is far smaller than bionic's 1 MB, and
          * ART walks the whole reported range.  Always install our own stack,
          * even when bionic passes a NULL attr or a zero size. */
         if (attr && b->stack_base && b->stack_size && q_attr_setstack) {
+            sb = b->stack_base;
+            bs = b->stack_size;
             q_attr_setstack(qattr, b->stack_base, b->stack_size);
         } else {
             /* bionic requests 1 MB (1040 KB) for Java threads; honoring that
@@ -2753,8 +2812,10 @@ int a11_pthread_create(unsigned *thread, const void *attr,
             if (q_attr_setstacksize)
                 q_attr_setstacksize(qattr, ssize);
         }
-        if (attr && b->guard_size && q_attr_setguardsize)
+        if (attr && b->guard_size && q_attr_setguardsize) {
+            gs = b->guard_size;
             q_attr_setguardsize(qattr, b->guard_size);
+        }
         if (attr && (b->flags & 1) && q_attr_setdetachstate)
             q_attr_setdetachstate(qattr, 1);
         if (attr && b->sched_priority && q_attr_setschedparam) {
@@ -2771,14 +2832,16 @@ int a11_pthread_create(unsigned *thread, const void *attr,
         struct a11_start_arg *sa =
             (struct a11_start_arg *)malloc(sizeof(*sa));
         int rc;
-        char b[128];
+        char b[192];
         int n;
         if (!sa)
             return EAGAIN;
         sa->start = start;
         sa->arg = arg;
-        n = snprintf(b, sizeof(b), "PTHREADCREATE start=%p attr=%p\n",
-                     (void *)start, (void *)attr);
+        n = snprintf(b, sizeof(b),
+                     "PTHREADCREATE start=%p attr=%p base=%p bsize=%u "
+                     "guard=%u ss=%u\n",
+                     (void *)start, (void *)attr, sb, bs, gs, ssize);
         if (n > 0)
             write(2, b, (size_t)n);
         rc = q_pthread_create(thread, qa, a11_thread_entry, sa);
@@ -2786,6 +2849,8 @@ int a11_pthread_create(unsigned *thread, const void *attr,
                      rc, thread ? *thread : 0);
         if (n > 0)
             write(2, b, (size_t)n);
+        if (rc != 0)
+            a11_log_mapped("PTHREADFAIL");
         return rc;
     }
 }

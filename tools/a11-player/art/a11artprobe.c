@@ -4534,7 +4534,10 @@ static void install_refbase_got_guards(void)
         }
         base = (unsigned long)di.dli_fbase;
     }
-    load_maps();
+    /* No load_maps() here: parsing QNX's per-page mappings file is O(n^2)
+     * and can take minutes, which stalled the watcher while the main thread
+     * was creating threads.  The guards only compare pointer values now, so
+     * they do not need the map table. */
     g_real_incstrong = (void (*)(void *, const void *))inc;
     g_real_decstrong = (void (*)(void *, const void *))dec;
     /* Guard the PLT veneers (code) and the GOT slots (data).  This runs only
@@ -5883,12 +5886,54 @@ static void patch_surface_create(void *rt_handle)
         write(2, b, (size_t)n);
 }
 
+static void *tlimit_idle(void *a)
+{
+    (void)a;
+    sleep(60);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *lib = argc > 2 ? argv[2] : "/accounts/devuser/a11art/libart.so";
     raise_process_limits();
     setup_zygote_socket();
     const char *mode = argc > 1 ? argv[1] : "getdef";
+
+    if (strcmp(mode, "tlimit") == 0) {
+        struct rlimit rl;
+        char b[192];
+        int r, i, rc, n;
+        for (r = 0; r <= 12; r++) {
+            memset(&rl, 0, sizeof(rl));
+            if (getrlimit(r, &rl) == 0) {
+                n = snprintf(b, sizeof(b), "TLIMIT r=%d cur=%lu max=%lu\n",
+                             r, (unsigned long)rl.rlim_cur,
+                             (unsigned long)rl.rlim_max);
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            } else {
+                n = snprintf(b, sizeof(b), "TLIMIT r=%d getrlimit failed\n", r);
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            }
+        }
+        for (i = 0; i < 400; i++) {
+            unsigned t = 0;
+            rc = a11_pthread_create(&t, 0, tlimit_idle, 0);
+            if (rc != 0) {
+                n = snprintf(b, sizeof(b), "TLIMIT fail i=%d rc=%d\n", i, rc);
+                if (n > 0)
+                    write(2, b, (size_t)n);
+                break;
+            }
+        }
+        n = snprintf(b, sizeof(b), "TLIMIT created=%d\n", i);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        sleep(5);
+        return 0;
+    }
 
     if (strcmp(mode, "socktest") == 0) {
         void *hs = dlopen("libsocket.so.3", RTLD_NOW);
@@ -6077,12 +6122,14 @@ int main(int argc, char **argv)
         strcmp(mode, "creates") != 0 &&
         strcmp(mode, "zygote") != 0 &&
         strcmp(mode, "zygsteps") != 0 &&
+        strcmp(mode, "tlimitjni") != 0 &&
         strcmp(mode, "ldtest") != 0)
         done(3);
 
     if (strcmp(mode, "create") == 0 || strcmp(mode, "creates") == 0 ||
         strcmp(mode, "zygote") == 0 ||
         strcmp(mode, "zygsteps") == 0 ||
+        strcmp(mode, "tlimitjni") == 0 ||
         strcmp(mode, "ldtest") == 0) {
         JavaVM *vm = 0;
         void *env = 0;
@@ -6413,6 +6460,28 @@ int main(int argc, char **argv)
         set_androidruntime_javavm(vm);
         patch_thread_started(h);
         say_num("ART-PROBE: thread-started set -> ", 1);
+        if (strcmp(mode, "tlimitjni") == 0) {
+            int i, trc;
+            char tb[128];
+            for (i = 0; i < 300; i++) {
+                unsigned t = 0;
+                trc = a11_pthread_create(&t, 0, tlimit_idle, 0);
+                if (trc != 0) {
+                    int tn = snprintf(tb, sizeof(tb),
+                                      "TLIMITJNI fail i=%d rc=%d\n", i, trc);
+                    if (tn > 0)
+                        write(2, tb, (size_t)tn);
+                    break;
+                }
+            }
+            {
+                int tn = snprintf(tb, sizeof(tb), "TLIMITJNI created=%d\n", i);
+                if (tn > 0)
+                    write(2, tb, (size_t)tn);
+            }
+            sleep(3);
+            done(0);
+        }
         if ((getenv("A11_REGRUNTIME") || getenv("A11_REG_ASSETS")) &&
             strcmp(mode, "zygote") != 0) {
             void *har = dlopen("libandroid_runtime.so",

@@ -1847,6 +1847,46 @@ Fix: move both APK directories under `root/priv-app/` (the mapped system
 partition) with their `oat/` trees; the permission XMLs already live in
 `root/etc/permissions`.  `zy483` will scan them.
 
+## zy482/483: thread EAGAIN is not a global 64-thread limit
+
+`zy482` (with the 512 KB cap and `-Xss512k`) reached user start and then the
+main thread died on a `DropBoxManagerService` boot-completed thread:
+
+```
+PTHREADCREATE rc=11 tid=0
+Throwing OutOfMemoryError "pthread_create (1552KB stack) failed:
+  Resource temporarily unavailable"
+Zygote: System zygote died with exception
+```
+
+The watcher had just printed `BOOTWATCH: booting -> finish` but no `REFGUARD`,
+because `install_refbase_got_guards()` still called `load_maps()`; parsing
+QNX's per-page `/proc/self/mappings` is O(n^2) and can take minutes, so the
+watcher was stuck while the main thread exhausted threads.  The guard
+installer no longer calls `load_maps()` (the guards use pointer thresholds
+only).
+
+To separate a global QNX thread limit from a system_server address-space
+problem, the probe gained two diagnostics:
+
+- `tlimit`: raises limits, then creates threads with `attr=0` (512 KB).
+- `tlimitjni`: does the same after the full `JNI_CreateJavaVM` boot-classpath
+  setup, i.e. with the same ART mappings as the zygote.
+
+Results on the device:
+
+```
+tlimit:     TLIMIT created=400
+tlimitjni:  TLIMITJNI created=300 (after JNI_CreateJavaVM)
+```
+
+So QNX happily creates 300-400 512 KB threads in these processes and
+`RLIMIT_NTHR` is not the limit.  `a11_pthread_create()` now logs the bionic
+attr (`base/bsize/guard/ss`) and, on failure,
+`PTHREADFAIL mapped=<KB> lines=<n>` (sum of `mi_pgsize` from
+`/proc/self/mappings`), so `zy483` will show whether system_server is hitting
+an address-space ceiling or receiving an unusable bionic stack attribute.
+
 
 
 
