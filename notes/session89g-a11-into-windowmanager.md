@@ -1636,6 +1636,29 @@ from a faked handle was passed to a non-faked native method which then called
 `RefBase::incStrong(0x1000)`.  The boot itself is complete; this is a
 post-boot stability issue in the fake-Surface path.
 
+## zy474/zy475: fake SurfaceControl handle caused the post-boot incStrong crash
+
+`zy474` (ZenModeHelper.evaluateZenMode + updateRingerModeAffectedStreams
+patched out) still reached phase 1000 and crashed at the same place, so the
+AudioManager/zen path was not the cause:
+
+```
+SAFE sig=11 pc=.../libutils.so+0000b986 (RefBase::incStrong)
+  lr=.../libandroid_runtime.so+000a4591
+  r0=00001000  r6=00001000  (SEGVTID tid=20 addr=1004)
+```
+
+`0x1000` is exactly the fake `jlong` returned by `jni_extra.h`'s `j_long()`
+for the fabricated SurfaceControl JNI (`nativeCreate`,
+`nativeCreateTransaction`, `nativeGetHandle`, ...).  Java wrapped it in a
+Surface/SurfaceControl and later passed it to a *real* libandroid_runtime
+native method, which treated it as an `android::RefBase*` and called
+`incStrong(0x1000)`.
+
+`j_long()` now returns 0, so the Java-side `isValid()` / null checks reject
+the fake object instead of handing a bogus pointer to native code.
+`zy475` tests it.
+
 
 
 

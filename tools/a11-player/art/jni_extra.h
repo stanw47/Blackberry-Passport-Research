@@ -1,6 +1,11 @@
 static void j_void(void) {}
 static int j_int(void) { return 0; }
-static long long j_long(void) { return 0x1000; }
+/* Fabricated SurfaceControl handles must not look like real native pointers:
+ * a small non-zero token (the old 0x1000) was later passed to real
+ * libandroid_runtime code, which called RefBase::incStrong(0x1000) and
+ * SIGSEGV'd.  Return 0 so Java's isValid()/null checks reject the fake
+ * object instead of using it as a pointer. */
+static long long j_long(void) { return 0; }
 static int j_bool(void) { return 0; }
 static float j_float(void) { return 0.0f; }
 static double j_double(void) { return 0.0; }
