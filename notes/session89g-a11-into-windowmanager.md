@@ -1659,6 +1659,23 @@ native method, which treated it as an `android::RefBase*` and called
 the fake object instead of handing a bogus pointer to native code.
 `zy475` tests it.
 
+## zy475/zy476: the 0x1000 came from zyg_dummy_long, not j_long
+
+`zy475` (with `j_long()` returning 0) still reached phase 1000 and crashed at
+the same `RefBase::incStrong(0x1000)`.  Grepping the probe showed a second
+source of the token:
+
+```c
+static long long zyg_dummy_long(void *env, void *cls) { return 0x1000; }
+```
+
+It fakes `SystemSensorManager.nativeCreate()` and
+`ColorSpace$Rgb.nativeCreate()`.  Both values are wrapped by Java into native
+objects; a later real JNI path interpreted 0x1000 as a `RefBase*` and called
+`incStrong(0x1000)`.
+
+`zyg_dummy_long()` now returns 0, matching `j_long()`.  `zy476` tests it.
+
 
 
 

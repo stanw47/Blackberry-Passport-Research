@@ -3600,7 +3600,10 @@ static long long zyg_dummy_long(void *env, void *cls)
 {
     (void)env;
     (void)cls;
-    return 0x1000;
+    /* Never hand Java a small fake pointer: ColorSpace/SystemSensorManager
+     * wrap this value in a native object, and a real JNI path can interpret
+     * it as a RefBase* and call incStrong(0x1000). */
+    return 0;
 }
 
 static long long zyg_zero_long(void *env, void *cls)
@@ -4551,6 +4554,7 @@ static void *boot_complete_watcher(void *unused)
     void *(*newobjA)(void *, void *, void *, void *);
     void (*cvoidA)(void *, void *, void *, void *);
     void (*cstaticA)(void *, void *, void *, void *);
+    void (*cvoidS)(void *, void *, ...);
     void *(*gfield)(void *, void *, const char *, const char *);
     int (*gint)(void *, void *, void *);
     void *looper_cls, *am_cls, *thread_cls, *cl_cls, *ami_cls, *iam_cls;
@@ -4586,6 +4590,7 @@ static void *boot_complete_watcher(void *unused)
     newobjA = (void *(*)(void *, void *, void *, void *))jt[30];
     cvoidA = (void (*)(void *, void *, void *, void *))jt[63];
     cstaticA = (void (*)(void *, void *, void *, void *))jt[143];
+    cvoidS = (void (*)(void *, void *, ...))jt[141];
     gfield = (void *(*)(void *, void *, const char *, const char *))jt[94];
     gint = (int (*)(void *, void *, void *))jt[100];
     (void)sobj; (void)sobjv; (void)oobj; (void)oobjv;
@@ -4619,6 +4624,21 @@ static void *boot_complete_watcher(void *unused)
         !boot_mid) {
         SAY("BOOTWATCH: method lookup failed\n");
         goto out;
+    }
+
+    /* Services' PHASE_BOOT_COMPLETED handlers create Handlers (e.g.
+     * BatteryService -> LineageBatteryLights); give this thread a Looper so
+     * those creations are legal. */
+    {
+        void *prep = gsmid(env, looper_cls, "prepare", "()V");
+        if (prep) {
+            cvoidS(env, looper_cls, prep);
+            SAY("BOOTWATCH: looper prepared\n");
+        }
+        if (excp(env)) {
+            excdesc(env);
+            excclear(env);
+        }
     }
 
     /* Wait for RuntimeInit to install the system-server PathClassLoader on
@@ -4791,6 +4811,20 @@ static void *boot_complete_watcher(void *unused)
             }
             if (excp(env))
                 excclear(env);
+        }
+        /* Run the watcher thread's message queue so handlers created above
+         * (e.g. LineageBatteryLights) can service their posted messages. */
+        {
+            void *loop_mid = gsmid(env, looper_cls, "loop", "()V");
+            if (loop_mid) {
+                SAY("BOOTWATCH: looper loop\n");
+                cvoidS(env, looper_cls, loop_mid);
+            }
+            if (excp(env)) {
+                SAY("BOOTWATCH: looper loop threw\n");
+                excdesc(env);
+                excclear(env);
+            }
         }
     }
     (void)fin_mid;
