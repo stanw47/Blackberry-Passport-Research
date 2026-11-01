@@ -4403,7 +4403,12 @@ static void (*g_real_decstrong)(void *, const void *);
 
 static void a11_incstrong_guard(void *self, const void *id)
 {
-    if ((unsigned long)self < 0x10000UL)
+    unsigned long s = (unsigned long)self;
+    unsigned long refs;
+    if (s < 0x10000UL)
+        return;
+    refs = *(unsigned long *)(s + 4);
+    if (refs < 0x10000UL)
         return;
     if (g_real_incstrong)
         g_real_incstrong(self, id);
@@ -4411,7 +4416,12 @@ static void a11_incstrong_guard(void *self, const void *id)
 
 static void a11_decstrong_guard(void *self, const void *id)
 {
-    if ((unsigned long)self < 0x10000UL)
+    unsigned long s = (unsigned long)self;
+    unsigned long refs;
+    if (s < 0x10000UL)
+        return;
+    refs = *(unsigned long *)(s + 4);
+    if (refs < 0x10000UL)
         return;
     if (g_real_decstrong)
         g_real_decstrong(self, id);

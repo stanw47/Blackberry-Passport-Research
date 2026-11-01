@@ -1697,6 +1697,29 @@ comes from `dlsym(libutils, ...)`, not a lazy PLT slot.
 
 `zy477` tests the guards.
 
+## zy477/478: guard the RefBase mRefs pointer too
+
+`zy477` (GOT guards installed) completed phase 1000 again and then faulted one
+instruction deeper inside `incStrong`:
+
+```
+SAFE sig=11 pc=.../libutils.so+0000b98a (ldrex r2,[r1])
+SEGVTID tid=20 addr=4
+```
+
+The GOT hook had forwarded a `self` pointer that was above 0x10000, but the
+object's `mRefs` word (`[self+4]`) was 0, so the real `incStrong` dereferenced
+address 4.  The hooks now validate `mRefs` as well:
+
+```
+if (self < 0x10000) return;
+refs = *(unsigned long *)(self + 4);
+if (refs < 0x10000) return;
+real_incstrong(self, id);
+```
+
+Same check for `decStrong`.  `zy478` tests it.
+
 
 
 
