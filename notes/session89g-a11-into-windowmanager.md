@@ -216,6 +216,15 @@ java.lang.RuntimeException: android.os.RemoteException: no hwservicemanager
 logs once (`HWBINDER getService -> null`), which is the normal "HAL absent"
 contract for HIDL clients.  `zy422` tests this.
 
+Note on feature flags: the image's `/system/etc/permissions` contains **no
+`android.hardware.*` feature XMLs** (hardware features normally live on the
+vendor/product partitions we do not have).  `platform.xml` declares no
+features either, so `FEATURE_WIFI`, `FEATURE_BLUETOOTH`, etc. are false and
+`StartWifi`/`StartBluetoothService` are skipped.  If those partitions/features
+are ever restored, `WIFI_APEX_SERVICE_JAR_PATH`
+(`/apex/com.android.wifi/javalib/service-wifi.jar`) must be staged from
+`/system/apex/com.android.wifi/javalib/service-wifi.jar` as well.
+
 ## Zygote / app spawning status (next milestone after system_server)
 
 `setup_zygote_socket()` creates and listens on
