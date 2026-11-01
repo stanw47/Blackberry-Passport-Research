@@ -2707,9 +2707,11 @@ int a11_pthread_attr_getschedpolicy(const void *a, int *policy)
     return 0;
 }
 
-/* bionic default thread stack (1 MB) plus headroom; ART's implicit stack
- * protection walks a whole megabyte down from the reported base. */
-#define A11_THREAD_STACK (2u << 20)
+/* 512 KB QNX stacks for all Android threads; the previous 2 MB default
+ * multiplied by ~60 service threads was a large part of the QNX 32-bit
+ * data/address-space exhaustion.  The bionic attr is capped to the same
+ * value by a11_pthread_attr_setstacksize. */
+#define A11_THREAD_STACK (512u << 10)
 
 int a11_pthread_create(unsigned *thread, const void *attr,
                        void *(*start)(void *), void *arg)
