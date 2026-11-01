@@ -159,6 +159,21 @@ the app set.  A11 only records privapp violations (and throws in
 `ro.control_privapp_permissions=enforce`, which is unset here, so the missing
 allowlists were not fatal — but the files are now deployed for correctness.
 
+## Zygote / app spawning status (next milestone after system_server)
+
+`setup_zygote_socket()` creates and listens on
+`/accounts/devuser/a11art/zygote.sock` and `usap_pool.sock`, and registers
+the `Zygote` native stubs (`nativeEmptyUsapPool`, `nativeGetUsapPoolCount`,
+...).  There is **no `accept()` loop**: a spawn request from
+`ZygoteProcess` connects and is never answered.  Consequently:
+
+- services that bind/start app processes (Bluetooth, SystemUI, launcher,
+  WallpaperManager) will fail asynchronously, not spawn anything;
+- a real app spawner needs the zygote wire protocol (argc/argv/fds over
+  SCM_RIGHTS), a fork from the zygote parent, and `ZygoteInit.zygoteInit`
+  in the child, before any visible app or home screen is possible.
+
+
 Home activity: `RootWindowContainer.startHomeOnDisplay` returns a boolean and
 logs when nothing resolves; callers ignore the result, so a missing launcher
 does not abort boot.
