@@ -16,7 +16,7 @@ export A11_BOOTCLASSPATH=/apex/com.android.art/javalib/core-oj.jar:/apex/com.and
 [ -f /accounts/devuser/a11art/faketest.jar ] && A11_BOOTCLASSPATH="$A11_BOOTCLASSPATH:/accounts/devuser/a11art/faketest.jar"
 export A11_BOOTCLASSPATH
 export A11_IMAGE=/apex/com.android.art/javalib/boot.art
-: "${A11_EXTRA:=-Xint;-Xmx64m}"
+: "${A11_EXTRA:=-Xint;-Xmx64m;-Xss512k}"
 export A11_EXTRA
 
 ulimit -c 0

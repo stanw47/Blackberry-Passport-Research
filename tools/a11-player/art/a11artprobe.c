@@ -4449,17 +4449,17 @@ static void a11_incstrong_guard(void *self, const void *id)
 {
     unsigned long s = (unsigned long)self;
     unsigned long refs;
-    if (s < 0x10000UL) {
+    /* Small values are the fabricated JNI tokens (0x1000, 0x10004, ...).
+     * QNX's /proc/self/mappings does not list anonymous mappings in a form
+     * load_maps() can use, so sc_range_known() rejects real heap RefBases
+     * (observed self=0xb71ac88 on the ART heap); only screen out the fake
+     * token range instead. */
+    if (s < 0x1000000UL) {
         refreject("inc-low", self, (void *)id, __builtin_return_address(0));
         return;
     }
-    if (!sc_range_known(s, s + 8)) {
-        refreject("inc-unmapped", self, (void *)id,
-                  __builtin_return_address(0));
-        return;
-    }
     refs = *(unsigned long *)(s + 4);
-    if (refs < 0x10000UL || !sc_range_known(refs, refs + 8)) {
+    if (refs < 0x1000000UL) {
         refreject("inc-badrefs", self, (void *)id,
                   __builtin_return_address(0));
         return;
@@ -4472,17 +4472,12 @@ static void a11_decstrong_guard(void *self, const void *id)
 {
     unsigned long s = (unsigned long)self;
     unsigned long refs;
-    if (s < 0x10000UL) {
+    if (s < 0x1000000UL) {
         refreject("dec-low", self, (void *)id, __builtin_return_address(0));
         return;
     }
-    if (!sc_range_known(s, s + 8)) {
-        refreject("dec-unmapped", self, (void *)id,
-                  __builtin_return_address(0));
-        return;
-    }
     refs = *(unsigned long *)(s + 4);
-    if (refs < 0x10000UL || !sc_range_known(refs, refs + 8)) {
+    if (refs < 0x1000000UL) {
         refreject("dec-badrefs", self, (void *)id,
                   __builtin_return_address(0));
         return;
@@ -6812,6 +6807,35 @@ int main(int argc, char **argv)
                         SAY("ZYG: EventLog registration threw:\n");
                         excdesc(env);
                         excclear(env);
+                    }
+                }
+                {
+                    /* Our table below deliberately supplies QNX-safe stubs for
+                     * the Zygote natives, but it must NOT leave
+                     * nativeForkAndSpecialize / nativeForkUsap /
+                     * nativeSpecializeAppProcess unregistered: without them
+                     * the zygote server throws UnsatisfiedLinkError for every
+                     * app spawn (the error only reaches logcat, which is
+                     * faked here, so the request just stalls).  Register the
+                     * real implementations first; our later table overrides
+                     * only the 15 harmless/QNX-specific entries and leaves
+                     * the real fork methods intact.  nativeForkSystemServer is
+                     * then overridden by zyg_fork_system_server below. */
+                    void *hrt = dlopen("libandroid_runtime.so", RTLD_NOW);
+                    void (*rtreg)(void *) = hrt ? (void (*)(void *))dlsym(
+                        hrt,
+                        "_ZN7android39register_com_android_internal_os_ZygoteEP7_JNIEnv")
+                        : 0;
+                    if (rtreg) {
+                        rtreg(env);
+                        SAY("ZYG: real Zygote natives registered\n");
+                        if (excp(env)) {
+                            SAY("ZYG: real Zygote registration threw:\n");
+                            excdesc(env);
+                            excclear(env);
+                        }
+                    } else {
+                        SAY("ZYG: real Zygote registration missing\n");
                     }
                 }
                 {

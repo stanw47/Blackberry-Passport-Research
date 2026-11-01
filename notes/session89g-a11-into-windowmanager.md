@@ -1761,6 +1761,70 @@ Fixes:
 
 `zy481` tests all three.
 
+## zy481: getJNIEnv/mJavaVM fixed; REFREJECT exposed broken g_maps; thread OOM
+
+`zy481` validated two of the three fixes:
+
+```
+ARVM: mJavaVM set
+BOOTWATCH: bootAnimationComplete ok
+REFGUARD: incStrong+decStrong PLT/GOT guarded
+```
+
+The `AndroidRuntime::getJNIEnv()` null-VM crash is gone.  The PLT/GOT guard is
+installed at watcher time (right after `bounceAnimationComplete` and again
+before `startBootPhase(1000)`).
+
+But the first guarded calls were all real RefBases and were rejected:
+
+```
+REFREJECT inc-unmapped self=b71ac88 id=bd8baa4 ra=789ddbf3 ?+0
+REFREJECT dec-unmapped self=c01c1bc ...
+```
+
+`load_maps()` only keeps mappings with a non-empty object name, and QNX's
+`/proc/self/mappings` gives anonymous mappings an empty last field, so the
+ART heap/stack ranges are missing from `g_maps` and `sc_range_known()` rejects
+perfectly valid RefBases.  (The signal handler's `ADDRDESC` output has the
+same blind spot.)  The guards now only reject `self`/`mRefs` below 16 MB —
+the fabricated token range is 0x1000..0x10004, while the observed real heap
+objects start around 0xb700000 (191 MB) and native heap around 0x1f80000
+(33 MB).  This avoids unbalanced inc/dec refcounts while still catching the
+fake tokens.
+
+`zy481` then died at phase 600 with:
+
+```
+Throwing OutOfMemoryError "pthread_create (1040KB stack) failed:
+  Resource temporarily unavailable"
+Zygote: System zygote died with exception
+```
+
+`a11_pthread_create()` was still honoring bionic's 1040 KB stack request
+(`ssize = b->stack_size`), so ~60-100 Java threads consumed more than the QNX
+32-bit address space allows.  It now caps every self-allocated stack at
+512 KB (a smaller explicit bionic request is respected), and
+`run_zygote.sh` advertises the same size with `-Xss512k`.
+
+## app spawn: the real Zygote fork natives were never registered
+
+`nativeForkAndSpecialize` (and `nativeForkUsap` /
+`nativeSpecializeAppProcess`) are registered by
+`register_com_android_internal_os_Zygote`, which the probe never called: its
+manual `RegisterNatives` table only supplies QNX-safe stubs for 15 methods and
+does not include the fork entry points.  Every AMS process-spawn request
+therefore stopped in the zygote server with an `UnsatisfiedLinkError` that
+only reached (fake) logcat — no child, no `APPCHILD`, and the request stalled.
+
+The zygote path now calls the real
+`_ZN7android39register_com_android_internal_os_ZygoteEP7_JNIEnv` first, then
+applies the existing table; the table leaves `nativeForkAndSpecialize` &
+friends untouched and overrides `nativeForkSystemServer` with
+`zyg_fork_system_server`.
+
+`zy482` tests the stack cap, the relaxed guards, and the real app-fork
+natives.
+
 
 
 

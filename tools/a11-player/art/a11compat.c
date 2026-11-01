@@ -2744,7 +2744,11 @@ int a11_pthread_create(unsigned *thread, const void *attr,
         if (attr && b->stack_base && b->stack_size && q_attr_setstack) {
             q_attr_setstack(qattr, b->stack_base, b->stack_size);
         } else {
-            if (attr && b->stack_size > ssize)
+            /* bionic requests 1 MB (1040 KB) for Java threads; honoring that
+             * on QNX exhausts the 32-bit address space after ~60 threads.
+             * Cap every self-allocated stack at 512 KB.  A smaller explicit
+             * bionic request is still respected. */
+            if (attr && b->stack_size && b->stack_size < ssize)
                 ssize = b->stack_size;
             if (q_attr_setstacksize)
                 q_attr_setstacksize(qattr, ssize);
