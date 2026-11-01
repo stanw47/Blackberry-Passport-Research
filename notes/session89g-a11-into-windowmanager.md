@@ -1219,6 +1219,37 @@ Fixes:
 
 `zy459` tests crashfix1 + the soft assert.
 
+## zy459: phase 600/user start reached; lazy SyncManager thread still OOMs
+
+`zy459` (crashfix1 + soft OpenGLRenderer assert) reached phase 600 and
+`Calling onStartUser 0`, then system_server died on the main thread:
+
+```
+java.lang.OutOfMemoryError: pthread_create (1040KB stack) failed:
+    Resource temporarily unavailable
+  at java.lang.Thread.nativeCreate(Thread.java)
+  at com.android.server.content.SyncManager.<init>(SyncManager.java:618)
+  at com.android.server.content.ContentService.getSyncManager(ContentService.java:197)
+  at com.android.server.content.ContentService.notifyChange(ContentService.java:469)
+  at android.content.ContentResolver.notifyChange(ContentResolver.java:2828)
+  at com.android.providers.settings.SettingsProvider$SettingsRegistry$MyHandler.handleMessage(SettingsProvider.java:3538)
+```
+
+Skipping `ContentService.onBootPhase` only deferred SyncManager: SettingsProvider
+notifications later call `ContentService.notifyChange`, which lazily creates
+SyncManager and its thread on the main thread.  That extra thread still hits
+the QNX thread limit (the process is ~60 threads at this point), and the OOM
+then takes the system down (the libhwui SIGSEGV in the same log is secondary).
+
+`services.syncfix1.jar` patches
+`ContentService.getSyncManager()Lcom/android/server/content/SyncManager;` to
+return null.  `notifyChange` and the other boot-relevant callers null-check it
+(the method already had a SQLite-failure path that returned null); content-sync
+functionality is deferred.
+
+`zy460` tests syncfix1.
+
+
 
 
 
