@@ -4337,6 +4337,24 @@ static void set_art_self_key(void *h)
  * patch made in the parent has to be re-applied after the fork. */
 static void install_refbase_got_guards(void);
 
+/* libandroid_runtime exposes AndroidRuntime::mJavaVM, which is normally set by
+ * AndroidRuntime::start().  The probe calls JNI_CreateJavaVM directly, so the
+ * static stays null; any libandroid_runtime code that uses
+ * AndroidRuntime::getJNIEnv() (e.g. the JNIAudioPortCallback destructor)
+ * dereferences null.  Publish our VM just like app_process would. */
+static void set_androidruntime_javavm(void *vm)
+{
+    void *hr = dlopen("libandroid_runtime.so", RTLD_NOW);
+    void **slot = hr ? (void **)dlsym(hr,
+        "_ZN7android14AndroidRuntime7mJavaVME") : 0;
+    if (slot) {
+        *slot = vm;
+        SAY("ARVM: mJavaVM set\n");
+    } else {
+        SAY("ARVM: no mJavaVM symbol\n");
+    }
+}
+
 static void reapply_code_patches(const char *who)
 {
     void *h = g_art_handle;
@@ -4345,7 +4363,6 @@ static void reapply_code_patches(const char *who)
     if (!h)
         h = dlopen("libart.so", RTLD_NOW);
     load_maps();
-    install_refbase_got_guards();
     set_art_self_key(h);
     patch_stackchk();
     patch_ws1_unimpl();
@@ -4400,16 +4417,53 @@ static void *g_child_main_pthread;
  * libandroid_runtime: small pointers are ignored, real objects go through. */
 static void (*g_real_incstrong)(void *, const void *);
 static void (*g_real_decstrong)(void *, const void *);
+static int g_refreject_logged;
+
+/* Log the first few rejected fake refs: identifies the caller that still
+ * hands a small token to RefBase, without letting it crash the process. */
+static void refreject(const char *what, void *self, void *id, void *ra)
+{
+    char b[288];
+    const char *nm = "?";
+    unsigned long off = 0;
+    int n, i;
+    if (g_refreject_logged >= 8)
+        return;
+    g_refreject_logged++;
+    for (i = 0; i < g_nmaps; i++) {
+        if ((unsigned long)ra >= g_maps[i].start &&
+            (unsigned long)ra < g_maps[i].end) {
+            nm = g_maps[i].name;
+            off = (unsigned long)ra - g_maps[i].base;
+            break;
+        }
+    }
+    n = snprintf(b, sizeof(b),
+                 "REFREJECT %s self=%p id=%p ra=%p %s+%lx pid=%d\n",
+                 what, self, id, ra, nm, off, (int)getpid());
+    if (n > 0)
+        write(2, b, (size_t)n);
+}
 
 static void a11_incstrong_guard(void *self, const void *id)
 {
     unsigned long s = (unsigned long)self;
     unsigned long refs;
-    if (s < 0x10000UL)
+    if (s < 0x10000UL) {
+        refreject("inc-low", self, (void *)id, __builtin_return_address(0));
         return;
+    }
+    if (!sc_range_known(s, s + 8)) {
+        refreject("inc-unmapped", self, (void *)id,
+                  __builtin_return_address(0));
+        return;
+    }
     refs = *(unsigned long *)(s + 4);
-    if (refs < 0x10000UL)
+    if (refs < 0x10000UL || !sc_range_known(refs, refs + 8)) {
+        refreject("inc-badrefs", self, (void *)id,
+                  __builtin_return_address(0));
         return;
+    }
     if (g_real_incstrong)
         g_real_incstrong(self, id);
 }
@@ -4418,13 +4472,43 @@ static void a11_decstrong_guard(void *self, const void *id)
 {
     unsigned long s = (unsigned long)self;
     unsigned long refs;
-    if (s < 0x10000UL)
+    if (s < 0x10000UL) {
+        refreject("dec-low", self, (void *)id, __builtin_return_address(0));
         return;
+    }
+    if (!sc_range_known(s, s + 8)) {
+        refreject("dec-unmapped", self, (void *)id,
+                  __builtin_return_address(0));
+        return;
+    }
     refs = *(unsigned long *)(s + 4);
-    if (refs < 0x10000UL)
+    if (refs < 0x10000UL || !sc_range_known(refs, refs + 8)) {
+        refreject("dec-badrefs", self, (void *)id,
+                  __builtin_return_address(0));
         return;
+    }
     if (g_real_decstrong)
         g_real_decstrong(self, id);
+}
+
+/* Replace a PLT veneer with an absolute jump to our guard.  Every call to
+ * inc/decStrong from libandroid_runtime goes through these 16-byte stubs, so
+ * this works even while the GOT slot is still unresolved (the lazy resolver
+ * never runs and cannot overwrite the guard). */
+static void refbase_patch_plt(unsigned long addr, void *guard, const char *what)
+{
+    unsigned long page = addr & ~0xfffUL;
+    unsigned int *code = (unsigned int *)addr;
+    if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+        SAY("REFGUARD: plt mprotect failed for ");
+        SAY(what);
+        SAY("\n");
+        return;
+    }
+    code[0] = 0xe51ff004UL;              /* ldr pc, [pc, #-4] */
+    code[1] = (unsigned int)(unsigned long)guard;
+    __builtin___clear_cache((char *)addr, (char *)addr + 8);
+    mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
 }
 
 static void install_refbase_got_guards(void)
@@ -4441,9 +4525,12 @@ static void install_refbase_got_guards(void)
         SAY("REFGUARD: missing symbols\n");
         return;
     }
+    /* dli_fbase is the load bias; g_maps' name parsing is unreliable on QNX
+     * (the mappings file has extra fields), and a wrong base in zy479 wrote
+     * into an unrelated library's page. */
     {
         void *anchor = dlsym(hr,
-            "_ZN7android38register_android_view_SurfaceEP7_JNIEnv");
+            "_ZN7android29register_android_view_SurfaceEP7_JNIEnv");
         if (!anchor)
             anchor = dlsym(hr, "JNI_OnLoad");
         if (!anchor || !dladdr(anchor, &di) || !di.dli_fbase) {
@@ -4452,24 +4539,27 @@ static void install_refbase_got_guards(void)
         }
         base = (unsigned long)di.dli_fbase;
     }
+    load_maps();
     g_real_incstrong = (void (*)(void *, const void *))inc;
     g_real_decstrong = (void (*)(void *, const void *))dec;
+    /* Guard the PLT veneers (code) and the GOT slots (data).  This runs only
+     * from the watcher thread, long after fork and with the loader idle, so
+     * patching an unresolved GOT slot cannot race the resolver. */
+    refbase_patch_plt(base + 0x109510UL, (void *)&a11_incstrong_guard,
+                      "incStrong");
+    refbase_patch_plt(base + 0x1087e0UL, (void *)&a11_decstrong_guard,
+                      "decStrong");
     slot = (unsigned long *)(base + 0x11bd38UL);
     page = (unsigned long)slot & ~0xfffUL;
     if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE) == 0) {
         *slot = (unsigned long)&a11_incstrong_guard;
-        SAY("REFGUARD: incStrong guarded\n");
-    } else {
-        SAY("REFGUARD: mprotect inc failed\n");
     }
     slot = (unsigned long *)(base + 0x11b9ecUL);
     page = (unsigned long)slot & ~0xfffUL;
     if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE) == 0) {
         *slot = (unsigned long)&a11_decstrong_guard;
-        SAY("REFGUARD: decStrong guarded\n");
-    } else {
-        SAY("REFGUARD: mprotect dec failed\n");
     }
+    SAY("REFGUARD: incStrong+decStrong PLT/GOT guarded\n");
 }
 
 static void *child_dump_thread(void *arg)
@@ -4789,6 +4879,10 @@ static void *boot_complete_watcher(void *unused)
         goto out;
     }
     SAY("BOOTWATCH: booting -> finish\n");
+    /* The first real incStrong call goes through the lazy PLT resolver and
+     * overwrites the GOT slot we patched at fork time.  Re-apply the guards
+     * now that the runtime has had minutes of binding activity. */
+    install_refbase_got_guards();
     am = sobj(env, am_cls, am_mid);
     if (am && !excp(env)) {
         ovoid(env, am, boot_mid);
@@ -4860,6 +4954,9 @@ static void *boot_complete_watcher(void *unused)
                             jv2[2] __attribute__((aligned(8)));
                         jv2[0].l = t_obj;
                         jv2[1].i = 1000;
+                        /* Re-apply once more immediately before the phase
+                         * that walks services likely to touch fake handles. */
+                        install_refbase_got_guards();
                         cvoidA(env, ssm, sbp_mid, jv2);
                         SAY("BOOTWATCH: startBootPhase(1000) called\n");
                     }
@@ -6318,6 +6415,7 @@ int main(int argc, char **argv)
         say_num("ART-PROBE: vm ptr -> ", vm != 0);
         if (rc != JNI_OK)
             done(4);
+        set_androidruntime_javavm(vm);
         patch_thread_started(h);
         say_num("ART-PROBE: thread-started set -> ", 1);
         if ((getenv("A11_REGRUNTIME") || getenv("A11_REG_ASSETS")) &&

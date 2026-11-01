@@ -1720,6 +1720,47 @@ real_incstrong(self, id);
 
 Same check for `decStrong`.  `zy478` tests it.
 
+## zy480: g_maps names are unusable; AndroidRuntime::mJavaVM was null
+
+`zy480` (watcher-only, g_maps-based installer) reached phase 600 and user start,
+then the watcher logged:
+
+```
+REFGUARD: no runtime base
+```
+
+so the guards were never installed: `load_maps()`'s comma-splitting does not
+produce a name containing `libandroid_runtime.so` on QNX's
+`/proc/self/mappings`.  The old `dladdr()`-based base was correct all along.
+
+Immediately afterwards the **main thread** (tid=1) crashed at
+`libandroid_runtime+0x69328` with `r0=0`, inside
+`android::AndroidRuntime::getJNIEnv()`, called from the
+`JNIAudioPortCallback` destructor (`lr=+0xcd3ab`).  r0 is
+`AndroidRuntime::mJavaVM`, which stays null because the probe calls
+`JNI_CreateJavaVM` directly instead of `AndroidRuntime::start()`.  The
+destructor calls `getJNIEnv()` to delete global refs and dereferences the null
+`JavaVM*`.
+
+Fixes:
+
+- `install_refbase_got_guards()` uses `dladdr()` on
+  `register_android_view_Surface` for the load bias again (g_maps only for
+  range checks), and now patches **both** the GOT slots and the PLT veneers
+  (`base+0x109510` for incStrong, `base+0x1087e0` for decStrong) with an
+  absolute `ldr pc, [pc, #-4]` jump.  Patching the veneer is immune to lazy
+  GOT binding and to any later GOT rewrite.
+- the guards log the first eight rejected pointers as
+  `REFREJECT <what> self=... ra=<module>+<off> pid=...`, which identifies the
+  caller that still passes a fake token (they also range-check `self` and
+  `mRefs` against `g_maps`/anon ranges before dereferencing).
+- `set_androidruntime_javavm()` publishes the `JNI_CreateJavaVM` result into
+  `android::AndroidRuntime::mJavaVM`
+  (`_ZN7android14AndroidRuntime7mJavaVME`) so library code using
+  `getJNIEnv()` works.
+
+`zy481` tests all three.
+
 
 
 
