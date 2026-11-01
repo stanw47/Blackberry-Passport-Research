@@ -131,6 +131,25 @@ The reported `SurfaceControl.nativeCreate` frame is the real C function at
 function, `patch_surface_create()` now overwrites its entry with
 `movw r0,#0x1000; movs r1,#0; bx lr` and logs `SCCREATE patched`.
 
+`zy418.txt` confirms the entry patch: `SCCREATE patched at ...`, no
+Watchdog kill, and the crash moves one step later to
+`libandroid_runtime+0xa62cb` = `nativeSetLayer` (`+0xa6294..0xa62f8`), i.e.
+`DisplayContent` got past the surface create and then hit another real
+Transaction native.  This proves the Java-side `RegisterNatives` override is
+not reaching the class WMS uses, so the full table patch
+(`patch_sc_jni_all`, `scjni_patch.h`) is now called after
+`install_extra_jni()` and patches all 88 real entries.  `zy419.txt` is the
+first run with both the table patch and the full 65-APK app set staged.
+
+The full app set (123.8 MB, `/system/priv-app` + `/system/app`) is packaged
+as `out/fullapps.tar` and deployed by `stage_fullapps.ps1`, so services that
+look for Bluetooth, NetworkStack, Telecom/TeleService, MediaProvider, etc. no
+longer start with a missing package.
+
+`StorageManagerService.connectVold()` tolerates a missing `vold` binder
+(`"vold not found; trying again"` and retries), so no fake vold is required
+yet.
+
 Home activity: `RootWindowContainer.startHomeOnDisplay` returns a boolean and
 logs when nothing resolves; callers ignore the result, so a missing launcher
 does not abort boot.

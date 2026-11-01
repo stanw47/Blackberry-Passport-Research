@@ -22,6 +22,7 @@
 #include <sys/un.h>
 #include <errno.h>
 #include "jni_extra.h"
+#include "scjni_patch.h"
 
 static volatile int spin_samples;
 
@@ -1771,6 +1772,7 @@ extern void a11_defineclass_lock(void);
 extern void a11_defineclass_unlock(void);
 
 static void *map_near_libart(unsigned long base);
+static void patch_surface_create(void *rt_handle);
 static void fix_art_got_slots(void);
 
 typedef int (*a11_define_fn)(void *, const char *, unsigned int, void *,
@@ -4430,6 +4432,8 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
             /* Fake the whole SurfaceControl/Transaction native surface; the
              * display-query subset is re-registered with real fakes below. */
             install_extra_jni(env);
+            patch_surface_create(har);
+            patch_sc_jni_all(har);
             SAY("CHILDREG: extra SurfaceControl JNI -> installed\n");
             static const char *syms[] = {
                 "_ZN7android37register_android_content_AssetManagerEP7_JNIEnv",
@@ -5090,6 +5094,50 @@ static void dlopen_env_list(const char *envname)
             break;
         dl = colon + 1;
     }
+}
+
+/* Belt-and-braces: the real SurfaceControl.nativeCreate implementation is
+ * at libandroid_runtime+0xa5e10 in this build.  RegisterNatives on
+ * android/view/SurfaceControl reports success for all 88 methods, yet WMS
+ * still enters the C implementation, so force its entry to return a fake
+ * handle (0x1000) directly.  Prologue-checked before patching. */
+static void patch_surface_create(void *rt_handle)
+{
+    static const unsigned char stub[8] = {
+        0x41, 0xf2, 0x00, 0x00, 0x00, 0x21, 0x70, 0x47
+    };
+    void *anchor = dlsym(rt_handle,
+        "_ZN7android27register_android_os_SELinuxEP7_JNIEnv");
+    Dl_info di;
+    unsigned long base;
+    unsigned char *p;
+    char b[128];
+    int n;
+    if (!anchor || !dladdr(anchor, &di) || !di.dli_fbase)
+        return;
+    base = (unsigned long)di.dli_fbase;
+    p = (unsigned char *)(base + 0xa5e10);
+    if (p[0] != 0x2d || p[1] != 0xe9 || p[2] != 0xf0 || p[3] != 0x4f) {
+        n = snprintf(b, sizeof(b), "SCCREATE unexpected %02x%02x%02x%02x\n",
+                     p[0], p[1], p[2], p[3]);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return;
+    }
+    {
+        void *pg = (void *)((unsigned long)p & ~0xfffUL);
+        if (mprotect(pg, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+            SAY("SCCREATE mprotect failed\n");
+            return;
+        }
+        memcpy(p, stub, sizeof(stub));
+        __builtin___clear_cache((char *)p, (char *)p + sizeof(stub));
+        mprotect(pg, 0x1000, PROT_READ | PROT_EXEC);
+    }
+    n = snprintf(b, sizeof(b), "SCCREATE patched at %lx\n",
+                 (unsigned long)p);
+    if (n > 0)
+        write(2, b, (size_t)n);
 }
 
 int main(int argc, char **argv)
