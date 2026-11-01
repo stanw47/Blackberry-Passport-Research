@@ -534,6 +534,24 @@ to safe defaults, verifier-safe:
 
 `zy433` tests it.
 
+## zy433: VoiceInteractionManagerService hang
+
+`zy433` (batteryfix) passed JobScheduler and TrustManager, then the Watchdog
+killed the main thread at StartVoiceRecognitionManager, inside
+`com.android.server.voiceinteraction.VoiceInteractionManagerService`'s
+constructor.  The constructor creates a `DatabaseHelper` (another QNX SQLite
+open that blocks like the recoverable-keystore one) before it ever reaches
+the binder publish.
+
+Fix: `patch_ctor_return.py` rewrites the constructor to `return-void`
+immediately after the `SystemService.<init>(Context)` super call (the next
+instruction is replaced by return-void+nop, preserving its size), and
+`onStart`/`onBootPhase`/`onSwitchUser`/`onUserStarting`/`onUserUnlocking`
+are no-ops; `isSupported`/`isUserSupported` return false.  The service is
+non-essential for the boot phases.  `services.voicefix.jar` =
+services.batteryfix.jar + those patches.  `zy434` tests it.
+
+
 
 
 
