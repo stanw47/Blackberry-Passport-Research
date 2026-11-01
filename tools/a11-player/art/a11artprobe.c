@@ -32,6 +32,7 @@ struct mapent {
 };
 static struct mapent g_maps[16384];
 static int g_nmaps;
+static unsigned long g_ibj_entry;
 
 static void add_map(unsigned long va, const char *name, unsigned long long off)
 {
@@ -66,7 +67,7 @@ static void add_map(unsigned long va, const char *name, unsigned long long off)
 
 static void load_maps(void)
 {
-    static char buf[4194304];
+    static char buf[20971520];
     int fd = open("/proc/self/mappings", O_RDONLY);
     int n, total = 0;
     if (fd < 0)
@@ -206,8 +207,13 @@ static void safe_sample(int sig, siginfo_t *si, void *ctx)
     char b[1024], *p = b;
     int i;
 
-    if ((sig == SIGSEGV || sig == SIGBUS) && tls_fixup(uc))
-        return;
+    if (sig == SIGSEGV || sig == SIGBUS) {
+        /* A faulting instruction fetch has si_addr == pc; there is no
+         * instruction to decode, and reading it would kill the handler. */
+        unsigned long fpc = g[15] & ~1UL;
+        if ((unsigned long)si->si_addr != fpc && tls_fixup(uc))
+            return;
+    }
     if (sig == SIGABRT) {
         char pb[64];
         int pn = snprintf(pb, sizeof(pb), "SAFEPID %d self=%p\n",
@@ -1826,6 +1832,13 @@ void a11_setup_probe(void *self, void *dex, void *def, void *handle)
     char b[256];
     int n;
     calls++;
+    if (calls == 4000 && g_ibj_entry) {
+        char cb[96];
+        int ck = snprintf(cb, sizeof(cb), "IBJCHK n=%d entry=%08x\n",
+                          calls, *(unsigned int *)g_ibj_entry);
+        if (ck > 0)
+            write(2, cb, (size_t)ck);
+    }
     if (kh < 0x1000 || kh >= 0x80000000UL || (kh & 3)) {
         n = snprintf(b, sizeof(b), "SCPROBE bad handle=%lx n=%d\n", kh, calls);
         if (n > 0)
@@ -2056,8 +2069,7 @@ static void install_flat_hook(unsigned long entry, void *hook,
 }
 
 static void install_artbase_zero_hooks(void)
-{
-    unsigned long base = 0;
+{    unsigned long base = 0;
     unsigned char *slotpage;
     int i;
     for (i = 0; i < g_nmaps; i++) {
@@ -2079,6 +2091,177 @@ static void install_artbase_zero_hooks(void)
                       slotpage + 0x00, 0xe92d, "ZRP");
     install_flat_hook(base + 0x1ce14, (void *)&a11_mdnz_hook,
                       slotpage + 0x40, 0xb5f0, "MDNZ");
+}
+
+/* ---- android::ibinderForJavaObject() probe ----
+ * The boot now dies in the Binder branch of ibinderForJavaObject: the Java
+ * Binder's mObject is used as a JavaBBinderHolder whose wp<JavaBBinder> has
+ * a non-null pointer but null weakref (attemptIncStrong(NULL) -> fault 4).
+ * Log every object that reaches the function with its mObject value so the
+ * offending Java Binder can be identified.  The hook runs before the
+ * original prologue; a replay stub then enters the original body. */
+
+static void *jni_slot(void *env, int idx)
+{
+    void *tbl = *(void **)env;
+    return ((void **)tbl)[idx];
+}
+
+void a11_ibinder_hook(void *out, void *envv, void *obj)
+{
+    static int n;
+    void *cls = 0;
+    void *fid = 0;
+    long long mo = -1;
+    n++;
+    if (n <= 4) {
+        char hb[128];
+        int hk = snprintf(hb, sizeof(hb),
+                          "IBJHIT pid=%d n=%d out=%p env=%p obj=%p\n",
+                          (int)getpid(), n, out, envv, obj);
+        if (hk > 0)
+            write(2, hb, (size_t)hk);
+    }
+    if (!obj || !envv)
+        return;
+    cls = ((void *(*)(void *, void *))jni_slot(envv, 31))(envv, obj);
+    if (cls) {
+        fid = ((void *(*)(void *, void *, const char *, const char *))
+               jni_slot(envv, 94))(envv, cls, "mObject", "J");
+        if (!fid) {
+            ((void (*)(void *))jni_slot(envv, 17))(envv); /* ExceptionClear */
+        } else {
+            mo = ((long long (*)(void *, void *, void *))
+                  jni_slot(envv, 101))(envv, obj, fid);
+        }
+        ((void (*)(void *, void *))jni_slot(envv, 23))(envv, cls);
+    }
+    if (n <= 300) {
+        char b[260];
+        void *fns = envv ? *(void **)envv : 0;
+        int ver = (envv && fns) ?
+            ((int (*)(void *))((void **)fns)[4])(envv) : 0;
+        int k = snprintf(b, sizeof(b),
+                         "IBJ pid=%d n=%d obj=%p env=%p fns=%p ver=%x cls=%p "
+                         "mo_lo=%08x mo_hi=%08x out=%p\n",
+                         (int)getpid(), n, obj, envv, fns, ver, cls,
+                         (unsigned)mo, (unsigned)((unsigned long long)mo >> 32),
+                         out);
+        if (k > 0)
+            write(2, b, (size_t)k);
+        {
+            static int heap_dumped;
+            if (!heap_dumped && mo >= 0x1000 && mo < 0x80000000LL) {
+                unsigned w[8], ow[4];
+                int g1 = -1, g2 = -1;
+                static int asfd = -2;
+                int j;
+                heap_dumped = 1;
+                if (asfd == -2)
+                    asfd = open("/proc/self/as", O_RDONLY);
+                if (asfd >= 0) {
+                    g1 = (int)pread(asfd, w, sizeof(w), (off_t)mo);
+                    g2 = (int)pread(asfd, ow, sizeof(ow),
+                                    (off_t)(unsigned long)obj);
+                }
+                k = snprintf(b, sizeof(b),
+                             "IBJHEAP mo=%p rd=%d w=%08x %08x %08x %08x "
+                             "%08x %08x %08x %08x\n",
+                             (void *)(uintptr_t)mo, g1, w[0], w[1], w[2], w[3],
+                             w[4], w[5], w[6], w[7]);
+                if (k > 0)
+                    write(2, b, (size_t)k);
+                k = snprintf(b, sizeof(b),
+                             "IBJOBJ obj=%p rd=%d w=%08x %08x %08x %08x\n",
+                             obj, g2, ow[0], ow[1], ow[2], ow[3]);
+                if (k > 0)
+                    write(2, b, (size_t)k);
+                (void)j;
+            }
+        }
+    }
+}
+
+static void install_ibinder_probe(void)
+{
+    /* push {r0-r3,r12,lr}; ldr r12,[pc,#0x14]; blx r12; nop;
+     * pop {r0-r3,r12,lr}; push {r4-r8,lr}; ldr r12,[pc,#8]; bx r12;
+     * nop; .word hook; .word entry+4|1 */
+    static const unsigned char proto[0x24] = {
+        0x2d, 0xe9, 0x0f, 0x50, 0xdf, 0xf8, 0x14, 0xc0,
+        0xe0, 0x47, 0x00, 0xbf, 0xbd, 0xe8, 0x0f, 0x50,
+        0x2d, 0xe9, 0xf0, 0x41, 0xdf, 0xf8, 0x08, 0xc0,
+        0x60, 0x47, 0x00, 0xbf, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+    };
+    unsigned char buf[0x24];
+    unsigned long base = 0;
+    unsigned long entry;
+    unsigned char *page;
+    char b[128];
+    int i, n;
+    base = 0;
+    {
+        void *hr = dlopen("libandroid_runtime.so", RTLD_NOW);
+        void *anchor = hr
+            ? dlsym(hr, "android_os_Binder_getNativeFinalizer") : 0;
+        Dl_info di;
+        if (!anchor && hr)
+            anchor = dlsym(hr,
+                "_Z26register_android_os_BinderP7_JNIEnv");
+        if (anchor && dladdr(anchor, &di) && di.dli_fbase)
+            base = (unsigned long)di.dli_fbase;
+    }
+    if (!base) {
+        load_maps();
+        for (i = 0; i < g_nmaps; i++) {
+            if (strstr(g_maps[i].name, "libandroid_runtime.so")) {
+                base = g_maps[i].base;
+                break;
+            }
+        }
+    }
+    if (!base) {
+        SAY("IBJ: libandroid_runtime not mapped\n");
+        return;
+    }
+    entry = base + 0xc4efc;
+    if (*(unsigned int *)entry != 0x41f0e92d) {
+        n = snprintf(b, sizeof(b), "IBJ: unexpected prologue %08x\n",
+                     *(unsigned int *)entry);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return;
+    }
+    page = (unsigned char *)map_near_libart(base);
+    if (!page) {
+        SAY("IBJ: no code page\n");
+        return;
+    }
+    memcpy(buf, proto, sizeof(buf));
+    *(unsigned int *)(buf + 0x1c) = (unsigned int)(uintptr_t)&a11_ibinder_hook;
+    *(unsigned int *)(buf + 0x20) = (unsigned int)(entry + 4) | 1u;
+    memcpy(page, buf, sizeof(buf));
+    __builtin___clear_cache((char *)page, (char *)page + sizeof(buf));
+    {
+        void *pg = (void *)(entry & ~0xfffUL);
+        if (mprotect(pg, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+            SAY("IBJ: mprotect failed\n");
+            return;
+        }
+        *(unsigned int *)entry = encode_b(entry, (unsigned long)page);
+        __builtin___clear_cache((char *)entry, (char *)entry + 4);
+        mprotect(pg, 0x1000, PROT_READ | PROT_EXEC);
+    }
+    n = snprintf(b, sizeof(b), "IBJ installed entry=%lx stub=%p hook=%p\n",
+                 entry, page, (void *)&a11_ibinder_hook);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    g_ibj_entry = entry;
+    n = snprintf(b, sizeof(b), "IBJ patched=%08x slot=%08x\n",
+                 *(unsigned int *)entry, *(unsigned int *)page);
+    if (n > 0)
+        write(2, b, (size_t)n);
 }
 
 static void install_docall_hook(void *handle, unsigned char *code)
@@ -4144,6 +4327,13 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                     SAY("CHILDREG: missing symbol\n");
                 }
             }
+            /* libandroid_runtime is loaded by now; its address is above the
+             * old 4 MB maps-buffer cutoff, so the earlier interposition pass
+             * never patched its GOT.  Without this its pthread_mutex_* calls
+             * go straight to QNX and a QNX-sized mutex overwrites the 4-byte
+             * android::Mutex inside JavaBBinderHolder (mBinder at +4). */
+            interpose_pthreads();
+            install_ibinder_probe();
             {
                 void **tt2 = *(void ***)env;
                 void *(*fc2b)(void *, const char *) =
