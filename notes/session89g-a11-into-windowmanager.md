@@ -1518,6 +1518,41 @@ loader (installed by RuntimeInit) and logs the observed `mCurrentPhase`.
 also been staged into `root/system_ext/` and `root/etc/permissions`, so the
 next boot can resolve a home activity.
 
+## zy471: PHASE_BOOT_COMPLETED reached; BatteryService handler/Looper fatal
+
+`zy471` (direct `SystemServiceManager.startBootPhase(1000)` dispatch) reached
+user start and then actually started the final phase:
+
+```
+BOOTWATCH: booting -> finish
+BOOTWATCH: bootAnimationComplete ok
+BOOTWATCH: current phase 600
+SystemServiceManager: Starting phase 1000
+OnBootPhase_1000_com.android.server.security.FileIntegrityService
+OnBootPhase_1000_... (all services in order)
+OnBootPhase_1000_com.android.server.BatteryService
+BOOTWATCH: phase 1000 threw
+```
+
+`SystemServiceManager` aborted the loop because the watcher thread is not a
+Looper thread:
+
+```
+java.lang.RuntimeException: Failed to boot service
+  com.android.server.BatteryService: onBootPhase threw an exception during
+  phase 1000
+Caused by: java.lang.RuntimeException: Can't create handler inside thread
+  Thread[Thread-1,5,main] that has not called Looper.prepare()
+  at android.os.Handler.<init>
+  at org.lineageos.internal.notification.LineageBatteryLights.<init>(...)
+  at com.android.server.BatteryService.onBootPhase(BatteryService.java:304)
+```
+
+Fix: the watcher thread now calls `Looper.prepare()` before dispatching phase
+1000, so `Handler` creation is legal; after setting the boot-complete
+properties it calls `Looper.loop()` so messages posted to those handlers are
+serviced.  `zy472` tests it.
+
 
 
 
