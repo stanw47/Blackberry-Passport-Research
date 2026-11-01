@@ -915,6 +915,43 @@ next in the phase-550/600 sequence:
 
 `zy448` tests audiofix2.
 
+## zy448/zy449: /dev/socket/zygote was never actually redirected
+
+`zy447`'s log explained the `SecondaryZygotePreload` failure that would have
+become fatal at phase 600 (the `WebViewFactoryPreparation` future is awaited on
+the main thread just before phase 600):
+
+```
+SystemServer: SecondaryZygotePreload
+CONNECTANY fd=73 fam=0 path=/dev/socket/zygote
+android.os.ZygoteStartFailedEx: Error connecting to zygote
+Caused by: java.io.IOException: No such file or directory
+  at android.net.LocalSocketImpl.connectLocal(Native Method)
+```
+
+`fam=0` is the clue: Android's libcore builds a *Linux-layout* `sockaddr_un`
+(2-byte `AF_UNIX` at offset 0) and passes it to `connect()`, but our compat is
+compiled against QNX headers, whose `struct sockaddr_un` has a `sun_len` byte
+first and the family at offset 1.  `un->sun_family` therefore read 0, the
+`!= AF_UNIX` check rejected the address, and `/dev/socket/zygote` went to the
+real (nonexistent) QNX path.  The `/dev/socket/` redirect added earlier was
+dead code.
+
+Fixes in `a11compat.c`:
+- accept `AF_UNIX` from either layout (byte 0 == 1 or `sun_family == 1`);
+- only redirect `/dev/socket/<name>` when the staged socket actually exists
+  (leaves QNX's own devfs sockets alone);
+- fill `sun_len` on the translated QNX sockaddr used for `connect`/`bind`.
+
+`services.zygfix1.jar` additionally no-ops
+`SystemServer.lambda$startOtherServices$1()V`, the SecondaryZygotePreload
+runnable, so a preload failure can never propagate through
+`ConcurrentUtils.waitForFutureNoInterrupt(webviewPrep, ...)` at phase 600
+(WebView itself is not present).
+
+`zy449` tests the new compat + zygfix1.
+
+
 
 
 

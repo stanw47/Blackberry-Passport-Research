@@ -2282,7 +2282,14 @@ static int a11_map_un(const void *addr, char *buf, size_t bufsz)
 {
     const struct sockaddr_un *un = (const struct sockaddr_un *)addr;
     const char *p;
-    if (!addr || un->sun_family != AF_UNIX)
+    /* Android's libcore builds a Linux-layout sockaddr_un (2-byte family at
+     * offset 0) and passes it to connect(); our QNX headers put a sun_len byte
+     * first and the family at offset 1, so un->sun_family reads 0 for Android
+     * callers.  Accept either layout (AF_UNIX == 1 on both). */
+    if (!addr)
+        return 0;
+    if (((const unsigned char *)addr)[0] != AF_UNIX &&
+        un->sun_family != AF_UNIX)
         return 0;
     p = un->sun_path;
     if (p[0] == '\0')
@@ -2294,10 +2301,14 @@ static int a11_map_un(const void *addr, char *buf, size_t bufsz)
     /* Android's RESERVED-namespace LocalSocket names (zygote,
      * usap_pool_primary, ...) resolve to /dev/socket/<name> on Linux.
      * QNX's /dev/socket is read-only devfs, so redirect them into the
-     * staging directory where our probe/zygote binds them. */
+     * staging directory where our probe/zygote binds them.  Only take the
+     * redirect when the staged socket exists; otherwise leave QNX's own
+     * /dev/socket paths alone. */
     if (strncmp(p, "/dev/socket/", 12) == 0 && p[12]) {
         snprintf(buf, bufsz, "/accounts/devuser/a11art/%s.sock", p + 12);
-        return 1;
+        if (access(buf, F_OK) == 0)
+            return 1;
+        return 0;
     }
     if (un->sun_path[0] == '\0' && p[0]) {
         snprintf(buf, bufsz, "/accounts/devuser/a11art/%s.sock", p);
@@ -2329,6 +2340,8 @@ int a11_connect(int fd, const void *addr, unsigned int len)
         memset(&q, 0, sizeof(q));
         q.sun_family = AF_UNIX;
         strncpy(q.sun_path, path, sizeof(q.sun_path) - 1);
+        q.sun_len = (unsigned char)(sizeof(q) - sizeof(q.sun_path) +
+                                    strlen(path) + 1);
         rc = q_connect ? q_connect(fd, &q, sizeof(q)) : -1;
         {
             static int shown;
@@ -2355,6 +2368,8 @@ int a11_bind(int fd, const void *addr, unsigned int len)
         memset(&q, 0, sizeof(q));
         q.sun_family = AF_UNIX;
         strncpy(q.sun_path, path, sizeof(q.sun_path) - 1);
+        q.sun_len = (unsigned char)(sizeof(q) - sizeof(q.sun_path) +
+                                    strlen(path) + 1);
         return q_bind ? q_bind(fd, &q, sizeof(q)) : -1;
     }
     return q_bind ? q_bind(fd, addr, len) : -1;
