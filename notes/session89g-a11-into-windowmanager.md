@@ -1126,6 +1126,36 @@ the role-controller future), `services.userfix1.jar` patches:
 
 `zy456` tests userfix1.
 
+## zy456: GC stub page clobbered by our own near-page allocator
+
+`zy456` (userfix1) died during the PMS GC with the same signature as zy435:
+
+```
+SAFE sig=11 pc=7870f168 ... lr=libart.so+001a395b
+  (CardTable::ClearCardRange -> ZeroAndReleasePages)
+ZRP installed entry=7812cda0 stub=7870f000
+PLTFIX vaddr=4fc1d0 target=7870f101
+```
+
+The stub page started at `7870f000`, and the faulting PC `7870f168` was inside
+that page but past our 0x18-byte ZRP/MDNZ stubs.  Root cause: `map_near_libart()`
+only checked the `/proc/self/maps` snapshot taken *before* any near pages were
+allocated, and QNX anonymous `MAP_FIXED` pages are not necessarily listed in
+that snapshot.  Every installer (`install_setupclass_probe`,
+`install_artbase_zero_hooks`, sentinel/fault patches, ...) therefore picked the
+same `base+0x600000` and `MAP_FIXED`ed a fresh page over the ZRP/MDNZ stubs.
+
+Fix in `a11artprobe.c`:
+- a static `g_near_pages[]` registry records every page `map_near_libart()`
+  allocates; candidates overlapping a recorded page are skipped (the registry
+  is inherited across fork, so children also leave the parent's stub page
+  alone);
+- `ensure_flat_stubs()` runs once at the end of `reapply_code_patches()` so any
+  still-clobbered stub is rewritten after all installers finish.
+
+`zy457` tests the fixed probe with userfix1.
+
+
 
 
 

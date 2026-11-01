@@ -2525,6 +2525,28 @@ static void install_docall_hook(void *handle, unsigned char *code)
     SAY("DOCHHOOK: installed\n");
 }
 
+/* Anonymous MAP_FIXED pages do not necessarily appear in the /proc maps
+ * snapshot, so remember every page this probe allocates.  Otherwise each
+ * installer reuses base+0x600000 and wipes the ZRP/MDNZ stubs installed by
+ * the previous one (observed as SAFE sig=11 in CardTable::ClearCardRange,
+ * pc inside the former stub page). */
+struct near_page {
+    unsigned long start;
+    unsigned long end;
+};
+static struct near_page g_near_pages[64];
+static int g_near_page_count;
+
+static int near_page_overlaps(unsigned long start, unsigned long end)
+{
+    int i;
+    for (i = 0; i < g_near_page_count; i++) {
+        if (start < g_near_pages[i].end && end > g_near_pages[i].start)
+            return 1;
+    }
+    return 0;
+}
+
 static void *map_near_libart(unsigned long base)
 {
     static const long offs[] = {
@@ -2544,6 +2566,8 @@ static void *map_near_libart(unsigned long base)
         void *p;
         if (cand < 0x10000)
             continue;
+        if (near_page_overlaps(cand, cand + 0x20000))
+            continue;
         for (j = 0; j < (unsigned)g_nmaps; j++) {
             if (cand < g_maps[j].end && cand + 0x20000 > g_maps[j].start) {
                 busy = 1;
@@ -2554,8 +2578,16 @@ static void *map_near_libart(unsigned long base)
             continue;
         p = q_mmap64((void *)cand, 0x20000, 0x700 /*RWX*/,
                      0x80012 /*ANON|PRIVATE|FIXED*/, -1, 0);
-        if (p && p != (void *)-1)
+        if (p && p != (void *)-1) {
+            if (g_near_page_count <
+                (int)(sizeof(g_near_pages) / sizeof(g_near_pages[0]))) {
+                g_near_pages[g_near_page_count].start = (unsigned long)p;
+                g_near_pages[g_near_page_count].end =
+                    (unsigned long)p + 0x20000;
+                g_near_page_count++;
+            }
             return p;
+        }
     }
     return 0;
 }
@@ -4343,6 +4375,7 @@ static void reapply_code_patches(const char *who)
     if (n > 0)
         write(2, b, (size_t)n);
     a11_interpose_loaded();
+    ensure_flat_stubs();
 }
 
 static void *g_child_main_pthread;
