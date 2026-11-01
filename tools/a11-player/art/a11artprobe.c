@@ -4894,6 +4894,22 @@ static void *boot_complete_watcher(void *unused)
     }
     if (excp(env))
         excclear(env);
+    /* Package-resolution diagnostic: PM query for the launcher package and
+     * the HOME intent, via the reflection shim in faketest.jar. */
+    {
+        void *pkgcls = fclass(env, "PkgDiag");
+        if (pkgcls) {
+            void *pmid = gsmid(env, pkgcls, "dump", "()V");
+            if (pmid) {
+                cstaticA(env, pkgcls, pmid, 0);
+                SAY("BOOTWATCH: PkgDiag called\n");
+            }
+        }
+        if (excp(env)) {
+            excdesc(env);
+            excclear(env);
+        }
+    }
     /* finishBooting() blocks in ZYGOTE_PROCESS.bootCompleted() when the
      * single-threaded zygote server is busy forking an app (our environment
      * then never completes the socket read).  Dispatch PHASE_BOOT_COMPLETED

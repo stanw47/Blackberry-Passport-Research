@@ -1887,6 +1887,48 @@ attr (`base/bsize/guard/ss`) and, on failure,
 `/proc/self/mappings`), so `zy483` will show whether system_server is hitting
 an address-space ceiling or receiving an unusable bionic stack attribute.
 
+## zy484: PHASE_BOOT_COMPLETED with the ColorFade guard; system_server survives
+
+`zy484` ran with `services.colorfix1.jar`, i.e.
+`ColorFade.prepare(Context,int)Z` patched to `return false`.  The
+screen-off path no longer reaches `EGL14.eglGetDisplay()`
+(`ColorFade.createEglContext`), which previously threw an uncaught
+`UnsatisfiedLinkError` on the PowerManagerService handler and killed
+system_server.
+
+The boot completed and stayed up:
+
+```
+SystemServiceManager: Starting phase 1000
+OnBootPhase_1000_... (88 handlers, through PermissionPolicyService)
+TotalBootTime took to complete: 367504ms
+Shutdown successful
+BOOTWATCH: looper loop
+```
+
+`REFGUARD: incStrong+decStrong PLT/GOT guarded`, no `SAFE sig`/`SEGVTID`, and
+`pidin ar` still shows both `a11artprobe` processes (zygote + system_server).
+The RefBase fake-token path is now neutralised without killing boot.
+
+Remaining blockers:
+
+- `startHomeOnAllDisplays` still logs `No home screen found` although
+  `com.android.launcher3` appears in `packages.list` (uid 10039) and
+  `PMS` resolves its APK under `root/priv-app/TrebuchetQuickStep`.
+- app children still die with C++ `std::bad_alloc`
+  (`operator new(unsigned int)` at `libc++.so+0x36321`) followed by
+  `std::__libcpp_tls_set failure in __cxa_get_globals()`.  No
+  `APPCHILD: code patches reapplied` line appears, so the child is dying
+  before our `nativePostForkChild` hook (or the spawn goes through the
+  USAP/specialize path that never calls it).
+
+To identify the home-resolution failure, `PkgDiag.java` was added to
+`faketest.jar`.  It reflectively calls
+`AppGlobals.getPackageManager().getPackageInfo("com.android.launcher3", 0, 0)`
+and `queryIntentActivities(ACTION_MAIN/CATEGORY_HOME, ...)` and prints the
+package/activity state; the boot watcher calls it right after
+`bootAnimationComplete()`.  `zy485` tests it.
+
 
 
 
