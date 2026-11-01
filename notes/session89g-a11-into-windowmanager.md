@@ -819,6 +819,17 @@ Manager Service ready" is non-fatal (wrapped).
 `PackageManagerService.systemReady` -> void) is the contingency if the
 permission patch is not enough.
 
+`zy444` (phasefix7) confirmed that: it reached `MakePackageManagerServiceReady`
+again but the remaining PMS `systemReady` work still ended in repeated
+`std::bad_alloc` after ~5 minutes of CPU-bound work (no new PackageManager
+logs between the marker and the abort; the main thread was RUNNING).
+`services.pmsfix7.jar` therefore skips `PackageManagerService.systemReady()`
+entirely; `zy445` tests it.  The trade-off is that boot-time installer,
+storage-policy, user/app reconcile and module-info setup are skipped; if a
+later phase depends on them we will see the specific failure and can
+reintroduce the individual steps.
+
+
 
 
 
