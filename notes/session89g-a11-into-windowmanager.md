@@ -497,6 +497,44 @@ GNSS and WebView no-ops) + that call-site nop.
 `WiredAccessoryManager.onSystemReady()` so neither the switch nor the extcon
 observer initializes.  `zy431` tests dockfix; wirefix2 is the follow-up.
 
+## zy432: BatteryService null mHealthInfo
+
+`zy432` (wirefix2) cleared Connectivity, Nsd, NotificationManager,
+DeviceMonitor, LocationManager, AudioService, SoundTriggerMiddleware,
+DockObserver and WiredAccessoryManager (the UEventObserver fixes worked), then
+died at StartJobScheduler:
+
+```
+************ Failure starting system services
+java.lang.RuntimeException: Failed to create service
+    com.android.server.job.JobSchedulerService: service constructor threw an exception
+...
+Caused by: java.lang.NullPointerException: Attempt to read from field
+  'int android.hardware.health.V1_0.HealthInfo.batteryStatus' on a null object reference
+  at com.android.server.BatteryService.isPoweredLocked(BatteryService.java:378)
+  at com.android.server.BatteryService$LocalService.isPowered(...)
+  at com.android.server.job.controllers.BatteryController$ChargingTracker.startTracking(...)
+  at com.android.server.job.controllers.BatteryController.<init>(...)
+  at com.android.server.job.JobSchedulerService.<init>(...)
+```
+
+Skipping health HAL init (`registerHealthCallback` -> return-void) leaves
+`mHealthInfo` null.  `services.batteryfix.jar` (from audiofix6) patches these
+to safe defaults, verifier-safe:
+
+- `BatteryService.isPoweredLocked` -> false
+- `shouldSendBatteryLowLocked` -> false
+- `shouldShutdownLocked` -> false
+- `shutdownIfNoPowerLocked` -> void
+- `shutdownIfOverTempLocked` -> void
+- `processValuesLocked` -> void
+- `BatteryService$LocalService.getBatteryLevel` -> 0
+- `getBatteryChargeCounter` -> 0
+- `getBatteryFullCharge` -> 0
+
+`zy433` tests it.
+
+
 
 
 
