@@ -116,3 +116,39 @@ Watchdog:     at com.android.server.wm.DisplayContent.<init>(DisplayContent.java
 1. Confirm `zy415` gets past `DisplayContent`/`SurfaceControl.nativeCreate`.
 2. Then chase the next blocker until `PHASE_500/550/600`; `startHomeActivity`
    and SystemUI will need `SystemUI.apk` and more of the app layer.
+
+## Diagnostic note (zy417/zy418)
+
+`diag417.ps1` attached at 205 s and found only the zygote parent (single
+`a11artprobe`), i.e. the pre-fork phase lasts longer than 205 s; the main
+thread it saw was the zygote's signal wait.  Sample after the child exists:
+`diag2.ps1` waits for two pids and for `StartWindowManagerService`, then
+attaches to the second pid twice, 20 s apart.
+
+The reported `SurfaceControl.nativeCreate` frame is the real C function at
+`libandroid_runtime+0xa5e10` (JNI table entry at `0x116f68`).  Because
+`RegisterNatives` reported `ok=88 bad=0` yet the call still entered that
+function, `patch_surface_create()` now overwrites its entry with
+`movw r0,#0x1000; movs r1,#0; bx lr` and logs `SCCREATE patched`.
+
+Home activity: `RootWindowContainer.startHomeOnDisplay` returns a boolean and
+logs when nothing resolves; callers ignore the result, so a missing launcher
+does not abort boot.
+
+## Image completeness (UI is not in system.img)
+
+Enumerating `system.img` shows 41 priv-app and 24 app packages, but **no
+SystemUI, Settings, Launcher/Trebuchet**, and `/system_ext/*` and
+`/product/*` are empty.  On Android 11 those packages normally live in the
+`system_ext` and `product` dynamic partitions, which this image does not
+contain.  Consequences:
+
+- `startSystemUi()` will keep logging `SysUI package not found!`; it is
+  wrapped in a try/catch in `startOtherServices`, so it should not abort the
+  boot.
+- `startHomeActivity` has no HOME activity to launch; expect a warning or a
+  tolerated failure rather than a UI.
+- A visible home screen therefore needs either the missing `system_ext`/
+  `product` images or small synthetic `com.android.systemui` and launcher
+  APKs (compile against the SDK, sign, stage).  That is a separate milestone
+  from "system_server completes startOtherServices".
