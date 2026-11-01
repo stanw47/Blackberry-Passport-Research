@@ -852,6 +852,29 @@ still constructs `WifiDisplayAdapter`, which requires WiFi Direct.
 `DisplayManagerService.registerWifiDisplayAdapterLocked()V` to return-void
 (WiFi display adapter is non-essential for boot).  `zy446` tests it.
 
+## zy446: phase 550 reached; ThermalManagerService null IThermal
+
+`zy446` (dispfix1) is the furthest run so far: it completed phase 500, the
+PMS `systemReady` skip, DisplayManager systemReady, **phase 520** and then
+entered **phase 550** via `ActivityManagerService.systemReady()`'s callback
+alone.  It died in the phase-550 handler:
+
+```
+RuntimeException: Failed to boot service com.android.server.power.ThermalManagerService:
+  onBootPhase threw an exception during phase 550
+Caused by: NullPointerException: Attempt to invoke interface method
+  'boolean android.hardware.thermal.V2_0.IThermal.linkToDeath(...)'
+  on a null object reference
+  at ThermalManagerService$ThermalHal20Wrapper.connectToHal(ThermalManagerService.java:1049)
+  at ThermalManagerService.onActivityManagerReady(ThermalManagerService.java:142)
+  at ThermalManagerService.onBootPhase(...)
+```
+
+The HIDL thermal service is absent and `connectToHal()` does not null-check.
+`services.thermfix1.jar` patches `ThermalManagerService.onBootPhase(I)V` to
+return-void (thermal monitoring is non-essential for boot).  `zy447` tests it.
+
+
 
 
 
