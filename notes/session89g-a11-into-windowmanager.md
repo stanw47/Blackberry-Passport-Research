@@ -674,6 +674,43 @@ calls ignore the return value).
 
 `zy439` tests watchdogfix + statsfix + faketest_media.
 
+## zy439: MediaSessionService and missing android.media.Session2Token
+
+`zy439` cleared the whole service tail up to MediaSessionService (DiskStats,
+DreamManager, GraphicsStats, JobScheduler, TrustManager, VoiceInteraction all
+passed), then died fatally:
+
+```
+java.lang.RuntimeException: Failed to create service
+    com.android.server.media.MediaSessionService: service constructor threw an exception
+Caused by: java.lang.LinkageError: While checking class
+    MediaSessionService$SessionManagerImpl method
+    void ...notifySession2Created(android.media.Session2Token)
+    signature against superclass android.media.session.ISessionManager$Stub:
+    Failed to resolve arg 0 type android.media.Session2Token
+Caused by: java.lang.ClassNotFoundException: android.media.Session2Token
+```
+
+Another reduced-framework-jar gap: `android.media.Session2Token` is absent,
+but `framework.jar`'s `ISessionManager$Stub` and services.jar's
+`MediaSessionService$SessionManagerImpl` (which overrides it) both name it.
+`Session2Token.java` is a minimal Parcelable boot-classpath shim with the
+members referenced from boot/APIs (`CREATOR`, `getType`, `getUid`,
+`getPackageName`, `getServiceName`, `getSessionId`, `writeToParcel`), compiled
+into `faketest.jar`.
+
+A systematic scan (`scan_missing_types.py`) of the method signatures of every
+service started during boot found no other missing types, so this should be
+the last of the "missing framework type breaks class verification" class of
+failures for the boot services.
+
+`services.phasefix.jar` also patches `PersistentDataBlockService.onStart/
+onBootPhase` (avoids the 10 s latch timeout) and
+`StatsPullAtomService.onBootPhase` (skips the background statsd pullers).
+
+`zy440` tests facsimile2 + phasefix.
+
+
 
 
 
