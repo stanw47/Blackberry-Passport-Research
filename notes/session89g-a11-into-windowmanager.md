@@ -363,3 +363,42 @@ containing only the eight intended classes.
 
 `zy427` tests the verifier-safe jar, the netd/NSD early returns, and the
 corrected display metrics.
+
+## zy427: verifier fix works; AudioService MediaMetrics fatal; fake netd
+
+With `services.verify.jar`, `StorageManagerService` and
+`NetworkManagementService` really start (no more class rejection), so the
+`DeviceStorageMonitorService` null-StorageManager fatal is gone.  `zy427`
+reached `StartAudioService`; the only remaining service failures were
+non-fatal and caught:
+
+- `LockSettingsService`: `SQLiteCantOpenDatabaseException` opening
+  `/data/system/recoverablekeystore.db` (file absent; caught by SystemServer).
+- `ConnectivityService`: `NullPointerException: missing IDnsResolver`
+  (caught; `connectivity` stays null).
+
+Then `AudioService`'s `AudioSystemThread` called
+`MediaMetrics.Item.record()` -> `native_submit_bytebuffer`, which has no JNI
+implementation in this bring-up:
+
+```
+*** FATAL EXCEPTION IN SYSTEM PROCESS: AudioService
+java.lang.UnsatisfiedLinkError: No implementation found for int
+  android.media.MediaMetrics.native_submit_bytebuffer(java.nio.ByteBuffer, int)
+  at android.media.MediaMetrics.native_submit_bytebuffer(Native Method)
+  at com.android.server.audio.AudioService$AudioHandler.handleMessage(...)
+```
+
+Fix: the zygote registration block now binds
+`android/media/MediaMetrics.native_submit_bytebuffer(Ljava/nio/ByteBuffer;I)I`
+to a no-op returning 0.
+
+Fake netd/dnsresolver: `NetdService.getInstance()` is literally
+`ServiceManager.getService("netd")` + `INetd.Stub.asInterface`, so
+`FakeServiceManager` now registers zero-reply `netd` and `dnsresolver`
+binders next to `installd`.  `services.fakenetd.jar` leaves
+`connectNativeNetdService` unpatched so `NetworkManagementService` gets a
+fake `INetd` (its firewall/quota methods then return defaults instead of
+NPE'ing), and `ConnectivityService` gets both `netd` and `dnsresolver`.
+`zy428` tests this.
+

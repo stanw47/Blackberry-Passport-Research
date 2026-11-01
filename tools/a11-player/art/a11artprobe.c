@@ -995,7 +995,11 @@ static void interpose_pthreads(void)
         "stat", "lstat", "fstat", "stat64", "lstat64", "fstat64",
         "statvfs", "statvfs64", "fstatvfs", "fstatvfs64",
         "sysconf", "getrlimit", "setrlimit", "uname",
-        "getuid", "geteuid",
+        "getuid", "geteuid", "getgid", "getegid",
+        "setuid", "setgid", "setreuid", "setregid",
+        "setresuid", "setresgid", "setgroups", "personality",
+        "mount", "umount", "umount2", "unshare", "fs_prepare_dir", "dup3",
+        "set_sched_policy", "set_cpuset_policy",
         "fcntl", "fcntl64",
         "getrandom",
         "ashmem_create_region", "ashmem_set_prot_region",
@@ -6018,6 +6022,26 @@ int main(int argc, char **argv)
                             tcls ? reg(env, tcls, tmethods, 8) : -1);
                     if (excp(env)) {
                         SAY("ZYG: Trace registration threw:\n");
+                        excdesc(env);
+                        excclear(env);
+                    }
+                }
+                {
+                    /* AudioService's AudioSystemThread calls
+                     * MediaMetrics.Item.record() -> native_submit_bytebuffer.
+                     * libmedia_jni does not register an implementation in this
+                     * bring-up, and the UnsatisfiedLinkError on that handler
+                     * thread kills system_server.  Bind a no-op returning 0. */
+                    struct zyg_jni_native mm[1];
+                    void *mcls = fclass(env, "android/media/MediaMetrics");
+                    mm[0].name = "native_submit_bytebuffer";
+                    mm[0].sig = "(Ljava/nio/ByteBuffer;I)I";
+                    mm[0].fn = (void *)zyg_false;
+                    say_num("ZYG: FindClass MediaMetrics -> ", mcls != 0);
+                    say_num("ZYG: RegisterNatives MediaMetrics -> ",
+                            mcls ? reg(env, mcls, mm, 1) : -1);
+                    if (excp(env)) {
+                        SAY("ZYG: MediaMetrics registration threw:\n");
                         excdesc(env);
                         excclear(env);
                     }

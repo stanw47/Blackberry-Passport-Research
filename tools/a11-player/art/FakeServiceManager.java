@@ -98,6 +98,17 @@ public class FakeServiceManager {
                                      false, 0);
                 sInstance.addService("package", new DeferredBinder("package"),
                                      false, 0);
+                // NetdService.getInstance() is ServiceManager.getService("netd")
+                // + INetd.Stub.asInterface().  Registering a fake binder makes
+                // NetworkManagementService's connectNativeNetdService() and
+                // ConnectivityService's NetdService.getInstance() return
+                // immediately instead of blocking forever, and the zero-reply
+                // INetd keeps mNetdService.firewall*/quota calls from NPE'ing.
+                // dnsresolver is required by ConnectivityService's
+                // Objects.requireNonNull(dnsresolver).
+                sInstance.addService("netd", new FakeInstalldBinder(), false, 0);
+                sInstance.addService("dnsresolver", new FakeInstalldBinder(),
+                                     false, 0);
             } catch (android.os.RemoteException e) {
                 // local stub; cannot happen
             }
