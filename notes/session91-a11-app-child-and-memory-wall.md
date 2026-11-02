@@ -533,3 +533,34 @@ with the patched framework.jar (no `dex2oat`/`bootimage` binary is staged), or
 patch the loaded `ArtMethod` entrypoint at runtime.  The QNX-screen window,
 software renderer, and `A11Home.setHomeView` callback are ready; the only
 remaining gate is launching the Activity through the preloaded framework.
+
+### Runtime ArtMethod patch (zy580)
+
+`nativePatchHandleBind()` resolves `ActivityThread.handleBindApplication`
+through JNI, gets the `jmethodID` (= `ArtMethod*`), and overwrites the
+`entry_point_from_quick_compiled_code_` field at `ArtMethod+0x18` with
+`artQuickToInterpreterBridge` (offset verified from
+`ClassLinker::SetEntryPointsToInterpreter` and `ArtMethod::Invoke` in the
+staged libart).  It runs before the bridge invokes `bindApplication`.
+
+`zy580` logs:
+
+```
+PATCHHB: handleBindApplication forced to interpreter
+```
+
+and the app main thread no longer blocks at the connectivity proxy; it is
+idle in `MessageQueue.nativePollOnce`.  But `mActivities` is still size 0 and
+`A11HOME onCreate` / `DISPLAY home view set` never appear.  So forcing this
+one method to the interpreter bypassed the AOT/proxy block but the launch
+path still does not create an ActivityClientRecord.  Next candidates to force
+to interpreter (or diagnose per-pid) are:
+
+- `ActivityThread.handleLaunchActivity`
+- `ActivityThread.performLaunchActivity`
+- `android.app.servertransaction.TransactionExecutor.execute`
+- `android.app.servertransaction.LaunchActivityItem.execute`
+
+The pid tagging shows the a11.home attach pid and the display poll pid can
+differ by one (multiple app children), so the next run must also correlate
+`APP transaction`/`APP token` logs with `Process.myPid()`.
