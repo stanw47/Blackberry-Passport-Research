@@ -249,3 +249,48 @@ current blocker.
   device access currently needs a manual Development Mode toggle.
 - Staged files persist: probe, `faketest.jar`, `framework.jar`,
   `services.jar`, `run_zygote.sh`, staged `root`.
+
+## 12. zy543: QNX socket works, Java AF_INET socket does not
+
+The native app-side client was deployed and the app reached:
+
+```
+APPCHILD: RegisterNatives A11Bridge -> 0
+A11BRIDGE attach parsed ... ApplicationThread
+A11BRIDGE startAttach appThread=...
+APPCHILD: bridge connect failed
+A11BRIDGE nativeAttachBridge rc=-2
+```
+
+The failure is expected because the server never listened.  The system_server
+side no longer hangs in `InetAddress.getByName`, but `new ServerSocket(PORT, 8)`
+fails immediately:
+
+```
+A11BRIDGE creating server socket
+A11BRIDGE serverLoop: java.net.SocketException:
+    socket failed: errno 247 (Address family not supported by protocol family)
+```
+
+So the bionic/libcore `socket()` path cannot create an AF_INET socket, while a
+plain QNX `socket(AF_INET, SOCK_STREAM, 0)` from the probe succeeds (the app
+native client got a valid fd and reached `connect`).  The bridge server is now
+implemented natively as well:
+
+- `A11Bridge.nativeStartServer()` is registered on the system_server side and
+  runs a QNX `socket`/`bind`/`listen`/`accept` loop on a Java thread.
+- On `ATTACH <pid>`, it calls `A11Bridge.handleAttach(pid)`, which invokes the
+  private `ActivityManagerService.attachApplicationLocked` with a proxy whose
+  `NativeSink` sends frames through `nativeSendFrame(byte[])`.
+- The app-side `nativeAttachBridge` remains the plain QNX client.
+
+An app-child watchdog was also added: if no `bindApplication` frame arrives
+within 180 s, the child exits with status 3.  This prevents the previous
+four-process memory pile-up from taking sshd down on failed bridge runs.
+
+## 13. Device state
+
+- Last boot: Nov 02 21:10:07; zy543 consumed memory down to 157 MB and sshd
+  can no longer spawn a shell.
+- The new native server + watchdog probe is built but not yet deployed.
+- Next run needs a reboot to clear the four zy543 `a11artprobe` processes.

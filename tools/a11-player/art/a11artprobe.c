@@ -5411,6 +5411,8 @@ static int a11_sock_read_all(int fd, void *buf, size_t len)
     return 0;
 }
 
+static volatile int g_app_attached;
+
 static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
 {
     void **t = *(void ***)env;
@@ -5477,6 +5479,7 @@ static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
             free(buf);
             break;
         }
+        g_app_attached = 1;
         {
             void *ba = newba(env, len);
             if (ba) {
@@ -5496,6 +5499,29 @@ static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
 }
 
 static int g_bridge_conn = -1;
+
+static void *a11_app_watchdog(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i < 180; i++) {
+        sleep(1);
+        if (g_app_attached)
+            return 0;
+    }
+    SAY("APPCHILD: watchdog: no bindApplication, exiting\n");
+    _exit(3);
+    return 0;
+}
+
+static void start_app_watchdog(void)
+{
+    pthread_t t;
+    if (pthread_create(&t, 0, a11_app_watchdog, 0) == 0) {
+        pthread_detach(t);
+        SAY("APPCHILD: watchdog armed\n");
+    }
+}
 
 static int a11bridge_start_server_native(void *env, void *cls)
 {
@@ -6515,6 +6541,7 @@ static int zyg_fork_and_specialize(void *env, void *cls,
         g_patches_applied = 0;
         g_child_main_pthread = (void *)pthread_self();
         SAY("APPCHILD: direct startup begin\n");
+        start_app_watchdog();
         reapply_code_patches("app");
         hookcheck("app");
         g_patches_applied = 1;
