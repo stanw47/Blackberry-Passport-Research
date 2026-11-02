@@ -4165,6 +4165,7 @@ static void patch_ws1_slots(void)
     struct ws1_slot_lite *slots;
     static const char *names[] = {
         "getsockname", "getpeername", "getsockopt", "setsockopt",
+        "accept", "sendmsg", "recvmsg",
         "__gnu_strerror_r", "strerror_r",
         "__cxa_throw", "__cxa_rethrow", "__cxa_pure_virtual",
         "abort",

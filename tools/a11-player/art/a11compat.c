@@ -98,6 +98,11 @@ static char *(*q_strerror)(int);
 static int (*q_getsockname)(int, struct sockaddr *, socklen_t *);
 static int (*q_getpeername)(int, struct sockaddr *, socklen_t *);
 static int (*q_setsockopt)(int, int, int, const void *, socklen_t);
+static int (*q_accept)(int, struct sockaddr *, socklen_t *);
+static ssize_t (*q_send)(int, const void *, size_t, int);
+static ssize_t (*q_recv)(int, void *, size_t, int);
+static ssize_t (*q_sendmsg)(int, const struct msghdr *, int);
+static ssize_t (*q_recvmsg)(int, struct msghdr *, int);
 static int (*q_socket)(int, int, int);
 static int (*q_bind)(int, const void *, unsigned int);
 static int (*q_connect)(int, const void *, unsigned int);
@@ -403,6 +408,19 @@ static void b_pthread_init(void)
                                 dlsym(hs, "getsockname");
             q_getpeername = (int (*)(int, struct sockaddr *, socklen_t *))
                                 dlsym(hs, "getpeername");
+            /* libcore's accept() is not in the ws1 shim's QNX symbol set;
+             * without this the zygote select loop hits the permanent
+             * unimplemented-symbol spin stub and never forks an app. */
+            q_accept = (int (*)(int, struct sockaddr *, socklen_t *))
+                           dlsym(hs, "accept");
+            q_send = (ssize_t (*)(int, const void *, size_t, int))
+                         dlsym(hs, "send");
+            q_recv = (ssize_t (*)(int, void *, size_t, int))
+                         dlsym(hs, "recv");
+            q_sendmsg = (ssize_t (*)(int, const struct msghdr *, int))
+                            dlsym(hs, "sendmsg");
+            q_recvmsg = (ssize_t (*)(int, struct msghdr *, int))
+                            dlsym(hs, "recvmsg");
         }
     }
     if (!q_getsockopt)
@@ -417,6 +435,21 @@ static void b_pthread_init(void)
     if (!q_getpeername)
         q_getpeername = (int (*)(int, struct sockaddr *, socklen_t *))
                             dlsym(h, "getpeername");
+    if (!q_accept)
+        q_accept = (int (*)(int, struct sockaddr *, socklen_t *))
+                       dlsym(h, "accept");
+    if (!q_send)
+        q_send = (ssize_t (*)(int, const void *, size_t, int))
+                     dlsym(h, "send");
+    if (!q_recv)
+        q_recv = (ssize_t (*)(int, void *, size_t, int))
+                     dlsym(h, "recv");
+    if (!q_sendmsg)
+        q_sendmsg = (ssize_t (*)(int, const struct msghdr *, int))
+                        dlsym(h, "sendmsg");
+    if (!q_recvmsg)
+        q_recvmsg = (ssize_t (*)(int, struct msghdr *, int))
+                        dlsym(h, "recvmsg");
     q_getpwuid_r = (int (*)(unsigned, struct q_passwd *, char *, size_t,
                             struct q_passwd **))dlsym(h, "getpwuid_r");
     q_getpwnam_r = (int (*)(const char *, struct q_passwd *, char *, size_t,
@@ -440,6 +473,21 @@ static void b_pthread_init(void)
             q_bind = (int (*)(int, const void *, unsigned int))dlsym(hs, "bind");
             q_connect = (int (*)(int, const void *, unsigned int))dlsym(hs, "connect");
             q_socketpair = (int (*)(int, int, int, int *))dlsym(hs, "socketpair");
+            if (!q_accept)
+                q_accept = (int (*)(int, struct sockaddr *, socklen_t *))
+                               dlsym(hs, "accept");
+            if (!q_send)
+                q_send = (ssize_t (*)(int, const void *, size_t, int))
+                             dlsym(hs, "send");
+            if (!q_recv)
+                q_recv = (ssize_t (*)(int, void *, size_t, int))
+                             dlsym(hs, "recv");
+            if (!q_sendmsg)
+                q_sendmsg = (ssize_t (*)(int, const struct msghdr *, int))
+                                dlsym(hs, "sendmsg");
+            if (!q_recvmsg)
+                q_recvmsg = (ssize_t (*)(int, struct msghdr *, int))
+                                dlsym(hs, "recvmsg");
         }
     }
 }
@@ -1098,12 +1146,43 @@ static void fill_bionic_stat(void *buf, const struct stat *q)
     *(uint64_t *)(b + 96) = (uint64_t)q->st_ino;
 }
 
+static const char *a11_map_apex_path(const char *path, char *buf, size_t n)
+{
+    const char *base;
+    int len;
+    if (!path || path[0] != '/')
+        return path;
+    base = getenv("A11_APEX_ROOT");
+    if (!base || !*base)
+        base = "/accounts/devuser/a11art/apexroot";
+    if (strcmp(path, "/apex") == 0)
+        len = snprintf(buf, n, "%s", base);
+    else if (strncmp(path, "/apex/", 6) == 0)
+        len = snprintf(buf, n, "%s/%s", base, path + 6);
+    else
+        return path;
+    if (len < 0 || (size_t)len >= n)
+        return path;
+    return buf;
+}
+
 static const char *a11_map_system_path(const char *path, char *buf, size_t n)
 {
     const char *root;
     struct stat st;
     if (!path || path[0] != '/')
         return path;
+    /* /apex normally exists as a symlink to the staged apexroot.  The
+     * device's read-only root does not let devuser create it after a
+     * reboot, and the boot image's recorded boot class path is the
+     * canonical /apex/... form, so emulate the symlink for every file
+     * lookup.  Without this, ART rejects the image with "Failed to match
+     * oat boot class path ...". */
+    {
+        const char *ap = a11_map_apex_path(path, buf, n);
+        if (ap != path)
+            return ap;
+    }
     root = getenv("ANDROID_ROOT");
     if (!root || !*root || strcmp(root, "/system") == 0)
         return path;
@@ -1242,9 +1321,11 @@ int a11_lstat(const char *path, void *buf)
     const char *rp = path;
     if (!q_lstat)
         return -1;
+    rp = a11_map_apex_path(path, rb, sizeof(rb));
     /* lstat must not follow the final symlink; only redirect when the
      * original path itself is absent.  For /system this is fine. */
-    if (path && path[0] == '/' && strncmp(path, "/system/", 8) == 0) {
+    if (rp == path && path && path[0] == '/' &&
+        strncmp(path, "/system/", 8) == 0) {
         const char *root = getenv("ANDROID_ROOT");
         if (root && *root && strcmp(root, "/system") != 0) {
             snprintf(rb, sizeof(rb), "%s/%s", root, path + 8);
@@ -1294,6 +1375,26 @@ static int q_flags(int f)
     return r;
 }
 
+/* QNX resolves a /dev/shmem object by name when mmap() is called, so the
+ * ashmem shim cannot unlink it before the mapping is established.  Once the
+ * mapping exists the fd keeps the object alive; unlink it now so CursorWindow
+ * 2 MB regions stop accumulating in /dev/shmem (235 files = 470 MB in one
+ * 64-minute run). */
+static void a11_unlink_ashmem_fd(int fd)
+{
+    char linkpath[64], path[256];
+    int n;
+    if (fd < 0)
+        return;
+    snprintf(linkpath, sizeof(linkpath), "/proc/self/fd/%d", fd);
+    n = (int)readlink(linkpath, path, sizeof(path) - 1);
+    if (n <= 0)
+        return;
+    path[n] = 0;
+    if (strncmp(path, "/dev/shmem/a11_", 15) == 0)
+        unlink(path);
+}
+
 void *a11_mmap64(void *addr, size_t len, int prot, int flags, int fd, off64_t off)
 {
     void *r;
@@ -1325,6 +1426,8 @@ void *a11_mmap64(void *addr, size_t len, int prot, int flags, int fd, off64_t of
         else
             anon_forget((unsigned long)r, (unsigned long)r + len);
     }
+    if (r && r != MAP_FAILED && fd >= 0)
+        a11_unlink_ashmem_fd(fd);
     if (fd >= 0) {
         char b[160];
         int n = snprintf(b, sizeof(b),
@@ -1434,9 +1537,12 @@ void *a11_dlsym(void *handle, const char *name)
 
 void *a11_opendir(const char *name)
 {
+    char rb[512];
+    const char *rp;
     if (name && strcmp(name, "/proc/self/task") == 0)
         name = "/accounts/devuser/a11art/proc_self_task";
-    return q_opendir ? q_opendir(name) : 0;
+    rp = a11_map_apex_path(name, rb, sizeof(rb));
+    return q_opendir ? q_opendir(rp) : 0;
 }
 
 void *a11_readdir64(void *dirp)
@@ -1545,9 +1651,94 @@ int a11_getpeername(int fd, struct sockaddr *addr, socklen_t *len)
     return q_getpeername(fd, addr, len);
 }
 
+int a11_accept(int fd, struct sockaddr *addr, socklen_t *len)
+{
+    if (!q_accept) {
+        errno = ENOSYS;
+        return -1;
+    }
+    return q_accept(fd, addr, len);
+}
+
+/* Android's libcore writes the zygote command with send(..., MSG_NOSIGNAL).
+ * MSG_NOSIGNAL (0x4000) is a Linux bit; QNX rejects the unknown flag with
+ * EINVAL, which surfaces as "Error connecting to zygote". */
+#define A11_MSG_NOSIGNAL 0x4000
+
+ssize_t a11_send(int fd, const void *buf, size_t len, int flags)
+{
+    if (!q_send) {
+        errno = ENOSYS;
+        return -1;
+    }
+    return q_send(fd, buf, len, flags & ~A11_MSG_NOSIGNAL);
+}
+
+ssize_t a11_recv(int fd, void *buf, size_t len, int flags)
+{
+    if (!q_recv) {
+        errno = ENOSYS;
+        return -1;
+    }
+    return q_recv(fd, buf, len, flags);
+}
+
+ssize_t a11_sendmsg(int fd, const struct msghdr *msg, int flags)
+{
+    if (!q_sendmsg) {
+        errno = ENOSYS;
+        return -1;
+    }
+    return q_sendmsg(fd, msg, flags & ~A11_MSG_NOSIGNAL);
+}
+
+ssize_t a11_recvmsg(int fd, struct msghdr *msg, int flags)
+{
+    if (!q_recvmsg) {
+        errno = ENOSYS;
+        return -1;
+    }
+    return q_recvmsg(fd, msg, flags);
+}
+
 int a11_getsockopt(int fd, int level, int optname, void *optval,
                    socklen_t *optlen)
 {
+    /* Android's SO_DOMAIN (SOL_SOCKET=1, optname=39) has no QNX
+     * equivalent.  LocalSocketImpl.accept() uses it to decide whether the
+     * accepted fd belongs to an inet socket; without an answer it tears
+     * down the zygote command loop with "getsockopt failed: EINVAL". */
+    /* QNX has no SO_PEERCRED.  ZygoteConnection asks for the peer's
+     * pid/uid/gid to set the child's process group; report the zygote's own
+     * pid and the Android system uid. */
+    if (level == 1 && optname == 17) {          /* SO_PEERCRED */
+        int *u = (int *)optval;
+        if (!optval || !optlen ||
+            *optlen < (socklen_t)(3 * sizeof(int))) {
+            errno = EINVAL;
+            return -1;
+        }
+        u[0] = (int)getpid();
+        u[1] = 1000;
+        u[2] = 1000;
+        *optlen = (socklen_t)(3 * sizeof(int));
+        return 0;
+    }
+    if (level == 1 && optname == 39) {
+        struct sockaddr_storage ss;
+        socklen_t sl = sizeof(ss);
+        int domain = 1;                 /* AF_UNIX */
+        if (!optval || !optlen || *optlen < (socklen_t)sizeof(int)) {
+            errno = EINVAL;
+            return -1;
+        }
+        memset(&ss, 0, sizeof(ss));
+        if (q_getsockname && q_getsockname(fd, (struct sockaddr *)&ss, &sl) == 0)
+            domain = (int)ss.ss_family;
+        *(int *)optval = domain;
+        *optlen = sizeof(int);
+        return 0;
+    }
     if (!q_getsockopt) {
         errno = ENOSYS;
         return -1;
@@ -1558,6 +1749,13 @@ int a11_getsockopt(int fd, int level, int optname, void *optval,
 int a11_setsockopt(int fd, int level, int optname, const void *optval,
                    socklen_t optlen)
 {
+    /* ZygoteConnection sets both socket timeouts on the accepted AF_UNIX
+     * fd.  QNX's SO_RCVTIMEO/SO_SNDTIMEO values (and its SOL_SOCKET) differ
+     * from bionic's, so the call fails EINVAL and zygote aborts the command
+     * loop.  The timeout is only a safety net for a stuck peer; accept the
+     * setting without applying it. */
+    if (level == 1 && (optname == 20 || optname == 21))
+        return 0;
     if (!q_setsockopt) {
         errno = ENOSYS;
         return -1;
@@ -3073,6 +3271,18 @@ static int binder_emu_ioctl(unsigned long req, void *arg)
 
 int a11_ioctl(int fd, unsigned long req, void *arg)
 {
+    /* Android's AlarmManagerService blocks in ANDROID_ALARM_WAIT
+     * (_IO('a', 1) = 0x6101).  QNX's alarm device accepts the ioctl but
+     * returns immediately, so the Java service busy-loops and saturates a
+     * CPU core ("waitForAlarm returned 0" spam).  Sleep one second per wait
+     * to keep the device responsive. */
+    if (req == 0x6101UL) {
+        struct timespec ts;
+        ts.tv_sec = 1;
+        ts.tv_nsec = 0;
+        nanosleep(&ts, 0);
+        return 0;
+    }
     if (fd >= 0 && fd == g_binder_fd) {
         char b[96];
         int n = snprintf(b, sizeof(b), "BINDERIOCTL req=%lx arg=%p\n",
