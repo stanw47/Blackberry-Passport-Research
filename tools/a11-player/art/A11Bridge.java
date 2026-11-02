@@ -207,8 +207,13 @@ public class A11Bridge {
 
     private static void serverLoop() {
         try {
-            ServerSocket ss = new ServerSocket(PORT, 8,
-                    InetAddress.getByName("127.0.0.1"));
+            say("creating server socket");
+            /* Do not call InetAddress.getByName("127.0.0.1") here: libcore's
+             * numeric-address path reaches the same unimplemented WS1 libc
+             * slot (libjavacore.so+0x198dd) that hangs the app-side Java
+             * client.  A wildcard bind avoids name resolution and still
+             * accepts the loopback connection. */
+            ServerSocket ss = new ServerSocket(PORT, 8);
             say("listening on " + PORT);
             while (true) {
                 final Socket s = ss.accept();

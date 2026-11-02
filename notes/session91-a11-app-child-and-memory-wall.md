@@ -232,6 +232,13 @@ current blocker.
   sends `ATTACH <pid> a11.home`, reads length-prefixed frames, and calls
   `A11Bridge.deliverFrame(byte[])`, which unmarshals the Parcel and invokes
   the local `ApplicationThread`.  The Java client socket is no longer used.
+- The system_server side had the same hang: the A11Bridge server thread
+  (tid=3, immediately after `A11BRIDGE server started`) hit
+  `WS1UNIMPL lr=libjavacore.so+198dd` before printing `listening`, so
+  `new ServerSocket(PORT, 8, InetAddress.getByName("127.0.0.1"))` never
+  bound.  The server now binds with `new ServerSocket(PORT, 8)` (wildcard)
+  and logs `creating server socket` / `listening on 4461` so the next run
+  can tell whether socket()/bind() also needs a native implementation.
 
 ## 11. Device state
 
