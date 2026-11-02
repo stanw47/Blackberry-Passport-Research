@@ -473,3 +473,37 @@ stderr for the launch path.
 The software renderer itself is ready; it is waiting for a non-null Activity
 or `setHomeView()` callback from the rebuilt A11Home APK.  The QNX screen
 window creation is proven independently by `screentest`.
+
+### Latest app-main stack (zy577)
+
+The per-pid dump for the real `a11.home` child (pid 30646421) shows the main
+thread is still inside `handleBindApplication`, at the HTTP-proxy block:
+
+```
+A11MAIN pid=30646421 state=RUNNABLE
+  at android.net.IConnectivityManager$Stub.asInterface(IConnectivityManager.java:378)
+  at android.app.ActivityThread.handleBindApplication(ActivityThread.java:6558)
+  at android.app.ActivityThread.access$1300(ActivityThread.java:237)
+  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:1913)
+  at android.os.Looper.loop(Looper.java:223)
+  at android.app.ActivityThread.main(ActivityThread.java:7664)
+```
+
+`ActivityThread.java:6553` is:
+
+```java
+final IBinder b = ServiceManager.getService(Context.CONNECTIVITY_SERVICE);
+if (b != null) {
+    final IConnectivityManager service = IConnectivityManager.Stub.asInterface(b);
+    Proxy.setHttpProxySystemProperty(service.getProxyForNetwork(null));
+}
+```
+
+The `"connectivity"` `ZeroBinder` still leaves the main thread stuck/looping
+in this path, so the activity never launches and `mActivities` remains size 0.
+The next concrete fix is to bypass this proxy setup in the app child (patch
+`handleBindApplication` to skip the block, or install a proper local
+`IConnectivityManager` whose `getProxyForNetwork` is handled without Parcel).
+After that, the LaunchActivityItem should create the Activity and call the
+rebuilt A11Home `onCreate`, which invokes `A11Bridge.setHomeView()` and feeds
+the QNX-screen software renderer.
