@@ -1964,6 +1964,54 @@ Remaining:
   class loader) is now called after phase 1000 + boot properties, so it cannot
   stall the boot; `zy488` tests it.
 
+## zy490-493: clean package DB, launcher parsed, HOME resolver still empty
+
+After the device was restarted, `/apex` was restored and the stale package DB
+was rebuilt from scratch (`packages.xml`/`packages.list` deleted, backups kept
+as `*.a11bak`).  The clean scan removed every `isOrphaned="true"` flag, gave
+`com.android.launcher3` a fresh uid (10022) and dexopted it
+(`PackageDexOptimizer: Running dexopt ... pkg=com.android.launcher3`).
+
+`PkgDiag2` (LocalServices → `PackageManagerInternal`, no binder) then showed
+the package *is* parsed with all its activities:
+
+```
+PKGDIAG2 pkg=Package{2f013ea com.android.launcher3}
+PKGDIAG2 activities=[... RecentsActivity, ... QuickstepLauncher,
+                      ... SettingsActivity, ...]
+PKGDIAG2 setting=PackageSetting{... com.android.launcher3/10022}
+PKGDIAG2 ps.readUserState=android.content.pm.PackageUserState@...
+PKGDIAG2 homeCount=0
+PKGDIAG2 homeAllCount=0
+PKGDIAG2 homeComponent=null list=[]
+```
+
+So the package/activity parse is fine, but the **intent resolver has no HOME
+filter** for it (even with `MATCH_ALL`).  The next diagnostic is to print the
+`PackageUserState` fields (installed/enabled/stopped) and the activity's
+intent-filter list, to distinguish user-state filtering from parser filter
+loss.
+
+`zy493` also carried `services.colorfix3.jar`:
+`TelecomLoaderService.onStart()`/`onBootPhase()` are patched to void.  Without
+that, TelecomService creation in system_server died with
+
+```
+Unable to instantiate application android.app.Application:
+  NullPointerException: ... Resources.getAssets() on a null object reference
+```
+
+from `LoadedApk.getResources()`.  With the Telecom loader skipped, `zy493`
+completed phase 1000 (88 handlers, `TotalBootTime 335634ms`) and stayed alive.
+
+The system_server `std::bad_alloc` (`operator new`, libc++.so+0x36321,
+pid=system_server) still occurs during phase 600 and can leave the main thread
+spinning; that is the next native-side stability target.
+
+Device access was then lost again (sshd refused connections; `Connect.jar`
+reported the development password as incorrect), so the next run is blocked on
+device credentials/Development Mode.
+
 
 
 
