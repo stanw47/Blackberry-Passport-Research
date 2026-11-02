@@ -3703,6 +3703,49 @@ static int zyg_false_any(void *env, void *cls, ...)
     return 0;
 }
 
+static void call_static_void(void *env, const char *cls, const char *name,
+                             const char *sig)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    void *(*gsmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[113];
+    void (*csvm)(void *, void *, void *) =
+        (void (*)(void *, void *, void *))t[141];
+    void (*excclear)(void *) = (void (*)(void *))t[17];
+    void *c;
+    void *m;
+    if (!env)
+        return;
+    c = fc(env, cls);
+    if (!c) {
+        SAY("CALLSTATIC: no class ");
+        write(2, cls, strlen(cls));
+        SAY("\n");
+        if (excclear)
+            excclear(env);
+        return;
+    }
+    m = gsmid(env, c, name, sig);
+    if (!m) {
+        SAY("CALLSTATIC: no method ");
+        write(2, cls, strlen(cls));
+        SAY(".");
+        write(2, name, strlen(name));
+        SAY("\n");
+        if (excclear)
+            excclear(env);
+        return;
+    }
+    csvm(env, c, m);
+    SAY("CALLSTATIC: ");
+    write(2, cls, strlen(cls));
+    SAY(".");
+    write(2, name, strlen(name));
+    SAY("\n");
+}
+
 static long long zyg_zero_any(void *env, void *cls, ...)
 {
     (void)env;
@@ -5385,6 +5428,45 @@ static void register_app_binder_natives(void *env)
             SAY("\n");
         }
     }
+    {
+        /* The app child is forked from the zygote parent, which only has the
+         * minimal Zygote registration.  Parcel.nativeCreate and the other
+         * framework JNI entry points are registered by the full CHILDREG pass
+         * in system_server, not in the parent.  Register the parcel/runtime
+         * subset here before ActivityThread.attach() calls Parcel.obtain(). */
+        void *har = dlopen("/accounts/devuser/a11art/androidlibs/libandroid_runtime.so",
+                           RTLD_NOW | RTLD_GLOBAL);
+        static const char *syms[] = {
+            "_ZN7android26register_android_os_ParcelEP7_JNIEnv",
+            "_ZN7android35register_android_app_ActivityThreadEP7_JNIEnv",
+            "_Z27register_android_os_ProcessP7_JNIEnv",
+            "_ZN7android32register_android_os_MessageQueueEP7_JNIEnv",
+        };
+        int i;
+        if (!har) {
+            SAY("APPCHILD: no libandroid_runtime for Parcel\n");
+        } else {
+            for (i = 0; i < (int)(sizeof(syms) / sizeof(syms[0])); i++) {
+                void (*fn)(void *) = (void (*)(void *))dlsym(har, syms[i]);
+                if (fn) {
+                    fn(env);
+                    SAY("APPCHILD: registered runtime native ");
+                    say_num("", i);
+                    SAY("\n");
+                } else {
+                    SAY("APPCHILD: runtime native missing\n");
+                }
+            }
+            {
+                void (*rb)(void *) = (void (*)(void *))dlsym(
+                    har, "_Z26register_android_os_BinderP7_JNIEnv");
+                if (rb) {
+                    rb(env);
+                    SAY("APPCHILD: real Binder registered\n");
+                }
+            }
+        }
+    }
 }
 
 /* App children fork through the real Zygote.nativeForkAndSpecialize and then
@@ -5412,8 +5494,10 @@ static void zyg_postforkchild(void *env, void *cls, long long token,
         g_patches_applied = 1;
         SAY("APPCHILD: code patches reapplied\n");
     }
-    if (!is_system_server)
+    if (!is_system_server) {
         register_app_binder_natives(env);
+        call_static_void(env, "A11Bridge", "installApp", "()V");
+    }
     if (g_real_postforkchild && is_system_server) {
         void (*fn)(void *, void *, long long, int, int, int, void *) =
             (void (*)(void *, void *, long long, int, int, int, void *))
@@ -5495,16 +5579,10 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
     } else {
         SAY("ZYGCHILD: runtime reinitialized\n");
     }
-    mid2 = gsmid(env, hc, "postForkCommon", "()V");
-    if (mid2) {
-        csvm(env, hc, mid2);
-        SAY("ZYGCHILD: postForkCommon\n");
-        if (excp(env)) {
-            SAY("ZYGCHILD: postForkCommon threw:\n");
-            excdesc(env);
-            excclear(env);
-        }
-    }
+    /* Do not call ZygoteHooks.postForkCommon() here: Zygote.forkSystemServer()
+     * calls it immediately after nativeForkSystemServer returns.  Calling it
+     * twice makes Daemons throw "already running" and kills the zygote. */
+    SAY("ZYGCHILD: postForkCommon left to Java\n");
     if (getenv("A11_REG_ASSETS")) {
         void *har = dlopen("/accounts/devuser/a11art/androidlibs/libandroid_runtime.so",
                            RTLD_NOW | RTLD_GLOBAL);
@@ -5640,6 +5718,7 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                 }
             }
             register_lsocket_natives(env);
+            call_static_void(env, "A11Bridge", "startServer", "()V");
             /* libandroid_runtime is loaded by now; its address is above the
              * old 4 MB maps-buffer cutoff, so the earlier interposition pass
              * never patched its GOT.  Without this its pthread_mutex_* calls
@@ -6162,35 +6241,46 @@ static int zyg_fork_and_specialize(void *env, void *cls,
         }
         g_patches_applied = 0;
         g_child_main_pthread = (void *)pthread_self();
+        SAY("APPCHILD: direct startup begin\n");
+        reapply_code_patches("app");
+        hookcheck("app");
+        g_patches_applied = 1;
+        SAY("APPCHILD: direct patches reapplied\n");
+        register_app_binder_natives(env);
+        call_static_void(env, "A11Bridge", "setUpApp", "()V");
+        call_static_void(env, "A11Bridge", "installApp", "()V");
         {
             void **t = *(void ***)env;
             void *(*fclass)(void *, const char *) =
                 (void *(*)(void *, const char *))t[6];
             void *(*gsmid)(void *, void *, const char *, const char *) =
                 (void *(*)(void *, void *, const char *, const char *))t[113];
+            void *(*newobjarr)(void *, int, void *, void *) =
+                (void *(*)(void *, int, void *, void *))t[172];
             void (*csvm)(void *, void *, void *, ...) =
                 (void (*)(void *, void *, void *, ...))t[141];
-            void *(*newstr)(void *, const char *) =
-                (void *(*)(void *, const char *))t[167];
             void *(*excp)(void *) = (void *(*)(void *))t[15];
             void (*excdesc)(void *) = (void (*)(void *))t[16];
             void (*excclear)(void *) = (void (*)(void *))t[17];
-            void *zc = fclass(env, "com/android/internal/os/Zygote");
-            void *mid = zc ? gsmid(env, zc, "callPostForkChildHooks",
-                                   "(IZZLjava/lang/String;)V") : 0;
-            if (mid) {
-                void *isa = instruction_set ? instruction_set : newstr(env, "arm");
-                csvm(env, zc, mid, runtime_flags, 0, 0, isa);
-                SAY("ZYGFORKAS: postForkChildHooks called\n");
-                if (excp(env)) {
-                    SAY("ZYGFORKAS: postForkChildHooks threw:\n");
-                    excdesc(env);
-                    excclear(env);
-                }
+            void *at = fclass(env, "android/app/ActivityThread");
+            void *str = fclass(env, "java/lang/String");
+            void *mid = at ? gsmid(env, at, "main",
+                                   "([Ljava/lang/String;)V") : 0;
+            if (at && mid && str) {
+                void *arr = newobjarr(env, 0, str, 0);
+                SAY("APPCHILD: calling ActivityThread.main\n");
+                csvm(env, at, mid, arr);
+                SAY("APPCHILD: ActivityThread.main returned\n");
             } else {
-                SAY("ZYGFORKAS: no postForkChildHooks\n");
+                SAY("APPCHILD: no ActivityThread.main\n");
+            }
+            if (excp(env)) {
+                SAY("APPCHILD: ActivityThread.main threw:\n");
+                excdesc(env);
+                excclear(env);
             }
         }
+        _exit(0);
     }
     return pid;
 }

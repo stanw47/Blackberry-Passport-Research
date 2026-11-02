@@ -142,7 +142,51 @@ probe's option splitter only parsed **three** (`dst[3]`/`for k < 3`), so
 `opts[8]`.  This should cut boot-time verifier allocations; it needs a new
 probe run after the device is rebooted.
 
-## 8. Device state
+## 8. Socket-backed attach bridge and direct app startup
+
+`A11Bridge.java` (faketest.jar) now provides a minimal cross-process bridge:
+
+- app child installs an `IActivityManager` binder into
+  `FakeServiceManager.sServices` / `ServiceManager.sCache` and clears the
+  `ActivityManager` singleton cache;
+- `attachApplication` opens TCP 127.0.0.1:4461, sends the pid/process name,
+  and keeps the socket open;
+- system_server starts a server thread, waits for the real
+  `ActivityManagerService` binder, and invokes the private
+  `attachApplicationLocked(proxy, pid, 1000, 0)` with a
+  `java.lang.reflect.Proxy` `IApplicationThread`;
+- `bindApplication` / `scheduleLaunchActivity` arguments are marshalled with
+  `Parcel.writeValue` and replayed on the app side against the local
+  `ApplicationThread`.
+
+`zyg_fork_and_specialize` no longer returns the app child to Java: after
+`reapply_code_patches("app")` it registers the app bridges and calls
+`ActivityThread.main(new String[0])` directly.  This avoids
+`ZygoteConnection.handleChildProc` / `ZygoteInit.zygoteInit` /
+`ZygoteHooks.postForkCommon` and the QNX `Daemons` state machine.
+
+Two framework dex patches were needed/experimented with:
+
+- `Zygote.forkAndSpecialize` `ZygoteHooks.postForkCommon()` → nops
+  (`framework.nopostfork.jar`);
+- also `ZygoteHooks.preFork()` → nops (`framework.noprepost.jar`), because the
+  parent Daemons state throws `IllegalStateException: not running` before the
+  app fork on some boots.
+
+`services.notimeout.jar` forces the `ProcessList` start timeout onto the
+1,200,000 ms wrapper branch, so app reapply/attach is not killed after 10 s.
+
+The app child still crashed in `libandroid_runtime+0x691c8` while
+`A11Bridge` was being initialized (the same fault seen with a static
+`Binder`).  The bridge was then changed to custom `IBinder` implementations
+(`AMBinder`, `TokenBinder`) with no `Binder` static, and the app child now
+calls the real `register_android_os_Binder` before `ActivityThread.main`.
+The zy539 run forked four a11 processes and dropped FreeMem to 65 MB, then
+sshd died; the log has not been retrieved yet.  Connect.jar now reports
+“Development mode is not enabled on the device”, so device access is the
+current blocker.
+
+## 9. Device state
 
 - `SystemUI` was moved to
   `root/priv-app-disabled/SystemUI` and `packages.xml`/`package_cache` were
