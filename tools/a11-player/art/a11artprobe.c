@@ -20,6 +20,8 @@
 #include <ucontext.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/resource.h>
 #include <errno.h>
 #include "jni_extra.h"
@@ -5375,6 +5377,124 @@ static long long zyg_finalizer(void *env, void *cls)
     return (long long)(uintptr_t)&a11_noop_free;
 }
 
+/* ---- native bridge transport ----
+ * Java networking in the app child hangs in the WS1 libc shim
+ * (libjavacore.so+0x198dd).  Speak the A11Bridge protocol with a plain QNX
+ * socket instead and hand each Parcel frame to A11Bridge.deliverFrame(). */
+static int a11_sock_write_all(int fd, const void *buf, size_t len)
+{
+    const char *p = (const char *)buf;
+    while (len) {
+        ssize_t n = write(fd, p, len);
+        if (n < 0)
+            return -1;
+        if (n == 0)
+            return -1;
+        p += n;
+        len -= (size_t)n;
+    }
+    return 0;
+}
+
+static int a11_sock_read_all(int fd, void *buf, size_t len)
+{
+    char *p = (char *)buf;
+    while (len) {
+        ssize_t n = read(fd, p, len);
+        if (n < 0)
+            return -1;
+        if (n == 0)
+            return -1;
+        p += n;
+        len -= (size_t)n;
+    }
+    return 0;
+}
+
+static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
+{
+    void **t = *(void ***)env;
+    void *(*newba)(void *, int) = (void *(*)(void *, int))t[176];
+    void (*setba)(void *, void *, int, int, const void *) =
+        (void (*)(void *, void *, int, int, const void *))t[208];
+    void (*csvoid)(void *, void *, void *, ...) =
+        (void (*)(void *, void *, void *, ...))t[141];
+    void *(*gsmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[113];
+    void *(*excp)(void *) = (void *(*)(void *))t[15];
+    void (*excclear)(void *) = (void (*)(void *))t[17];
+    struct sockaddr_in sa;
+    char line[128];
+    char b[160];
+    int fd, n;
+    void *deliver;
+    (void)proc;
+
+    deliver = gsmid(env, cls, "deliverFrame", "([B)V");
+    if (!deliver) {
+        SAY("APPCHILD: no A11Bridge.deliverFrame\n");
+        return -10;
+    }
+    fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        SAY("APPCHILD: bridge socket failed\n");
+        return -1;
+    }
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(4461);
+    sa.sin_addr.s_addr = htonl(0x7f000001);
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        SAY("APPCHILD: bridge connect failed\n");
+        close(fd);
+        return -2;
+    }
+    n = snprintf(line, sizeof(line), "ATTACH %d a11.home\n", pid);
+    if (a11_sock_write_all(fd, line, (size_t)n) != 0) {
+        close(fd);
+        return -3;
+    }
+    SAY("APPCHILD: bridge connected\n");
+    for (;;) {
+        unsigned char hdr[4];
+        unsigned char *buf;
+        int len;
+        if (a11_sock_read_all(fd, hdr, 4) != 0)
+            break;
+        len = (int)((unsigned)hdr[0] | ((unsigned)hdr[1] << 8) |
+                    ((unsigned)hdr[2] << 16) | ((unsigned)hdr[3] << 24));
+        if (len <= 0 || len > (8 << 20)) {
+            n = snprintf(b, sizeof(b), "APPCHILD: bridge bad frame %d\n",
+                         len);
+            if (n > 0)
+                write(2, b, (size_t)n);
+            break;
+        }
+        buf = (unsigned char *)malloc((size_t)len);
+        if (!buf)
+            break;
+        if (a11_sock_read_all(fd, buf, (size_t)len) != 0) {
+            free(buf);
+            break;
+        }
+        {
+            void *ba = newba(env, len);
+            if (ba) {
+                setba(env, ba, 0, len, buf);
+                csvoid(env, cls, deliver, ba);
+                if (excp(env)) {
+                    SAY("APPCHILD: deliverFrame threw\n");
+                    excclear(env);
+                }
+            }
+        }
+        free(buf);
+    }
+    close(fd);
+    SAY("APPCHILD: bridge disconnected\n");
+    return 0;
+}
+
 static void register_app_binder_natives(void *env)
 {
     void **t = *(void ***)env;
@@ -5463,6 +5583,40 @@ static void register_app_binder_natives(void *env)
                 if (rb) {
                     rb(env);
                     SAY("APPCHILD: real Binder registered\n");
+                }
+            }
+            {
+                /* ActivityThread.main() calls Process.setArgV0("<pre-initialized>")
+                 * and A11Bridge.setUpApp() calls Process.setArgv0("a11.home").
+                 * Both land in AndroidRuntime::setArgv0(), which dereferences
+                 * the global gRuntime; the probe created the VM with
+                 * JNI_CreateJavaVM and only published mJavaVM, so gRuntime is
+                 * not valid here and the call faults at
+                 * libandroid_runtime+0x691c8.  The process name is cosmetic for
+                 * this bring-up, so shadow the native with a no-op. */
+                struct zyg_jni_native pn[1];
+                void *pcls = fc(env, "android/os/Process");
+                pn[0].name = "setArgV0";
+                pn[0].sig = "(Ljava/lang/String;)V";
+                pn[0].fn = (void *)zyg_noop_any;
+                if (pcls) {
+                    SAY("APPCHILD: RegisterNatives Process.setArgV0 -> ");
+                    say_num("", rn(env, pcls, pn, 1));
+                    SAY("\n");
+                }
+            }
+            {
+                struct zyg_jni_native bn[1];
+                void *bcls = fc(env, "A11Bridge");
+                bn[0].name = "nativeAttachBridge";
+                bn[0].sig = "(ILjava/lang/String;)I";
+                bn[0].fn = (void *)a11bridge_attach_native;
+                if (bcls) {
+                    SAY("APPCHILD: RegisterNatives A11Bridge -> ");
+                    say_num("", rn(env, bcls, bn, 1));
+                    SAY("\n");
+                } else {
+                    SAY("APPCHILD: no A11Bridge class\n");
                 }
             }
         }

@@ -184,6 +184,7 @@ public class A11Bridge {
                 sendCall(out, n, args);
                 return null;
             }
+            say("proxy call " + n + "/" + (args == null ? 0 : args.length));
             return defaultValue(method.getReturnType());
         }
     }
@@ -335,19 +336,58 @@ public class A11Bridge {
                 throws RemoteException {
             if (code == attachCode()) {
                 try {
-                    data.enforceInterface(AM_DESCRIPTOR);
-                    IBinder b = data.readStrongBinder();
-                    data.readLong(); /* startSeq */
-                    sAppThread = b;
-                    connectAndAttach(Process.myPid(), currentProcessName());
+                    /* The app-side Parcel and the system_server Parcel are not
+                     * necessarily the same libbinder build, so
+                     * Parcel.enforceInterface() rejects the interface token
+                     * ("Expecting header 0x53595354 but found 0x0").  The
+                     * token layout is still deterministic: strictPolicy,
+                     * workSource, vendor header, String16 descriptor, then the
+                     * IApplicationThread binder.  Walk the offsets instead of
+                     * calling enforceInterface(). */
+                    int size = data.dataSize();
+                    data.setDataPosition(0);
+                    int w0 = data.readInt();
+                    int w1 = data.readInt();
+                    int w2 = data.readInt();
+                    say("attach parcel size=" + size + " words=" + w0 + "," + w1
+                            + "," + Integer.toHexString(w2));
+                    IBinder b = null;
+                    int[] positions = new int[]{12, 8, 0};
+                    for (int i = 0; i < positions.length; i++) {
+                        try {
+                            data.setDataPosition(positions[i]);
+                            String d = data.readString();
+                            if (d != null && d.endsWith("IActivityManager")) {
+                                b = data.readStrongBinder();
+                                data.readLong(); /* startSeq */
+                                say("attach parsed at " + positions[i]
+                                        + " desc=" + d + " binder=" + b);
+                                break;
+                            }
+                            say("attach desc at " + positions[i] + " = " + d);
+                        } catch (Throwable t) {
+                            say("attach parse at " + positions[i] + ": " + t);
+                        }
+                    }
+                    if (b != null) {
+                        sAppThread = b;
+                    }
                     if (reply != null) {
                         reply.writeNoException();
                     }
+                    startAttach();
                     return true;
                 } catch (Throwable t) {
                     say("attach transact: " + t);
                     t.printStackTrace();
-                    return false;
+                    if (reply != null) {
+                        try {
+                            reply.writeNoException();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    startAttach();
+                    return true;
                 }
             }
             if (reply != null) {
@@ -396,13 +436,16 @@ public class A11Bridge {
 
     private static int attachCode() {
         if (sAttachCode < 0) {
+            /* IActivityManager.Stub.TRANSACTION_attachApplication is hidden API
+             * (MAX-TARGET-O); reflection is blocked in an app-target process.
+             * The value is stable for the A11 framework.jar used here. */
+            sAttachCode = 18;
             try {
                 Class<?> st = Class.forName("android.app.IActivityManager$Stub");
                 Field f = st.getField("TRANSACTION_attachApplication");
                 sAttachCode = f.getInt(null);
             } catch (Throwable t) {
-                say("no attach transaction: " + t);
-                sAttachCode = 1;
+                say("attach transaction hardcoded 18 (" + t + ")");
             }
         }
         return sAttachCode;
@@ -415,6 +458,48 @@ public class A11Bridge {
             sActivityBinder = new AMBinder();
         }
         return sActivityBinder;
+    }
+
+    /* The app child cannot use java.net.Socket here: libcore's InetAddress /
+     * socket path calls a WS1 libc shim slot that has no QNX implementation
+     * and spins forever (observed at libjavacore.so+0x198dd).  The probe
+     * registers this native, which speaks the bridge protocol with a plain
+     * QNX socket and calls deliverFrame() for every length-prefixed Parcel. */
+    private static native int nativeAttachBridge(int pid, String proc);
+
+    private static void startAttach() {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (sAppThread == null) {
+                        Object at = null;
+                        for (int i = 0; i < 200; i++) {
+                            at = Class.forName("android.app.ActivityThread")
+                                    .getMethod("currentActivityThread")
+                                    .invoke(null);
+                            if (at != null) {
+                                break;
+                            }
+                            Thread.sleep(50);
+                        }
+                        if (at != null) {
+                            Field f = at.getClass().getDeclaredField("mAppThread");
+                            f.setAccessible(true);
+                            sAppThread = f.get(at);
+                        }
+                    }
+                    say("startAttach appThread=" + sAppThread);
+                    int rc = nativeAttachBridge(Process.myPid(), currentProcessName());
+                    say("nativeAttachBridge rc=" + rc);
+                } catch (Throwable t) {
+                    say("startAttach: " + t);
+                    t.printStackTrace();
+                }
+            }
+        }, "a11bridge-attach");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static void connectAndAttach(int pid, String proc) {
@@ -456,46 +541,56 @@ public class A11Bridge {
                 }
                 byte[] b = new byte[len];
                 in.readFully(b);
-                Parcel p = Parcel.obtain();
-                String name;
-                int n;
-                Object[] args;
-                try {
-                    p.unmarshall(b, 0, len);
-                    p.setDataPosition(0);
-                    name = p.readString();
-                    n = p.readInt();
-                    args = new Object[n];
-                    for (int i = 0; i < n; i++) {
-                        args[i] = p.readValue(CL);
-                    }
-                } finally {
-                    p.recycle();
-                }
-                Method m = findIatMethod(name, n);
-                if (m == null) {
-                    say("no method " + name + "/" + n);
-                    continue;
-                }
-                if ("scheduleLaunchActivity".equals(name) && n > 1
-                        && args[1] == null) {
-                    args[1] = new TokenBinder(); /* activity token */
-                }
-                Object target = sAppThread;
-                if (target == null) {
-                    say("no app thread for " + name);
-                    continue;
-                }
-                m.invoke(target, args);
-                say("invoked " + name);
-            } catch (InvocationTargetException e) {
-                say("app call threw " + e.getCause());
-                e.getCause().printStackTrace();
+                deliverFrame(b);
             } catch (Throwable t) {
                 say("readLoop: " + t);
                 t.printStackTrace();
                 return;
             }
+        }
+    }
+
+    /* Called from the native QNX-socket reader thread (and from readLoop). */
+    public static void deliverFrame(byte[] b) {
+        try {
+            Parcel p = Parcel.obtain();
+            String name;
+            int n;
+            Object[] args;
+            try {
+                p.unmarshall(b, 0, b.length);
+                p.setDataPosition(0);
+                name = p.readString();
+                n = p.readInt();
+                args = new Object[n];
+                for (int i = 0; i < n; i++) {
+                    args[i] = p.readValue(CL);
+                }
+            } finally {
+                p.recycle();
+            }
+            Method m = findIatMethod(name, n);
+            if (m == null) {
+                say("no method " + name + "/" + n);
+                return;
+            }
+            if ("scheduleLaunchActivity".equals(name) && n > 0
+                    && args[0] == null) {
+                args[0] = new TokenBinder(); /* activity token */
+            }
+            Object target = sAppThread;
+            if (target == null) {
+                say("no app thread for " + name);
+                return;
+            }
+            m.invoke(target, args);
+            say("invoked " + name);
+        } catch (InvocationTargetException e) {
+            say("app call threw " + e.getCause());
+            e.getCause().printStackTrace();
+        } catch (Throwable t) {
+            say("deliverFrame: " + t);
+            t.printStackTrace();
         }
     }
 

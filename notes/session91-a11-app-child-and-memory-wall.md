@@ -195,3 +195,50 @@ current blocker.
 - To restore SystemUI: move the directory back and delete
   `root/data/system/packages.xml` / `package_cache`, then reboot.
 - Latest logs: `out/zy517c.txt` … `out/zy523c.txt`.
+
+## 10. zy540-zy542: attach transaction reached; two runtime bugs found
+
+`zy540` (probe option splitter + Process.setArgV0 override):
+
+- `ActivityThread.main` now runs to `Looper.loop()`; the old
+  `libandroid_runtime+0x691c8` fault was `AndroidRuntime::setArgv0()`
+  dereferencing a null `gRuntime` (the probe creates the VM with
+  `JNI_CreateJavaVM`, not `AndroidRuntime::start()`).  Overriding
+  `Process.setArgV0` with a no-op in the app child fixes it.
+
+`zy541`:
+
+- The attach transaction is `18` on this framework.  Reflection on
+  `IActivityManager$Stub.TRANSACTION_attachApplication` is blocked by hidden
+  API (`NoSuchFieldException`), so the bridge hardcodes 18.
+- `Parcel.enforceInterface()` fails with
+  `Expecting header 0x53595354 but found 0x0. Mixing copies of libbinder?`.
+  The app-side Parcel writes the legacy two-word interface header while the
+  A11 libbinder `enforceInterface()` expects the strict-policy + work-source +
+  kHeader layout.  Parse the token manually instead.
+
+`zy542`:
+
+- Manual token walk succeeds:
+  `attach parcel size=112 words=-2147483648,-1,53595354` and
+  `attach parsed at 12 desc=android.app.IActivityManager
+  binder=android.app.ActivityThread$ApplicationThread`.
+- `startAttach` then hangs at `libjavacore.so+0x198dd`: libcore's Java
+  networking path calls a WS1 libc shim slot with no QNX implementation and
+  spins forever.  This is the same `WS1UNIMPL` seen once in system_server
+  during boot.
+- Fix in progress: `A11Bridge.nativeAttachBridge(int,String)` is registered
+  by the probe.  It connects to 127.0.0.1:4461 with a plain QNX socket,
+  sends `ATTACH <pid> a11.home`, reads length-prefixed frames, and calls
+  `A11Bridge.deliverFrame(byte[])`, which unmarshals the Parcel and invokes
+  the local `ApplicationThread`.  The Java client socket is no longer used.
+
+## 11. Device state
+
+- Last successful boot: Nov 02 20:51:45; FreeMem 1777 MB before zy542.
+- zy542 leaves three `a11artprobe` processes and the bridge client hanging;
+  sshd dies under the pressure.  After the next reboot,
+  `Connect.jar` reports `Development mode is not enabled on the device`, so
+  device access currently needs a manual Development Mode toggle.
+- Staged files persist: probe, `faketest.jar`, `framework.jar`,
+  `services.jar`, `run_zygote.sh`, staged `root`.
