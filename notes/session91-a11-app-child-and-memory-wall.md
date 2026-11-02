@@ -409,3 +409,67 @@ missing), which should be suppressed for long runs.
   graphics registration.
 - qconn root command execution remains reachable (port 8000) and is the
   recovery path when sshd cannot fork.
+
+## 18. QNX-screen software display path (zy557-zy571)
+
+A standalone QNX screen test compiled against the BBNDK target ran on the
+Passport as `devuser`:
+
+```
+$ ./screentest
+screen_create_context rc=0 errno=0
+screen_create_window rc=0 errno=0
+set SIZE rc=0 errno=0
+set FORMAT rc=0 errno=0
+set USAGE rc=0 errno=0
+create buffers rc=0 errno=0
+get render buffer rc=0 buf=11a630d8 errno=0
+get pointer rc=0 ptr=28c5e000 errno=0
+get stride rc=0 stride=5120 errno=0
+screen_post_window rc=0 errno=0
+```
+
+So an ordinary devuser process can create and post a QNX screen window.
+`a11artprobe` now links `libscreen.so.1` and exposes:
+
+- `A11Bridge.nativeDisplayInit()` — creates a 1280x720 RGBA8888
+  `SCREEN_APPLICATION_CONTEXT` window with two buffers.
+- `A11Bridge.nativeDisplayPresent(int[],w,h)` — gets the current render
+  buffer, converts Android ARGB ints to QNX RGBA bytes, and posts the window.
+- `A11Bridge.startDisplay()` — waits for the home `Activity`/decor view,
+  measures/layouts it at 1280x720, draws it into a software `Bitmap`/`Canvas`,
+  and calls `nativeDisplayPresent()` twice per second.
+
+App startup also needed a series of local service fakes and JNI
+registrations because the app child bypasses ZygoteConnection:
+
+- `display` (synthetic 1280x720 `DisplayInfo`), `activity_task`,
+  `network_management`, `mount`, `connectivity`, `permissionmgr`,
+  `platform_compat`, and a `package` binder returning the app's own
+  `PackageInfo`/`ApplicationInfo`.
+- `register_android_graphics_classes` from the real `libhwui_r.so`,
+  `ColorSpace`, `AssetManager`, `ApkAssets`, `Configuration`, `StringBlock`,
+  and `GraphicsEnvironment` JNIs.
+
+`zy570`/`zy571` now get the app main thread to an idle Looper and the bridge
+receives a valid launch transaction:
+
+```
+A11BRIDGE APP transaction callbacks=[LaunchActivityItem{intent=Intent {
+  act=android.intent.action.MAIN cat=[android.intent.category.HOME]
+  cmp=a11.home/.Home }, info=ActivityInfo{... a11.home.Home}}]
+  lifecycle=ResumeActivityItem{...}
+```
+
+But `A11HOME onCreate` and `DISPLAY home view set` are still absent, and the
+`a11display` thread remains in `Thread.sleep`; the `A11THREAD` dump shows an
+idle main Looper, but the dump has no pid, so it may belong to a different app
+child (permissioncontroller or networkstack).  Next step: tag every app-side
+log with `Process.myPid()` and add a post-`scheduleTransaction` check of
+`mActivities`/`ActivityClientRecord.activity` to see whether the launch
+callback actually ran in the a11.home child, then capture/redirect `Slog` to
+stderr for the launch path.
+
+The software renderer itself is ready; it is waiting for a non-null Activity
+or `setHomeView()` callback from the rebuilt A11Home APK.  The QNX screen
+window creation is proven independently by `screentest`.
