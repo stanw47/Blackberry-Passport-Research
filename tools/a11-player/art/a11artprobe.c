@@ -5495,6 +5495,103 @@ static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
     return 0;
 }
 
+static int g_bridge_conn = -1;
+
+static int a11bridge_start_server_native(void *env, void *cls)
+{
+    void **t = *(void ***)env;
+    void *(*gsmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[113];
+    void (*csvoid)(void *, void *, void *, ...) =
+        (void (*)(void *, void *, void *, ...))t[141];
+    struct sockaddr_in sa;
+    char line[128];
+    int lfd, one = 1;
+    void *mid;
+
+    mid = gsmid(env, cls, "handleAttach", "(I)V");
+    if (!mid) {
+        SAY("BRIDGE: no handleAttach\n");
+        return -10;
+    }
+    lfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (lfd < 0) {
+        SAY("BRIDGE: server socket failed\n");
+        return -1;
+    }
+    setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(4461);
+    sa.sin_addr.s_addr = htonl(0x7f000001);
+    if (bind(lfd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        SAY("BRIDGE: server bind failed\n");
+        close(lfd);
+        return -2;
+    }
+    if (listen(lfd, 4) != 0) {
+        SAY("BRIDGE: server listen failed\n");
+        close(lfd);
+        return -3;
+    }
+    SAY("BRIDGE: listening on 4461\n");
+    for (;;) {
+        int fd = accept(lfd, 0, 0);
+        int n = 0;
+        int pid = -1;
+        if (fd < 0)
+            continue;
+        while (n < (int)sizeof(line) - 1) {
+            char c;
+            if (read(fd, &c, 1) != 1)
+                break;
+            if (c == '\n')
+                break;
+            line[n++] = c;
+        }
+        line[n] = 0;
+        if (sscanf(line, "ATTACH %d", &pid) == 1 && pid > 0) {
+            g_bridge_conn = fd;
+            csvoid(env, cls, mid, pid);
+            g_bridge_conn = -1;
+        } else {
+            SAY("BRIDGE: bad attach line\n");
+        }
+        close(fd);
+    }
+    close(lfd);
+    return 0;
+}
+
+static void a11bridge_send_frame_native(void *env, void *cls, void *ba)
+{
+    void **t = *(void ***)env;
+    int (*alen)(void *, void *) = (int (*)(void *, void *))t[171];
+    void (*getreg)(void *, void *, int, int, void *) =
+        (void (*)(void *, void *, int, int, void *))t[200];
+    unsigned char hdr[4];
+    unsigned char *buf;
+    int fd = g_bridge_conn;
+    int len;
+    (void)cls;
+    if (fd < 0 || !ba)
+        return;
+    len = alen(env, ba);
+    if (len <= 0 || len > (8 << 20))
+        return;
+    buf = (unsigned char *)malloc((size_t)len);
+    if (!buf)
+        return;
+    getreg(env, ba, 0, len, buf);
+    hdr[0] = (unsigned char)(len & 0xff);
+    hdr[1] = (unsigned char)((len >> 8) & 0xff);
+    hdr[2] = (unsigned char)((len >> 16) & 0xff);
+    hdr[3] = (unsigned char)((len >> 24) & 0xff);
+    if (a11_sock_write_all(fd, hdr, 4) == 0)
+        a11_sock_write_all(fd, buf, (size_t)len);
+    free(buf);
+}
+
 static void register_app_binder_natives(void *env)
 {
     void **t = *(void ***)env;
@@ -5872,6 +5969,28 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                 }
             }
             register_lsocket_natives(env);
+            {
+                void **bt = *(void ***)env;
+                void *(*bfc)(void *, const char *) =
+                    (void *(*)(void *, const char *))bt[6];
+                int (*brn)(void *, void *, const void *, int) =
+                    (int (*)(void *, void *, const void *, int))bt[215];
+                struct zyg_jni_native bn[2];
+                void *bcls = bfc(env, "A11Bridge");
+                bn[0].name = "nativeStartServer";
+                bn[0].sig = "()I";
+                bn[0].fn = (void *)a11bridge_start_server_native;
+                bn[1].name = "nativeSendFrame";
+                bn[1].sig = "([B)V";
+                bn[1].fn = (void *)a11bridge_send_frame_native;
+                if (bcls) {
+                    SAY("CHILDREG: A11Bridge natives -> ");
+                    say_num("", brn(env, bcls, bn, 2));
+                    SAY("\n");
+                } else {
+                    SAY("CHILDREG: no A11Bridge class\n");
+                }
+            }
             call_static_void(env, "A11Bridge", "startServer", "()V");
             /* libandroid_runtime is loaded by now; its address is above the
              * old 4 MB maps-buffer cutoff, so the earlier interposition pass

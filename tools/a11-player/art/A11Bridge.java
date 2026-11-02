@@ -134,8 +134,7 @@ public class A11Bridge {
         p.writeValue(null);
     }
 
-    private static void sendCall(DataOutputStream out, String name, Object[] args)
-            throws IOException {
+    private static byte[] buildFrame(String name, Object[] args) {
         Parcel p = Parcel.obtain();
         try {
             p.writeString(name);
@@ -154,20 +153,49 @@ public class A11Bridge {
             }
             byte[] b = p.marshall();
             say("send " + name + " frame=" + b.length);
-            synchronized (out) {
-                out.writeInt(b.length);
-                out.write(b);
-                out.flush();
-            }
+            return b;
         } finally {
             p.recycle();
         }
     }
 
-    private static final class Handler implements InvocationHandler {
+    private interface FrameSink {
+        void send(String name, Object[] args);
+    }
+
+    private static final class StreamSink implements FrameSink {
         private final DataOutputStream out;
 
-        Handler(DataOutputStream o) {
+        StreamSink(DataOutputStream o) {
+            out = o;
+        }
+
+        @Override
+        public void send(String name, Object[] args) {
+            byte[] b = buildFrame(name, args);
+            try {
+                synchronized (out) {
+                    out.writeInt(b.length);
+                    out.write(b);
+                    out.flush();
+                }
+            } catch (IOException e) {
+                say("send " + name + ": " + e);
+            }
+        }
+    }
+
+    private static final class NativeSink implements FrameSink {
+        @Override
+        public void send(String name, Object[] args) {
+            nativeSendFrame(buildFrame(name, args));
+        }
+    }
+
+    private static final class Handler implements InvocationHandler {
+        private final FrameSink out;
+
+        Handler(FrameSink o) {
             out = o;
         }
 
@@ -182,7 +210,7 @@ public class A11Bridge {
                 return sLocalBinder;
             }
             if ("bindApplication".equals(n) || "scheduleLaunchActivity".equals(n)) {
-                sendCall(out, n, args);
+                out.send(n, args);
                 return null;
             }
             say("proxy call " + n + "/" + (args == null ? 0 : args.length));
@@ -192,13 +220,27 @@ public class A11Bridge {
 
     /* ---------------- system_server side ---------------- */
 
+    /* Java ServerSocket/InetAddress is unusable in this process: the libcore
+     * socket path returns EAFNOSUPPORT (errno 247).  The probe registers these
+     * natives, which use a plain QNX socket for both listen and frame I/O. */
+    private static native int nativeStartServer();
+
+    private static native void nativeSendFrame(byte[] b);
+
     public static synchronized void startServer() {
         if (sServerStarted) return;
         sServerStarted = true;
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
-                serverLoop();
+                try {
+                    say("native server begin");
+                    int rc = nativeStartServer();
+                    say("native server rc=" + rc);
+                } catch (Throwable t) {
+                    say("native server: " + t);
+                    t.printStackTrace();
+                }
             }
         }, "a11bridge-server");
         t.setDaemon(true);
@@ -206,43 +248,10 @@ public class A11Bridge {
         say("server started");
     }
 
-    private static void serverLoop() {
+    /* Called by the native server reader after it parses "ATTACH <pid>". */
+    public static void handleAttach(int pid) {
         try {
-            say("creating server socket");
-            /* Do not call InetAddress.getByName("127.0.0.1") here: libcore's
-             * numeric-address path reaches the same unimplemented WS1 libc
-             * slot (libjavacore.so+0x198dd) that hangs the app-side Java
-             * client.  A wildcard bind avoids name resolution and still
-             * accepts the loopback connection. */
-            ServerSocket ss = new ServerSocket(PORT, 8);
-            say("listening on " + PORT);
-            while (true) {
-                final Socket s = ss.accept();
-                Thread t = new Thread(new Runnable() {
-                    @Override
-                    public void run() {
-                        serve(s);
-                    }
-                }, "a11bridge-conn");
-                t.setDaemon(true);
-                t.start();
-            }
-        } catch (Throwable t) {
-            say("serverLoop: " + t);
-        }
-    }
-
-    private static void serve(Socket s) {
-        try {
-            DataInputStream in = new DataInputStream(s.getInputStream());
-            DataOutputStream out = new DataOutputStream(s.getOutputStream());
-            String line = in.readLine();
-            say("attach request " + line);
-            if (line == null) {
-                return;
-            }
-            String[] f = line.split(" ");
-            int pid = f.length > 1 ? Integer.parseInt(f[1]) : -1;
+            say("attach request pid=" + pid);
             IBinder am = null;
             for (int i = 0; i < 1200; i++) {
                 am = FakeServiceManager.peek("activity");
@@ -264,7 +273,7 @@ public class A11Bridge {
                 return;
             }
             Object thread = Proxy.newProxyInstance(CL, new Class<?>[]{c},
-                    new Handler(out));
+                    new Handler(new NativeSink()));
             Method m = findMethod(am.getClass(), "attachApplicationLocked", 4);
             if (m == null) {
                 say("no attachApplicationLocked");
@@ -285,7 +294,7 @@ public class A11Bridge {
                 }
             }
         } catch (Throwable t) {
-            say("serve: " + t);
+            say("handleAttach: " + t);
             t.printStackTrace();
         }
     }
