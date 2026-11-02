@@ -564,3 +564,33 @@ to interpreter (or diagnose per-pid) are:
 The pid tagging shows the a11.home attach pid and the display poll pid can
 differ by one (multiple app children), so the next run must also correlate
 `APP transaction`/`APP token` logs with `Process.myPid()`.
+
+### Full launch-path interpreter patch (zy582)
+
+`nativePatchHandleBind()` was extended to force all six relevant methods to
+`artQuickToInterpreterBridge`:
+
+```
+PATCHHB: forced android/app/ActivityThread.handleBindApplication
+PATCHHB: forced android/app/ActivityThread.handleLaunchActivity
+PATCHHB: forced android/app/ActivityThread.performLaunchActivity
+PATCHHB: forced android/app/ActivityThread.handleResumeActivity
+PATCHHB: forced android/app/servertransaction/TransactionExecutor.execute
+PATCHHB: forced android/app/servertransaction/LaunchActivityItem.execute
+```
+
+`zy582` still has no `A11HOME onCreate` / `DISPLAY home view set`, and the
+app child now throws:
+
+```
+APPCHILD: ActivityThread.main returned
+APPCHILD: ActivityThread.main threw:
+JNI WARNING: no printStackTrace()V in android.app.ActivityThread$AppBindData
+```
+
+The exception printing itself is bogus (the pending object is not a
+Throwable), which points to JNI/ART state corruption from forcing these
+entrypoints.  Runtime entrypoint patching is therefore not a safe path for
+this framework.  Rebuilding `boot.art` with the patched `framework.jar` using
+a matching A11 ARM `dex2oat`/`bootimage` tool is the reliable remaining
+option; the QNX screen window and software renderer are otherwise complete.
