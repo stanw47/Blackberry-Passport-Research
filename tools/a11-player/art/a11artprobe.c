@@ -6598,9 +6598,10 @@ int main(int argc, char **argv)
         strcmp(mode, "ldtest") == 0) {
         JavaVM *vm = 0;
         void *env = 0;
-        JavaVMOption opts[6];
+        JavaVMOption opts[8];
         char optbuf[2048], imgbuf[512];
         char extra1[256], extra2[256], extra3[256];
+        char extra4[256], extra5[256], extra6[256];
         const char *bc = getenv("A11_BOOTCLASSPATH");
         const char *img = getenv("A11_IMAGE");
         const char *extra = getenv("A11_EXTRA");
@@ -6617,10 +6618,11 @@ int main(int argc, char **argv)
             args.nOptions++;
         }
         if (extra && *extra) {
-            char *dst[3];
+            char *dst[6];
             int k;
             dst[0] = extra1; dst[1] = extra2; dst[2] = extra3;
-            for (k = 0; k < 3; k++) {
+            dst[3] = extra4; dst[4] = extra5; dst[5] = extra6;
+            for (k = 0; k < 6; k++) {
                 char *semi = strchr(extra, ';');
                 size_t len = semi ? (size_t)(semi - extra) : strlen(extra);
                 if (len > 255) len = 255;

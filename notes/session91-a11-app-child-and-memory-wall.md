@@ -108,7 +108,41 @@ Reducing the CursorWindow size alone was not enough.  Likely next steps:
 4. Implement cross-process binder (or a self-launch workaround) so an app can
    actually attach.
 
-## 6. Device state
+## 6. Retry loop stopped, but the first fork still fails
+
+`RootWindowContainer.resumeHomeActivity(...)Z` was dex-patched to return
+`false` (`services.nohomeretry.jar`, deployed as `services.jar`).  In `zy524`
+this reduced the home-start storm from 242 attempts to 2, reaching phase 1000
+with `TotalBootTime 331671 ms`.  But both `ZYGFORKAS` calls still returned
+`-1`: the first `fork()` already fails from memory exhaustion, so stopping
+retries alone is not enough.
+
+`/proc/<system_server>/vmstat` after phase 1000:
+
+```
+as_stats.vm_region=31877
+as_stats.vm_map=32768
+as_stats.map_size=0x69a71 (1.650GB)
+as_stats.map_private=0x5fd1a (1.497GB)
+as_stats.anon_rsv=0x5c02d (1.437GB)
+as_stats.rlimit_data=0x56ef6 (1.357GB)
+FreeMem: 24MB / 3072MB
+```
+
+`/proc/<pid>/pmap` is dominated by tens of thousands of 32/64 KB `{heap}`
+mappings.  system_server is at its `RLIMIT_DATA` hard limit, not just out of
+physical pages; `bad_alloc` and `std::__libcpp_tls_set` failures follow.
+QNX `fork()` of this 1.5 GB private map then fails.
+
+## 7. `-Xverify:none` was being dropped
+
+`A11_EXTRA=-Xint;-Xmx32m;-Xss512k;-Xverify:none` has four options, but the
+probe's option splitter only parsed **three** (`dst[3]`/`for k < 3`), so
+`-Xverify:none` never reached ART.  The splitter now handles six options and
+`opts[8]`.  This should cut boot-time verifier allocations; it needs a new
+probe run after the device is rebooted.
+
+## 8. Device state
 
 - `SystemUI` was moved to
   `root/priv-app-disabled/SystemUI` and `packages.xml`/`package_cache` were
