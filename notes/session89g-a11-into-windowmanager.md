@@ -1929,6 +1929,41 @@ and `queryIntentActivities(ACTION_MAIN/CATEGORY_HOME, ...)` and prints the
 package/activity state; the boot watcher calls it right after
 `bootAnimationComplete()`.  `zy485` tests it.
 
+## zy487: first fully stable PHASE_BOOT_COMPLETED
+
+`zy487` is the first run that completes the boot and *stays up* without a
+native or Java fatal:
+
+- phases 500/550/600/1000 complete (88 phase-1000 handlers);
+- `TotalBootTime took to complete: 358917ms`;
+- `Shutdown successful`;
+- `REFGUARD: incStrong+decStrong PLT/GOT guarded`, no SAFE sig / SEGVTID;
+- `pidin ar` still lists both the zygote parent (156872936) and system_server
+  (156897404) after boot.
+
+Two fixes made this stable:
+
+- **CursorWindow mmap**: `a11_ashmem_create_region()` used to `unlink()` the
+  `/dev/shmem` object right after `ftruncate()`.  QNX resolves the shmem
+  object by name at `mmap()` time, so an unlinked object makes the 2 MB
+  CursorWindow mapping fail (`CursorWindowAllocationException ... error -2`).
+  The shmem object is now kept; the USER_SWITCHED broadcast no longer throws.
+- **PhoneWindowManager receiver**: `PhoneWindowManager$13.onReceive()` is
+  patched to return void, so a settings-provider exception in the
+  USER_SWITCHED receiver can no longer abort the main thread.
+
+Remaining:
+
+- `No home screen found` still.
+- `CXATHROW bad_alloc ... pid=156897404` is now pid-tagged and shows the C++
+  `std::bad_alloc` is thrown **inside system_server**, not in a forked app
+  child (`operator new` at libc++.so+0x36321).  The `std::__libcpp_tls_set`
+  failure observed earlier belongs to the same path.  No app fork has reached
+  `APPCHILD enter` with `patched=0` yet.
+- `PkgDiag2` (LocalServices/PackageManagerInternal via the system-server
+  class loader) is now called after phase 1000 + boot properties, so it cannot
+  stall the boot; `zy488` tests it.
+
 
 
 
