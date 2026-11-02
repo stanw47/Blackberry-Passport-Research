@@ -700,6 +700,23 @@ public class A11Bridge {
         return null;
     }
 
+    private static int activityCount(Object at) {
+        try {
+            Field f = findField(at.getClass(), "mActivities");
+            if (f == null) {
+                return -1;
+            }
+            f.setAccessible(true);
+            Object map = f.get(at);
+            if (map == null) {
+                return -2;
+            }
+            return ((Integer) map.getClass().getMethod("size").invoke(map)).intValue();
+        } catch (Throwable t) {
+            return -3;
+        }
+    }
+
     private static Object findActivity(Object at) throws Exception {
         Field f = findField(at.getClass(), "mActivities");
         if (f == null) {
@@ -793,11 +810,15 @@ public class A11Bridge {
                         } else {
                             Object at = currentActivityThread();
                             Object activity = at == null ? null : findActivity(at);
-                            if (sDisplayPollLog < 6) {
-                                say("DISPLAY poll at=" + (at != null)
+                            int count = at == null ? -1 : activityCount(at);
+                            if (sDisplayPollLog < 50
+                                    || (sDisplayPollLog % 20) == 0) {
+                                say("DISPLAY poll pid=" + Process.myPid()
+                                        + " at=" + (at != null)
+                                        + " n=" + count
                                         + " act=" + (activity != null));
-                                sDisplayPollLog++;
                             }
+                            sDisplayPollLog++;
                             if (activity != null) {
                                 final Object a = activity;
                                 new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -895,6 +916,9 @@ public class A11Bridge {
                     if (f != null) {
                         f.setAccessible(true);
                         f.set(args[0], new TokenBinder());
+                        say("APP token=" + f.get(args[0]));
+                    } else {
+                        say("APP no mActivityToken field");
                     }
                     Method gc = args[0].getClass().getMethod("getCallbacks");
                     Method gl = args[0].getClass().getMethod(
@@ -1113,9 +1137,31 @@ public class A11Bridge {
         }
     }
 
+    private static void installUncaughtHandler() {
+        try {
+            final Thread.UncaughtExceptionHandler prev =
+                    Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(
+                    new Thread.UncaughtExceptionHandler() {
+                        @Override
+                        public void uncaughtException(Thread t, Throwable e) {
+                            say("A11UNCAUGHT pid=" + Process.myPid()
+                                    + " thread=" + t.getName() + " " + e);
+                            e.printStackTrace();
+                            if (prev != null) {
+                                prev.uncaughtException(t, e);
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            say("uncaught handler: " + t);
+        }
+    }
+
     public static synchronized void installApp() {
         if (sAppInstalled) return;
         sAppInstalled = true;
+        installUncaughtHandler();
         try {
             FakeServiceManager.get();
             IBinder b = activityBinder();
@@ -1204,6 +1250,37 @@ public class A11Bridge {
             } catch (Throwable t) {
                 say("singleton: " + t);
             }
+            Thread mainDump = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    for (int i = 0; i < 300; i++) {
+                        if (Looper.getMainLooper() != null) {
+                            break;
+                        }
+                        try {
+                            Thread.sleep(100);
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException ignored) {
+                    }
+                    try {
+                        Thread mt = Looper.getMainLooper().getThread();
+                        say("A11MAIN pid=" + Process.myPid() + " state="
+                                + mt.getState());
+                        StackTraceElement[] st = mt.getStackTrace();
+                        for (int i = 0; i < st.length; i++) {
+                            say("A11MAIN   at " + st[i]);
+                        }
+                    } catch (Throwable t) {
+                        say("A11MAIN dump: " + t);
+                    }
+                }
+            }, "a11maindump");
+            mainDump.setDaemon(true);
+            mainDump.start();
             Thread dump = new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -1213,7 +1290,8 @@ public class A11Bridge {
                     }
                     Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
                     for (Map.Entry<Thread, StackTraceElement[]> e : all.entrySet()) {
-                        say("A11THREAD " + e.getKey().getName()
+                        say("A11THREAD pid=" + Process.myPid() + " "
+                                + e.getKey().getName()
                                 + " state=" + e.getKey().getState());
                         StackTraceElement[] st = e.getValue();
                         for (int i = 0; i < st.length; i++) {
