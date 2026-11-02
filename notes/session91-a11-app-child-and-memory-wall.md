@@ -294,3 +294,81 @@ four-process memory pile-up from taking sshd down on failed bridge runs.
   can no longer spawn a shell.
 - The new native server + watchdog probe is built but not yet deployed.
 - Next run needs a reboot to clear the four zy543 `a11artprobe` processes.
+
+## 14. zy548-zy555: attach + bindApplication + launch transaction
+
+`services.jar` and `framework.jar` use the no-retry/no-timeout/noprepost
+patches.  The app-side attach is now accepted:
+
+```
+A11BRIDGE ProcessRecord pid=... startSeq=2 startUid=10039
+A11BRIDGE attach pid=... uid=10039 seq=2 -> true
+A11BRIDGE send bindApplication frame=2640
+A11BRIDGE invoked bindApplication
+A11BRIDGE transaction item ... LaunchActivityItem
+A11BRIDGE transaction item ... ResumeActivityItem
+A11BRIDGE send scheduleTransaction frame=2532
+A11BRIDGE invoked scheduleTransaction
+```
+
+The attach mismatch was two fields in AMS's `PidMap`/`ProcessRecord`:
+`mPidsSelfLocked` is `ActivityManagerService$PidMap` with a package-private
+`get(int)`; reflection must use `getDeclaredMethod` + `setAccessible`.
+`attachApplicationLocked` also compares `app.startUid`, not the system uid;
+the bridge now reads and passes `ProcessRecord.startUid` (10039 for a11.home).
+
+The next hang was in `handleBindApplication` ->
+`ResourcesManager.applyConfigurationToResourcesLocked` ->
+`DisplayManagerGlobal.getInstance` -> `ServiceManager.checkService("display")`
+on the unavailable binder driver.  A thread dump from inside the app showed:
+
+```
+main state=RUNNABLE
+  at android.os.BinderProxy.transactNative(Native Method)
+  at android.os.IServiceManager$Stub$Proxy.checkService(...)
+  at android.os.ServiceManager.rawGetService(...)
+  at android.hardware.display.DisplayManagerGlobal.getInstance(...)
+  at android.app.ResourcesManager.getAdjustedDisplay(...)
+  at android.app.ActivityThread.handleBindApplication(ActivityThread.java:6466)
+```
+
+Fix: `A11Bridge.installApp` now installs a local `DisplayManagerBinder`
+under `"display"` (returns a synthetic 1280x720 `DisplayInfo` for display 0
+and `[0]` for `getDisplayIds`), clears the `DisplayManagerGlobal.sInstance`
+singleton, and the app child calls the real
+`register_android_graphics_classes` so `ColorSpace$Rgb.nativeCreate` is
+registered.
+
+After those two fixes the app main thread is idle:
+
+```
+A11THREAD main state=RUNNABLE
+  at android.os.MessageQueue.nativePollOnce(Native Method)
+  at android.os.Looper.loop(Looper.java:183)
+  at android.app.ActivityThread.main(ActivityThread.java:7664)
+```
+
+Remaining issues:
+
+- AMS still logs `Activity pause timeout` for `a11.home/.Home` because
+  app-to-system_server lifecycle callbacks (`activityResumed`,
+  `activityPaused`, ...) are handled by a local no-op `ActivityTaskBinder`;
+  they are not bridged back to the real token.  The activity token in the
+  app is a local `TokenBinder`, while AMS holds the original system_server
+  token.
+- `ActivityThread` runs with a visible/idle Looper but there is still no
+  display surface; `WindowManagerGlobal.addView` was dex-patched to
+  `return-void` (`framework.noaddview.jar`) but the app does not need a real
+  window to stay alive.
+- system_server's `android.ui` thread eventually dies inflating the shutdown
+  dialog (`VirtualRefBasePtr.nIncStrong` missing) after a shutdown request;
+  the process continues, but this needs to be suppressed for long runs.
+
+## 15. Device state
+
+- Boot: Nov 02 21:10:07; the last runs were cleaned with
+  `slay -f -s 9 a11artprobe` over qconn, FreeMem 1881 MB.
+- qconn (port 8000) is unauthenticated and can run root commands; it is the
+  recovery path when sshd cannot fork under memory pressure.  This is also a
+  security finding to document/remediate before distribution.
+- Latest logs: `out/zy548b.txt` … `out/zy555b.txt`.

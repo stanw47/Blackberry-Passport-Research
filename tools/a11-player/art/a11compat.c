@@ -3358,16 +3358,23 @@ int a11_ioctl(int fd, unsigned long req, void *arg)
         return 0;
     }
     if (fd >= 0 && fd == g_binder_fd) {
+        static int logs;
         char b[96];
-        int n = snprintf(b, sizeof(b), "BINDERIOCTL req=%lx arg=%p\n",
-                         req, arg);
+        int n = 0;
         int r;
-        if (n > 0)
-            write(2, b, (size_t)n);
+        if (logs < 40 || getenv("A11_BINDER_DEBUG")) {
+            n = snprintf(b, sizeof(b), "BINDERIOCTL req=%lx arg=%p\n",
+                         req, arg);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
         r = binder_emu_ioctl(req, arg);
-        n = snprintf(b, sizeof(b), "BINDERIOCTL ret=%d\n", r);
-        if (n > 0)
-            write(2, b, (size_t)n);
+        if (logs < 40 || getenv("A11_BINDER_DEBUG")) {
+            n = snprintf(b, sizeof(b), "BINDERIOCTL ret=%d\n", r);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+        logs++;
         return r;
     }
     return q_ioctl ? q_ioctl(fd, req, arg) : -1;

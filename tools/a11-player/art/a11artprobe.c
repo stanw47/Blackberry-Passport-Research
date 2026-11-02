@@ -905,6 +905,7 @@ typedef struct { uint32_t r_offset, r_info; } Rel32;
 
 struct pfn { const char *name; void *fn; };
 static int g_got_verbose;
+static int g_quiet_got;
 
 static int ensure_got_writable(unsigned long addr)
 {
@@ -1009,7 +1010,7 @@ static int patch_module_pthread(unsigned long base, const struct pfn *tab, int n
 
 static void interpose_pthreads(void)
 {
-    g_got_verbose = 1;
+    g_got_verbose = g_quiet_got ? 0 : 1;
     static const char *names[] = {
         "pthread_mutex_init", "pthread_mutex_lock", "pthread_mutex_trylock",
         "pthread_mutex_unlock", "pthread_mutex_destroy",
@@ -5701,6 +5702,19 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
+                void (*rg)(void *) = (void (*)(void *))dlsym(
+                    har, "register_android_graphics_classes");
+                if (!rg)
+                    rg = (void (*)(void *))dlsym(
+                        RTLD_DEFAULT, "register_android_graphics_classes");
+                if (rg) {
+                    rg(env);
+                    SAY("APPCHILD: graphics classes registered\n");
+                } else {
+                    SAY("APPCHILD: no graphics registration\n");
+                }
+            }
+            {
                 void (*rb)(void *) = (void (*)(void *))dlsym(
                     har, "_Z26register_android_os_BinderP7_JNIEnv");
                 if (rb) {
@@ -6541,8 +6555,10 @@ static int zyg_fork_and_specialize(void *env, void *cls,
         g_patches_applied = 0;
         g_child_main_pthread = (void *)pthread_self();
         SAY("APPCHILD: direct startup begin\n");
-        start_app_watchdog();
+        g_quiet_got = 1;
+        g_got_verbose = 0;
         reapply_code_patches("app");
+        g_quiet_got = 0;
         hookcheck("app");
         g_patches_applied = 1;
         SAY("APPCHILD: direct patches reapplied\n");
@@ -6568,6 +6584,7 @@ static int zyg_fork_and_specialize(void *env, void *cls,
                                    "([Ljava/lang/String;)V") : 0;
             if (at && mid && str) {
                 void *arr = newobjarr(env, 0, str, 0);
+                start_app_watchdog();
                 SAY("APPCHILD: calling ActivityThread.main\n");
                 csvm(env, at, mid, arr);
                 SAY("APPCHILD: ActivityThread.main returned\n");

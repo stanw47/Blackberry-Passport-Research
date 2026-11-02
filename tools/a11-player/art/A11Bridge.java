@@ -1,3 +1,4 @@
+import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -122,9 +123,9 @@ public class A11Bridge {
             p.writeValue(null);
             return;
         }
-        if (a instanceof Parcelable || a instanceof String || a instanceof Number
-                || a instanceof Boolean || a instanceof List
-                || a instanceof Object[] || a instanceof Bundle) {
+        if (a.getClass().isArray() || a instanceof Parcelable || a instanceof String
+                || a instanceof Number || a instanceof Boolean || a instanceof List
+                || a instanceof Bundle) {
             p.writeValue(a);
             return;
         }
@@ -192,6 +193,58 @@ public class A11Bridge {
         }
     }
 
+    /* The ClientTransaction parcel contains system_server-local Binder
+     * objects (the activity token, the assist token, the voice interactor,
+     * and the client IApplicationThread).  They cannot cross the socket
+     * without a binder driver, so null the ones the app can substitute or
+     * ignore before the Parcel is built. */
+    private static void nullLaunchBinders(Object item) {
+        if (item == null) {
+            return;
+        }
+        say("transaction item " + item.getClass().getName());
+        if (!item.getClass().getName().endsWith("LaunchActivityItem")) {
+            return;
+        }
+        String[] names = {"mVoiceInteractor", "mAssistToken", "mProfilerInfo"};
+        for (int i = 0; i < names.length; i++) {
+            try {
+                Field f = findField(item.getClass(), names[i]);
+                if (f != null) {
+                    f.setAccessible(true);
+                    f.set(item, null);
+                }
+            } catch (Throwable t) {
+                say("null " + names[i] + ": " + t);
+            }
+        }
+    }
+
+    private static void prepareTransaction(Object tx) {
+        try {
+            if (tx == null) {
+                return;
+            }
+            Field f = findField(tx.getClass(), "mActivityToken");
+            if (f != null) {
+                f.setAccessible(true);
+                f.set(tx, null);
+            }
+            Method gc = tx.getClass().getMethod("getCallbacks");
+            Object callbacks = gc.invoke(tx);
+            if (callbacks instanceof List) {
+                List<?> list = (List<?>) callbacks;
+                for (int i = 0; i < list.size(); i++) {
+                    nullLaunchBinders(list.get(i));
+                }
+            }
+            Method gl = tx.getClass().getMethod("getLifecycleStateRequest");
+            nullLaunchBinders(gl.invoke(tx));
+        } catch (Throwable t) {
+            say("prepareTransaction: " + t);
+        }
+    }
+
     private static final class Handler implements InvocationHandler {
         private final FrameSink out;
 
@@ -210,6 +263,13 @@ public class A11Bridge {
                 return sLocalBinder;
             }
             if ("bindApplication".equals(n) || "scheduleLaunchActivity".equals(n)) {
+                out.send(n, args);
+                return null;
+            }
+            if ("scheduleTransaction".equals(n)) {
+                if (args != null && args.length == 1) {
+                    prepareTransaction(args[0]);
+                }
                 out.send(n, args);
                 return null;
             }
@@ -248,6 +308,82 @@ public class A11Bridge {
         say("server started");
     }
 
+    private static void setInt(Class<?> c, Object o, String name, int v) {
+        try {
+            Field f = findField(c, name);
+            if (f != null) {
+                f.setAccessible(true);
+                f.setInt(o, v);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Field findField(Class<?> c, String name) {
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+            try {
+                return k.getDeclaredField(name);
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        return null;
+    }
+
+    /* ActivityThread.main() was called with no "seq=" argument, so the app's
+     * attach transaction carries startSeq=0.  AMS rejects that: its
+     * mPidsSelfLocked record has the real non-zero startSeq and the mismatch
+     * path cleans up/kills the process.  Read the real startSeq out of the
+     * ProcessRecord and pass it to attachApplicationLocked. */
+    private static int sRecordUid = 1000;
+
+    private static long processStartSeq(Object am, int pid) {
+        try {
+            Field f = findField(am.getClass(), "mPidsSelfLocked");
+            if (f == null) {
+                say("no mPidsSelfLocked");
+                return 0;
+            }
+            f.setAccessible(true);
+            Object map = f.get(am);
+            if (map == null) {
+                say("mPidsSelfLocked null");
+                return 0;
+            }
+            Object app = null;
+            try {
+                Method g = map.getClass().getDeclaredMethod("get", int.class);
+                g.setAccessible(true);
+                app = g.invoke(map, pid);
+            } catch (NoSuchMethodException e) {
+                Method g = map.getClass().getDeclaredMethod("get", Object.class);
+                g.setAccessible(true);
+                app = g.invoke(map, pid);
+            }
+            if (app == null) {
+                say("no ProcessRecord for pid " + pid);
+                return 0;
+            }
+            Field sf = findField(app.getClass(), "startSeq");
+            if (sf == null) {
+                say("ProcessRecord has no startSeq");
+                return 0;
+            }
+            sf.setAccessible(true);
+            long seq = sf.getLong(app);
+            Field uf = findField(app.getClass(), "startUid");
+            if (uf != null) {
+                uf.setAccessible(true);
+                sRecordUid = uf.getInt(app);
+            }
+            say("ProcessRecord pid=" + pid + " startSeq=" + seq
+                    + " startUid=" + sRecordUid);
+            return seq;
+        } catch (Throwable t) {
+            say("processStartSeq: " + t);
+            return 0;
+        }
+    }
+
     /* Called by the native server reader after it parses "ATTACH <pid>". */
     public static void handleAttach(int pid) {
         try {
@@ -280,10 +416,12 @@ public class A11Bridge {
                 return;
             }
             m.setAccessible(true);
+            long startSeq = processStartSeq(am, pid);
             for (int attempt = 0; attempt < 60; attempt++) {
                 try {
-                    Object r = m.invoke(am, thread, pid, 1000, 0L);
-                    say("attach pid=" + pid + " -> " + r);
+                    Object r = m.invoke(am, thread, pid, sRecordUid, startSeq);
+                    say("attach pid=" + pid + " uid=" + sRecordUid
+                            + " seq=" + startSeq + " -> " + r);
                     return;
                 } catch (InvocationTargetException e) {
                     say("attach attempt " + attempt + ": " + e.getCause());
@@ -584,10 +722,24 @@ public class A11Bridge {
             } finally {
                 p.recycle();
             }
+            if ("scheduleTransaction".equals(name) && n == 1 && args[0] != null) {
+                try {
+                    Field f = findField(args[0].getClass(), "mActivityToken");
+                    if (f != null) {
+                        f.setAccessible(true);
+                        f.set(args[0], new TokenBinder());
+                    }
+                } catch (Throwable t) {
+                    say("set transaction token: " + t);
+                }
+            }
             Method m = findIatMethod(name, n);
             if (m == null) {
                 say("no method " + name + "/" + n);
                 return;
+            }
+            if ("bindApplication".equals(name) && n > 20 && args[20] == null) {
+                args[20] = new long[0]; /* AppCompatCallbacks requires non-null */
             }
             if ("scheduleLaunchActivity".equals(name) && n > 0
                     && args[0] == null) {
@@ -621,6 +773,88 @@ public class A11Bridge {
         say("setUpApp done");
     }
 
+    /* Minimal IActivityTaskManager for the app process.  The app's
+     * ActivityThread calls willActivityBeVisible() (transaction 40) during
+     * handleResumeActivity; without a local service that call falls through
+     * to the unavailable binder driver and the main thread blocks. */
+    private static final class ActivityTaskBinder extends Binder {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+            try {
+                if (code == 40) {
+                    if (reply != null) {
+                        reply.writeNoException();
+                        reply.writeInt(1);
+                    }
+                    return true;
+                }
+                if (reply != null) {
+                    reply.writeNoException();
+                }
+                return true;
+            } catch (Throwable t) {
+                say("activity_task transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
+    /* DisplayManagerGlobal.getInstance() resolves "display" through the
+     * real ServiceManager and blocks in checkService before the app can even
+     * finish handleBindApplication.  Return a local display for display 0. */
+    private static final class DisplayManagerBinder extends Binder {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+            try {
+                if (code == 1) { /* getDisplayInfo */
+                    Class<?> dic = Class.forName("android.view.DisplayInfo");
+                    Object di = dic.newInstance();
+                    setInt(dic, di, "displayId", 0);
+                    setInt(dic, di, "logicalWidth", 1280);
+                    setInt(dic, di, "logicalHeight", 720);
+                    setInt(dic, di, "appWidth", 1280);
+                    setInt(dic, di, "appHeight", 720);
+                    setInt(dic, di, "logicalDensityDpi", 320);
+                    setInt(dic, di, "physicalXDpi", 320);
+                    setInt(dic, di, "physicalYDpi", 320);
+                    setInt(dic, di, "smallestNominalAppWidth", 1280);
+                    setInt(dic, di, "smallestNominalAppHeight", 720);
+                    setInt(dic, di, "largestNominalAppWidth", 1280);
+                    setInt(dic, di, "largestNominalAppHeight", 720);
+                    setInt(dic, di, "rotation", 0);
+                    try {
+                        Field nf = findField(dic, "name");
+                        if (nf != null) {
+                            nf.setAccessible(true);
+                            nf.set(di, "QNX");
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    Method wp = dic.getMethod("writeToParcel", Parcel.class, int.class);
+                    if (reply != null) {
+                        reply.writeNoException();
+                        wp.invoke(di, reply, 0);
+                    }
+                    return true;
+                }
+                if (code == 2) { /* getDisplayIds */
+                    if (reply != null) {
+                        reply.writeNoException();
+                        reply.writeIntArray(new int[]{0});
+                    }
+                    return true;
+                }
+                if (reply != null) {
+                    reply.writeNoException();
+                }
+                return true;
+            } catch (Throwable t) {
+                say("display transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
     public static synchronized void installApp() {
         if (sAppInstalled) return;
         sAppInstalled = true;
@@ -641,6 +875,43 @@ public class A11Bridge {
             if (co instanceof Map) {
                 ((Map) co).put("activity", b);
             }
+            IBinder at = new ActivityTaskBinder();
+            if (o instanceof Map) {
+                ((Map) o).put("activity_task", at);
+            }
+            if (co instanceof Map) {
+                ((Map) co).put("activity_task", at);
+            }
+            IBinder dm = new DisplayManagerBinder();
+            if (o instanceof Map) {
+                ((Map) o).put("display", dm);
+            }
+            if (co instanceof Map) {
+                ((Map) co).put("display", dm);
+            }
+            try {
+                Class<?> dmg = Class.forName(
+                        "android.hardware.display.DisplayManagerGlobal");
+                Field sf = dmg.getDeclaredField("sInstance");
+                sf.setAccessible(true);
+                sf.set(null, null);
+                say("cleared DisplayManagerGlobal singleton");
+            } catch (Throwable t) {
+                say("display singleton: " + t);
+            }
+            try {
+                Class<?> atc = Class.forName("android.app.ActivityTaskManager");
+                Field sf = atc.getDeclaredField("IActivityTaskManagerSingleton");
+                sf.setAccessible(true);
+                Object singleton = sf.get(null);
+                Class<?> sc = Class.forName("android.util.Singleton");
+                Field mf = sc.getDeclaredField("mInstance");
+                mf.setAccessible(true);
+                mf.set(singleton, null);
+                say("cleared ActivityTaskManager singleton");
+            } catch (Throwable t) {
+                say("activity_task singleton: " + t);
+            }
             /* ActivityManager.getService() caches its IActivityManager in a
              * Singleton.  The app child may have populated that cache with the
              * DeferredBinder before we installed the bridge, so clear it. */
@@ -657,6 +928,26 @@ public class A11Bridge {
             } catch (Throwable t) {
                 say("singleton: " + t);
             }
+            Thread dump = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Thread.sleep(25000);
+                    } catch (InterruptedException ignored) {
+                    }
+                    Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
+                    for (Map.Entry<Thread, StackTraceElement[]> e : all.entrySet()) {
+                        say("A11THREAD " + e.getKey().getName()
+                                + " state=" + e.getKey().getState());
+                        StackTraceElement[] st = e.getValue();
+                        for (int i = 0; i < st.length; i++) {
+                            say("A11THREAD   at " + st[i]);
+                        }
+                    }
+                }
+            }, "a11bridge-dump");
+            dump.setDaemon(true);
+            dump.start();
             say("app installed");
         } catch (Throwable t) {
             say("installApp: " + t);
