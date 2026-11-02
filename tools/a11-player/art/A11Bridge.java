@@ -153,6 +153,7 @@ public class A11Bridge {
                 writeArg(p, args[i], nullIt);
             }
             byte[] b = p.marshall();
+            say("send " + name + " frame=" + b.length);
             synchronized (out) {
                 out.writeInt(b.length);
                 out.write(b);
