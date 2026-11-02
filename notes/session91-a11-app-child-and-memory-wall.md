@@ -507,3 +507,29 @@ The next concrete fix is to bypass this proxy setup in the app child (patch
 After that, the LaunchActivityItem should create the Activity and call the
 rebuilt A11Home `onCreate`, which invokes `A11Bridge.setHomeView()` and feeds
 the QNX-screen software renderer.
+
+### Boot-image AOT wall
+
+A framework dex patch for the HTTP-proxy branch was built
+(`patch_framework_no_proxy.py`, patching `classes.dex` 0x194754 from
+`if-eqz v0,+0x17` to `goto +0x16`) and deployed as
+`framework.noproxy.jar`, but the app still stops at the same
+`handleBindApplication` line.  The boot image (`A11_IMAGE`) evidently
+preloads/AOT-compiles `ActivityThread`; the bootclasspath dex patch is not used
+for that method.
+
+Trying to boot without the image (`run_zygote_noimg.sh`, A11_IMAGE empty)
+fails immediately:
+
+```
+Could not initialize from image:
+ART-PROBE: JNI_CreateJavaVM -> -1
+ART-PROBE: vm ptr -> 0
+```
+
+So the image is mandatory.  To apply framework-level patches to
+`ActivityThread.handleBindApplication` we would need to rebuild `boot.art`
+with the patched framework.jar (no `dex2oat`/`bootimage` binary is staged), or
+patch the loaded `ArtMethod` entrypoint at runtime.  The QNX-screen window,
+software renderer, and `A11Home.setHomeView` callback are ready; the only
+remaining gate is launching the Activity through the preloaded framework.
