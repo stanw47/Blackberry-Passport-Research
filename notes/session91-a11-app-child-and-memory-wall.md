@@ -594,3 +594,79 @@ entrypoints.  Runtime entrypoint patching is therefore not a safe path for
 this framework.  Rebuilding `boot.art` with the patched `framework.jar` using
 a matching A11 ARM `dex2oat`/`bootimage` tool is the reliable remaining
 option; the QNX screen window and software renderer are otherwise complete.
+
+## 19. System image reconstruction and ROM ART tools (zy584-zy596)
+
+The Lineage OTA `.new.dat` is **not** a raw ext4 image.  It is the packed
+stream of the `new` ranges from `system.transfer.list`; the numbers in each
+`new` line are destination block ranges and the file data is consumed
+sequentially.  `rebuild_system_from_transfer.py` applies the transfer list and
+produces a 2,147,483,648-byte ext4 image (the transfer data covers 305,483
+blocks; `erase`/`zero` fill the rest):
+
+```
+magic 0 major 0 minor 0 ...
+done src_pos 305483 written 305483 zeroed 6382 erased 212423 total 311865
+size 2147483648
+```
+
+`ext4read.py` then lists `/`, `/system`, `/system/apex`, and extracts the
+flattened runtime APEX.  `/system/apex/com.android.art.release/bin` contains
+the matching A11 tools:
+
+- `dex2oat32` (745,524 bytes)
+- `dalvikvm32`, `oatdump`, `profman`, `dexoptanalyzer`
+- `javalib/arm/boot.art|boot.oat|boot.vdex` and the split boot images
+- `lib/libart-compiler.so`, `libart-dexlayout.so`, `libart-disassembler.so`,
+  `libvixl.so`, and the rest of the runtime libraries
+
+`dex2oat32` is an ET_DYN PIE.  QNX's loader accepts it as a shared object
+after preloading `liba11compat.so` (which exports `__aeabi_mem*`,
+`__read_chk`, `__write_chk`), but `dlopen` hangs during
+`libprofile/libart-compiler` initialization (`[SHIM] init trace50f` is the
+last line).  Running the ROM's `dex2oat` under QNX is therefore possible in
+principle but not yet working; no boot image was rebuilt.
+
+## 20. Bind crash is exception-state corruption, not a Throwable
+
+`framework.nostrict.jar` (NOPs the two `StrictMode.init*Defaults` calls in
+`handleBindApplication`) was built and deployed.  The crash is unchanged.
+
+A native `a11_exc_dump()` now prints the pending exception at the JNI
+boundary without calling `ExceptionDescribe`:
+
+```
+APPCHILD: ActivityThread.main threw:
+EXCDUMP: class=android.app.ActivityThread$AppBindData
+EXCDUMP: obj=AppBindData{appInfo=ApplicationInfo{... a11.home}}
+```
+
+The pending exception object is the **bind argument**, not a Throwable, so
+ART's exception state is corrupt in this interpreted bind path.  The 10 ms
+main-thread sampler shows the crash occurring at various points inside
+`ActivityThread.handleBindApplication` (StrictMode, ResourcesManager,
+LoadedApk) across runs, which is consistent with an interpreter/JNI
+exception-path corruption rather than one specific framework call.
+
+Trying to run `ActivityThread.main` on an ART-created thread with `-Xss4m`
+made ART's suspend logic fail (`No such thread for suspend: ...:main`) and
+flooded the log; that approach was reverted.
+
+## 21. QNX frame is live
+
+The display thread now has a dependency-free raw renderer
+(`renderRawHome`): it fills a 1280x720 int[] with a status bar, app-icon grid
+and dock, calls `nativeDisplayPresent`, and posts it through `libscreen`.
+`zy596` proves the whole path:
+
+```
+DISPLAY: QNX screen window ready 1280x720
+DISPLAY init rc=0
+DISPLAY: first frame sum=3947969132479360
+A11BRIDGE DISPLAY raw home frame 1280x720
+```
+
+Both app children stay alive and keep polling (`DISPLAY poll ... n=0`), so the
+raw home frame is on the QNX screen even though the Activity never launches.
+The remaining gate for the Activity path is the corrupted bind exception;
+`mActivities` stays 0 and `A11HOME onCreate` never runs.

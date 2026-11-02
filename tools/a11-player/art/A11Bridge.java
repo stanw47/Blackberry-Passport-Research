@@ -669,6 +669,68 @@ public class A11Bridge {
 
     private static boolean sDisplayStarted;
     private static int sDisplayPollLog;
+    private static String sLastMainTop;
+    private static final String[] sTraceRing = new String[256];
+    private static int sTraceIdx;
+
+    private static String stackLine(StackTraceElement[] st) {
+        StringBuilder sb = new StringBuilder();
+        int n = st.length < 8 ? st.length : 8;
+        for (int i = 0; i < n; i++) {
+            sb.append(st[i].toString()).append(" <- ");
+        }
+        return sb.toString();
+    }
+
+    private static void startMainSampler() {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (Looper.getMainLooper() == null) {
+                    try {
+                        Thread.sleep(50);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                Thread mt = Looper.getMainLooper().getThread();
+                while (true) {
+                    try {
+                        StackTraceElement[] st = mt.getStackTrace();
+                        if (st.length > 0) {
+                            synchronized (sTraceRing) {
+                                sTraceRing[sTraceIdx++ & 255] =
+                                        mt.getState() + " " + stackLine(st);
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        Thread.sleep(10);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }, "a11sampler");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void dumpTraceRing() {
+        synchronized (sTraceRing) {
+            int n = sTraceIdx < 256 ? sTraceIdx : 256;
+            if (n > 100) {
+                n = 100;
+            }
+            int start = sTraceIdx - n;
+            for (int i = 0; i < n; i++) {
+                int idx = (start + i) & 255;
+                String s = sTraceRing[idx];
+                if (s != null) {
+                    say("TRACE " + s);
+                }
+            }
+        }
+    }
     private static volatile View sHomeView;
     private static Bitmap sDisplayBitmap;
     private static Canvas sDisplayCanvas;
@@ -753,6 +815,41 @@ public class A11Bridge {
     private static Bitmap sFallbackBitmap;
     private static Canvas sFallbackCanvas;
     private static android.graphics.Paint sFallbackPaint;
+    private static boolean sRawHomeLogged;
+
+    /* Dependency-free home frame: fills an int[] directly and posts it to the
+     * QNX screen.  Used when the framework Activity path is unavailable, so
+     * the display path can still be verified end to end. */
+    private static void renderRawHome(int w, int h, int[] px) {
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                int c;
+                if (y < 56) {
+                    c = 0xFF101010;
+                } else if (y >= h - 72) {
+                    c = 0xFF0D47A1;
+                } else {
+                    int gx = (x - 40) / 200;
+                    int gy = (y - 100) / 220;
+                    int lx = (x - 40) % 200;
+                    int ly = (y - 100) % 220;
+                    if (x >= 40 && gy >= 0 && gy < 2 && gx >= 0 && gx < 6
+                            && lx < 140 && ly < 140) {
+                        c = 0xFFE0E0E0;
+                    } else {
+                        c = 0xFF202124;
+                    }
+                }
+                px[row + x] = c;
+            }
+        }
+        nativeDisplayPresent(px, w, h);
+        if (!sRawHomeLogged) {
+            sRawHomeLogged = true;
+            say("DISPLAY raw home frame " + w + "x" + h);
+        }
+    }
 
     private static void renderFallback(int w, int h, int[] pixels) {
         try {
@@ -825,6 +922,38 @@ public class A11Bridge {
                 } catch (Throwable t) {
                     say("DISPLAY init: " + t);
                 }
+                Thread mainWatch = new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Thread.sleep(12000);
+                        } catch (InterruptedException ignored) {
+                        }
+                        if (sAppThread != null) {
+                            return;
+                        }
+                        try {
+                            java.util.Map<Thread, StackTraceElement[]> all =
+                                    Thread.getAllStackTraces();
+                            for (java.util.Map.Entry<Thread, StackTraceElement[]> e
+                                    : all.entrySet()) {
+                                if (!"main".equals(e.getKey().getName())) {
+                                    continue;
+                                }
+                                say("DISPLAY main pre-attach state="
+                                        + e.getKey().getState());
+                                StackTraceElement[] st = e.getValue();
+                                for (int i = 0; i < st.length; i++) {
+                                    say("DISPLAY main   at " + st[i]);
+                                }
+                            }
+                        } catch (Throwable t) {
+                            say("DISPLAY main watch: " + t);
+                        }
+                    }
+                }, "a11mainwatch");
+                mainWatch.setDaemon(true);
+                mainWatch.start();
                 while (true) {
                     try {
                         final View hv = sHomeView;
@@ -839,6 +968,27 @@ public class A11Bridge {
                             Object at = currentActivityThread();
                             Object activity = at == null ? null : findActivity(at);
                             int count = at == null ? -1 : activityCount(at);
+                            if (sAppThread != null && count == 0
+                                    && (sDisplayPollLog % 100) == 0) {
+                                renderRawHome(w, h, pixels);
+                            }
+                            try {
+                                Thread mt = Looper.getMainLooper() == null ? null
+                                        : Looper.getMainLooper().getThread();
+                                if (mt != null) {
+                                    StackTraceElement[] mst = mt.getStackTrace();
+                                    String top = mst.length > 0
+                                            ? mst[0].toString() : "(empty)";
+                                    if (!top.equals(sLastMainTop)) {
+                                        sLastMainTop = top;
+                                        say("MAINTRACE " + mt.getState()
+                                                + " top=" + top + " | "
+                                                + (mst.length > 1
+                                                        ? mst[1].toString() : "-"));
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                            }
                             if (sDisplayPollLog < 50
                                     || (sDisplayPollLog % 20) == 0) {
                                 say("DISPLAY poll pid=" + Process.myPid()
@@ -855,8 +1005,6 @@ public class A11Bridge {
                                         renderActivity(a, w, h, pixels);
                                     }
                                 });
-                            } else if ((sDisplayPollLog % 20) == 0) {
-                                renderFallback(w, h, pixels);
                             }
                         }
                     } catch (Throwable t) {
@@ -958,13 +1106,15 @@ public class A11Bridge {
                 } catch (Throwable t) {
                     say("set transaction token: " + t);
                 }
-            }
-            if ("bindApplication".equals(name)) {
-                try {
-                    nativePatchHandleBind();
-                } catch (Throwable t) {
-                    say("patch handleBind: " + t);
+                if (launchItemOf(args[0]) != null) {
+                    say("APP launch transaction intercepted pid="
+                            + Process.myPid());
+                    postLaunch(args[0]);
+                    return;
                 }
+                say("APP drop transaction pid=" + Process.myPid()
+                        + " " + args[0]);
+                return;
             }
             Method m = findIatMethod(name, n);
             if (m == null) {
@@ -985,12 +1135,252 @@ public class A11Bridge {
             }
             m.invoke(target, args);
             say("invoked " + name);
+            if ("scheduleTransaction".equals(name) && args.length == 1
+                    && args[0] != null) {
+                diagnoseTransaction(args[0]);
+            }
         } catch (InvocationTargetException e) {
             say("app call threw " + e.getCause());
             e.getCause().printStackTrace();
         } catch (Throwable t) {
             say("deliverFrame: " + t);
             t.printStackTrace();
+        }
+    }
+
+    private static Object callGet(Object o, String name) {
+        try {
+            Method m = o.getClass().getMethod(name);
+            return m.invoke(o);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Object launchItemOf(Object tx) {
+        try {
+            Object callbacks = callGet(tx, "getCallbacks");
+            if (callbacks instanceof java.util.List) {
+                java.util.List<?> list = (java.util.List<?>) callbacks;
+                for (int i = 0; i < list.size(); i++) {
+                    Object o = list.get(i);
+                    if (o != null && o.getClass().getName().endsWith(
+                            "LaunchActivityItem")) {
+                        return o;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean setField(Object o, String name, Object v) {
+        try {
+            Field f = findField(o.getClass(), name);
+            if (f == null) {
+                return false;
+            }
+            f.setAccessible(true);
+            f.set(o, v);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Object getField(Object o, String name) {
+        try {
+            Field f = findField(o.getClass(), name);
+            if (f == null) {
+                return null;
+            }
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /* Build an ActivityClientRecord from the LaunchActivityItem and run
+     * handleLaunchActivity/handleResumeActivity on the main thread.  This
+     * bypasses the H EXECUTE_TRANSACTION dispatch, whose exception handling
+     * corrupts the pending exception object in this ART/QNX mix. */
+    private static void postLaunch(final Object tx) {
+        try {
+            final Object item = launchItemOf(tx);
+            final Object at = currentActivityThread();
+            if (item == null || at == null) {
+                say("LAUNCH no item/at " + item + " " + at);
+                return;
+            }
+            say("LAUNCH item pid=" + Process.myPid() + " intent="
+                    + getField(item, "mIntent") + " info="
+                    + getField(item, "mInfo"));
+            android.os.Handler h = new android.os.Handler(Looper.getMainLooper());
+            h.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Class<?> recCls = Class.forName(
+                                "android.app.ActivityThread$ActivityClientRecord");
+                        Object rec = recCls.getDeclaredConstructor().newInstance();
+                        Object token = new TokenBinder();
+                        setField(rec, "token", token);
+                        setField(rec, "ident",
+                                getField(item, "mIdent"));
+                        setField(rec, "intent", getField(item, "mIntent"));
+                        setField(rec, "activityInfo", getField(item, "mInfo"));
+                        setField(rec, "referrer", getField(item, "mReferrer"));
+                        setField(rec, "procState",
+                                getField(item, "mProcState"));
+                        setField(rec, "state", getField(item, "mState"));
+                        setField(rec, "pendingResults",
+                                getField(item, "mPendingResults"));
+                        setField(rec, "pendingNewIntents",
+                                getField(item, "mPendingNewIntents"));
+                        setField(rec, "overrideConfig",
+                                getField(item, "mOverrideConfig"));
+                        Method hl = findMethod(at.getClass(),
+                                "handleLaunchActivity", 3);
+                        if (hl == null) {
+                            say("LAUNCH no handleLaunchActivity");
+                            return;
+                        }
+                        hl.setAccessible(true);
+                        Object a = hl.invoke(at, rec, null, null);
+                        say("LAUNCH handleLaunchActivity -> " + a
+                                + " n=" + activityCount(at));
+                        Method hr = findMethod(at.getClass(),
+                                "handleResumeActivity", 4);
+                        if (hr != null) {
+                            hr.setAccessible(true);
+                            hr.invoke(at, token, Boolean.FALSE,
+                                    Boolean.FALSE, "a11");
+                            say("LAUNCH handleResumeActivity ok n="
+                                    + activityCount(at));
+                        }
+                    } catch (InvocationTargetException e) {
+                        say("LAUNCH threw " + e.getCause());
+                        if (e.getCause() != null) {
+                            e.getCause().printStackTrace();
+                        }
+                    } catch (Throwable t) {
+                        say("LAUNCH failed " + t);
+                        t.printStackTrace();
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            say("postLaunch: " + t);
+        }
+    }
+
+    /* Run the ClientTransaction on the main thread and report what happens.
+     * If the queued H message does not create the Activity, execute it
+     * directly and dump any Throwable instead of silently idling. */
+    private static void diagnoseTransaction(final Object tx) {
+        try {
+            final Object at = currentActivityThread();
+            if (at == null) {
+                say("DIAG no ActivityThread");
+                return;
+            }
+            android.os.Handler h = new android.os.Handler(Looper.getMainLooper());
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        say("DIAG pid=" + Process.myPid()
+                                + " n0=" + activityCount(at)
+                                + " callbacks=" + tx);
+                        if (activityCount(at) > 0) {
+                            say("DIAG activity already created");
+                            return;
+                        }
+                        int what = -1;
+                        try {
+                            Class<?> hc = Class.forName("android.app.ActivityThread$H");
+                            Field wf = findField(hc, "EXECUTE_TRANSACTION");
+                            if (wf != null) {
+                                wf.setAccessible(true);
+                                what = wf.getInt(null);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        if (what >= 0) {
+                            try {
+                                Field mhf = findField(at.getClass(), "mH");
+                                if (mhf != null) {
+                                    mhf.setAccessible(true);
+                                    Object mh = mhf.get(at);
+                                    Method rm = mh.getClass().getMethod(
+                                            "removeMessages", int.class);
+                                    rm.invoke(mh, what);
+                                    say("DIAG removed H messages " + what);
+                                }
+                            } catch (Throwable t) {
+                                say("DIAG remove: " + t);
+                            }
+                        }
+                        Field ef = findField(at.getClass(), "mTransactionExecutor");
+                        if (ef == null) {
+                            say("DIAG no mTransactionExecutor");
+                            return;
+                        }
+                        ef.setAccessible(true);
+                        Object ex = ef.get(at);
+                        Class<?> txc = Class.forName(
+                                "android.app.servertransaction.ClientTransaction");
+                        Method em = ex.getClass().getMethod("execute", txc);
+                        em.invoke(ex, tx);
+                        say("DIAG direct execute ok n=" + activityCount(at));
+                    } catch (InvocationTargetException e) {
+                        say("DIAG execute threw " + e.getCause());
+                        if (e.getCause() != null) {
+                            e.getCause().printStackTrace();
+                        }
+                    } catch (Throwable t) {
+                        say("DIAG failed " + t);
+                        t.printStackTrace();
+                    }
+                }
+            }, 1500);
+        } catch (Throwable t) {
+            say("diagnoseTransaction: " + t);
+        }
+    }
+
+    /* Called instead of ActivityThread.main so a Java exception is printed
+     * with a real stack trace, and so the process (bridge reader + display)
+     * stays alive if the runtime main loop dies. */
+    public static void runMain() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method m = at.getMethod("main", String[].class);
+            m.invoke(null, (Object) new String[0]);
+            say("MAIN returned pid=" + Process.myPid());
+        } catch (InvocationTargetException e) {
+            Throwable c = e.getCause();
+            String cn = c == null ? "null" : c.getClass().getName();
+            say("MAINCRASH pid=" + Process.myPid() + " class=" + cn
+                    + " obj=" + c);
+            dumpTraceRing();
+            if (c != null && (cn.endsWith("Exception")
+                    || cn.endsWith("Error")
+                    || cn.equals("java.lang.Throwable"))) {
+                c.printStackTrace();
+            }
+        } catch (Throwable e) {
+            say("MAINCRASH2 pid=" + Process.myPid() + " class="
+                    + e.getClass().getName() + " " + e);
+            e.printStackTrace();
+        }
+        while (true) {
+            try {
+                Thread.sleep(60000);
+            } catch (InterruptedException ignored) {
+            }
         }
     }
 
@@ -1343,6 +1733,11 @@ public class A11Bridge {
                 startDisplay();
             } catch (Throwable t) {
                 say("startDisplay: " + t);
+            }
+            try {
+                startMainSampler();
+            } catch (Throwable t) {
+                say("startMainSampler: " + t);
             }
             say("app installed");
         } catch (Throwable t) {

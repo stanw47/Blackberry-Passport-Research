@@ -5726,6 +5726,70 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
     free(pixels);
 }
 
+/* Print the pending exception without assuming it is a Throwable.  ART's
+ * ExceptionDescribe calls printStackTrace() on whatever object is pending and
+ * aborts when it is not a Throwable, so do the class lookup by hand. */
+static void a11_exc_dump(void *env)
+{
+    void **t = *(void ***)env;
+    void *(*excp)(void *) = (void *(*)(void *))t[15];
+    void (*excclear)(void *) = (void (*)(void *))t[17];
+    void *(*fclass)(void *, const char *) = (void *(*)(void *, const char *))t[6];
+    void *(*gcls)(void *, void *) = (void *(*)(void *, void *))t[31];
+    int (*isinst)(void *, void *, void *) = (int (*)(void *, void *, void *))t[32];
+    void *(*gmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[33];
+    void *(*com)(void *, void *, void *, ...) =
+        (void *(*)(void *, void *, void *, ...))t[34];
+    const char *(*gstr)(void *, void *, int *) =
+        (const char *(*)(void *, void *, int *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    void *ex = excp(env);
+    void *ecls;
+    void *nm;
+    void *str;
+    void *thr;
+    char b[512];
+    int n;
+    if (!ex) {
+        SAY("EXCDUMP: none\n");
+        return;
+    }
+    ecls = gcls(env, ex);
+    excclear(env);
+    if (!ecls) {
+        SAY("EXCDUMP: no class\n");
+        return;
+    }
+    nm = gmid(env, gcls(env, ecls), "getName", "()Ljava/lang/String;");
+    str = nm ? com(env, ecls, nm) : 0;
+    if (str) {
+        const char *s = gstr(env, str, 0);
+        n = snprintf(b, sizeof(b), "EXCDUMP: class=%s\n", s ? s : "?");
+        if (n > 0)
+            write(2, b, (size_t)n);
+        rstr(env, str, s);
+    }
+    thr = fclass(env, "java/lang/Throwable");
+    if (thr && isinst(env, ex, thr)) {
+        void *pm = gmid(env, gcls(env, ex), "printStackTrace", "()V");
+        SAY("EXCDUMP: is Throwable, printing stack\n");
+        if (pm)
+            com(env, ex, pm);
+    } else {
+        nm = gmid(env, gcls(env, ex), "toString", "()Ljava/lang/String;");
+        str = nm ? com(env, ex, nm) : 0;
+        if (str) {
+            const char *s = gstr(env, str, 0);
+            n = snprintf(b, sizeof(b), "EXCDUMP: obj=%s\n", s ? s : "?");
+            if (n > 0)
+                write(2, b, (size_t)n);
+            rstr(env, str, s);
+        }
+    }
+}
+
 static void a11_patch_handle_bind_native(void *env, void *cls)
 {
     void **t = *(void ***)env;
@@ -6771,23 +6835,20 @@ static int zyg_fork_and_specialize(void *env, void *cls,
             void *(*excp)(void *) = (void *(*)(void *))t[15];
             void (*excdesc)(void *) = (void (*)(void *))t[16];
             void (*excclear)(void *) = (void (*)(void *))t[17];
-            void *at = fclass(env, "android/app/ActivityThread");
-            void *str = fclass(env, "java/lang/String");
-            void *mid = at ? gsmid(env, at, "main",
-                                   "([Ljava/lang/String;)V") : 0;
-            if (at && mid && str) {
-                void *arr = newobjarr(env, 0, str, 0);
+            void *bcls = fclass(env, "A11Bridge");
+            void *bmid = bcls ? gsmid(env, bcls, "runMain", "()V") : 0;
+            (void)newobjarr;
+            if (bcls && bmid) {
                 start_app_watchdog();
-                SAY("APPCHILD: calling ActivityThread.main\n");
-                csvm(env, at, mid, arr);
-                SAY("APPCHILD: ActivityThread.main returned\n");
+                SAY("APPCHILD: calling A11Bridge.runMain\n");
+                csvm(env, bcls, bmid);
+                SAY("APPCHILD: A11Bridge.runMain returned\n");
             } else {
-                SAY("APPCHILD: no ActivityThread.main\n");
+                SAY("APPCHILD: no A11Bridge.runMain\n");
             }
             if (excp(env)) {
-                SAY("APPCHILD: ActivityThread.main threw:\n");
-                excdesc(env);
-                excclear(env);
+                SAY("APPCHILD: A11Bridge.runMain threw:\n");
+                a11_exc_dump(env);
             }
         }
         _exit(0);
