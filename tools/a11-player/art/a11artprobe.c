@@ -22,6 +22,7 @@
 #include <sys/un.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <screen/screen.h>
 #include <sys/resource.h>
 #include <errno.h>
 #include "jni_extra.h"
@@ -5619,6 +5620,112 @@ static void a11bridge_send_frame_native(void *env, void *cls, void *ba)
     free(buf);
 }
 
+static screen_context_t g_screen_ctx;
+static screen_window_t g_screen_win;
+static int g_screen_w = 1280;
+static int g_screen_h = 720;
+
+static int a11_display_init_native(void *env, void *cls)
+{
+    int rc;
+    int size[2];
+    int format = SCREEN_FORMAT_RGBA8888;
+    int usage = SCREEN_USAGE_WRITE | SCREEN_USAGE_READ;
+    (void)env;
+    (void)cls;
+    if (g_screen_win)
+        return 0;
+    rc = screen_create_context(&g_screen_ctx, SCREEN_APPLICATION_CONTEXT);
+    if (rc != 0) {
+        SAY("DISPLAY: screen_create_context failed\n");
+        return -1;
+    }
+    rc = screen_create_window(&g_screen_win, g_screen_ctx);
+    if (rc != 0) {
+        SAY("DISPLAY: screen_create_window failed\n");
+        return -2;
+    }
+    size[0] = g_screen_w;
+    size[1] = g_screen_h;
+    screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_SIZE, size);
+    screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_FORMAT, &format);
+    screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_USAGE, &usage);
+    rc = screen_create_window_buffers(g_screen_win, 2);
+    if (rc != 0) {
+        SAY("DISPLAY: screen_create_window_buffers failed\n");
+        return -3;
+    }
+    SAY("DISPLAY: QNX screen window ready 1280x720\n");
+    return 0;
+}
+
+static void a11_display_present_native(void *env, void *cls, void *arr,
+                                       int w, int h)
+{
+    void **t = *(void ***)env;
+    void (*getreg)(void *, void *, int, int, void *) =
+        (void (*)(void *, void *, int, int, void *))t[203];
+    screen_buffer_t buf = 0;
+    void *ptr = 0;
+    int stride = 0;
+    int rect[4];
+    int *pixels;
+    int x, y;
+    (void)cls;
+    if (!g_screen_win || !arr)
+        return;
+    if (w <= 0 || h <= 0 || w > g_screen_w || h > g_screen_h)
+        return;
+    if (screen_get_window_property_pv(g_screen_win,
+                                      SCREEN_PROPERTY_RENDER_BUFFERS,
+                                      (void **)&buf) != 0 || !buf)
+        return;
+    if (screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER,
+                                      &ptr) != 0 || !ptr)
+        return;
+    if (screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
+                                      &stride) != 0 || stride <= 0)
+        return;
+    pixels = (int *)malloc((size_t)w * (size_t)h * sizeof(int));
+    if (!pixels)
+        return;
+    getreg(env, arr, 0, w * h, pixels);
+    {
+        static int shown;
+        if (!shown) {
+            unsigned long long sum = 0;
+            int i;
+            for (i = 0; i < w * h; i++)
+                sum += (unsigned int)pixels[i];
+            shown = 1;
+            {
+                char b[128];
+                int n = snprintf(b, sizeof(b),
+                                 "DISPLAY: first frame sum=%llu\n", sum);
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            }
+        }
+    }
+    for (y = 0; y < h; y++) {
+        uint32_t *dst = (uint32_t *)((char *)ptr + (size_t)y * stride);
+        int *src = pixels + (size_t)y * w;
+        for (x = 0; x < w; x++) {
+            uint32_t v = (uint32_t)src[x];
+            /* Android ARGB int -> QNX RGBA8888 bytes */
+            dst[x] = (v & 0xFF00FF00u) |
+                     ((v & 0x00FF0000u) >> 16) |
+                     ((v & 0x000000FFu) << 16);
+        }
+    }
+    rect[0] = 0;
+    rect[1] = 0;
+    rect[2] = w;
+    rect[3] = h;
+    screen_post_window(g_screen_win, buf, 1, rect, 0);
+    free(pixels);
+}
+
 static void register_app_binder_natives(void *env)
 {
     void **t = *(void ***)env;
@@ -5685,6 +5792,11 @@ static void register_app_binder_natives(void *env)
             "_ZN7android35register_android_app_ActivityThreadEP7_JNIEnv",
             "_Z27register_android_os_ProcessP7_JNIEnv",
             "_ZN7android32register_android_os_MessageQueueEP7_JNIEnv",
+            "_ZN7android37register_android_content_AssetManagerEP7_JNIEnv",
+            "_ZN7android38register_android_content_res_ApkAssetsEP7_JNIEnv",
+            "_ZN7android42register_android_content_res_ConfigurationEP7_JNIEnv",
+            "_ZN7android36register_android_content_StringBlockEP7_JNIEnv",
+            "_ZN7android39register_android_os_GraphicsEnvironmentEP7_JNIEnv",
         };
         int i;
         if (!har) {
@@ -5702,8 +5814,18 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                void (*rg)(void *) = (void (*)(void *))dlsym(
-                    har, "register_android_graphics_classes");
+                void *hw = dlopen(
+                    "/accounts/devuser/a11art/androidlibs/libhwui_r.so",
+                    RTLD_NOW | RTLD_GLOBAL);
+                if (hw) {
+                    load_maps();
+                    interpose_pthreads();
+                }
+                void (*rg)(void *) = hw ? (void (*)(void *))dlsym(
+                    hw, "register_android_graphics_classes") : 0;
+                if (!rg)
+                    rg = (void (*)(void *))dlsym(
+                        har, "register_android_graphics_classes");
                 if (!rg)
                     rg = (void (*)(void *))dlsym(
                         RTLD_DEFAULT, "register_android_graphics_classes");
@@ -5743,14 +5865,20 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                struct zyg_jni_native bn[1];
+                struct zyg_jni_native bn[3];
                 void *bcls = fc(env, "A11Bridge");
                 bn[0].name = "nativeAttachBridge";
                 bn[0].sig = "(ILjava/lang/String;)I";
                 bn[0].fn = (void *)a11bridge_attach_native;
+                bn[1].name = "nativeDisplayInit";
+                bn[1].sig = "()I";
+                bn[1].fn = (void *)a11_display_init_native;
+                bn[2].name = "nativeDisplayPresent";
+                bn[2].sig = "([III)V";
+                bn[2].fn = (void *)a11_display_present_native;
                 if (bcls) {
                     SAY("APPCHILD: RegisterNatives A11Bridge -> ");
-                    say_num("", rn(env, bcls, bn, 1));
+                    say_num("", rn(env, bcls, bn, 3));
                     SAY("\n");
                 } else {
                     SAY("APPCHILD: no A11Bridge class\n");

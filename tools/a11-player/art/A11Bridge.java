@@ -1,11 +1,17 @@
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
+import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.Process;
 import android.os.RemoteException;
+import android.view.View;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -655,6 +661,167 @@ public class A11Bridge {
         t.start();
     }
 
+    private static native int nativeDisplayInit();
+
+    private static native void nativeDisplayPresent(int[] pixels, int w, int h);
+
+    private static boolean sDisplayStarted;
+    private static int sDisplayPollLog;
+    private static volatile View sHomeView;
+    private static Bitmap sDisplayBitmap;
+    private static Canvas sDisplayCanvas;
+
+    public static void setHomeView(View v) {
+        sHomeView = v;
+        say("DISPLAY home view set " + v);
+        startDisplay();
+    }
+
+    private static Object currentActivityThread() {
+        try {
+            Class<?> c = Class.forName("android.app.ActivityThread");
+            Object at = c.getMethod("currentActivityThread").invoke(null);
+            if (at != null) {
+                return at;
+            }
+        } catch (Throwable t) {
+            say("DISPLAY currentActivityThread: " + t);
+        }
+        try {
+            Class<?> c = Class.forName("android.app.ActivityThread");
+            Field f = findField(c, "sCurrentActivityThread");
+            if (f != null) {
+                f.setAccessible(true);
+                return f.get(null);
+            }
+        } catch (Throwable t) {
+            say("DISPLAY sCurrentActivityThread: " + t);
+        }
+        return null;
+    }
+
+    private static Object findActivity(Object at) throws Exception {
+        Field f = findField(at.getClass(), "mActivities");
+        if (f == null) {
+            return null;
+        }
+        f.setAccessible(true);
+        Object map = f.get(at);
+        if (map == null) {
+            return null;
+        }
+        Method size = map.getClass().getMethod("size");
+        Method valueAt = map.getClass().getMethod("valueAt", int.class);
+        int n = ((Integer) size.invoke(map)).intValue();
+        for (int i = 0; i < n; i++) {
+            Object rec = valueAt.invoke(map, i);
+            if (rec == null) {
+                continue;
+            }
+            Field af = findField(rec.getClass(), "activity");
+            if (af == null) {
+                continue;
+            }
+            af.setAccessible(true);
+            Object a = af.get(rec);
+            if (a != null) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    private static void renderView(View view, int w, int h, int[] pixels) {
+        try {
+            View root = view.getRootView();
+            if (root == null) {
+                root = view;
+            }
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, w, h);
+            if (sDisplayBitmap == null) {
+                sDisplayBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                sDisplayCanvas = new Canvas(sDisplayBitmap);
+            }
+            sDisplayCanvas.drawColor(Color.WHITE);
+            root.draw(sDisplayCanvas);
+            sDisplayBitmap.getPixels(pixels, 0, w, 0, 0, w, h);
+            nativeDisplayPresent(pixels, w, h);
+        } catch (Throwable t) {
+            say("DISPLAY render: " + t);
+            t.printStackTrace();
+        }
+    }
+
+    private static void renderActivity(Object activity, int w, int h, int[] pixels) {
+        try {
+            Object window = activity.getClass().getMethod("getWindow").invoke(activity);
+            View decor = (View) window.getClass().getMethod("getDecorView").invoke(window);
+            renderView(decor, w, h, pixels);
+        } catch (Throwable t) {
+            say("DISPLAY render activity: " + t);
+        }
+    }
+
+    private static void startDisplay() {
+        if (sDisplayStarted) {
+            return;
+        }
+        sDisplayStarted = true;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final int w = 1280;
+                final int h = 720;
+                final int[] pixels = new int[w * h];
+                try {
+                    say("DISPLAY init rc=" + nativeDisplayInit());
+                } catch (Throwable t) {
+                    say("DISPLAY init: " + t);
+                }
+                while (true) {
+                    try {
+                        final View hv = sHomeView;
+                        if (hv != null) {
+                            new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    renderView(hv, w, h, pixels);
+                                }
+                            });
+                        } else {
+                            Object at = currentActivityThread();
+                            Object activity = at == null ? null : findActivity(at);
+                            if (sDisplayPollLog < 6) {
+                                say("DISPLAY poll at=" + (at != null)
+                                        + " act=" + (activity != null));
+                                sDisplayPollLog++;
+                            }
+                            if (activity != null) {
+                                final Object a = activity;
+                                new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        renderActivity(a, w, h, pixels);
+                                    }
+                                });
+                            }
+                        }
+                    } catch (Throwable t) {
+                        say("DISPLAY poll: " + t);
+                    }
+                    try {
+                        Thread.sleep(50);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }, "a11display");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private static void connectAndAttach(int pid, String proc) {
         try {
             if (sAppOut == null) {
@@ -729,6 +896,11 @@ public class A11Bridge {
                         f.setAccessible(true);
                         f.set(args[0], new TokenBinder());
                     }
+                    Method gc = args[0].getClass().getMethod("getCallbacks");
+                    Method gl = args[0].getClass().getMethod(
+                            "getLifecycleStateRequest");
+                    say("APP transaction callbacks=" + gc.invoke(args[0])
+                            + " lifecycle=" + gl.invoke(args[0]));
                 } catch (Throwable t) {
                     say("set transaction token: " + t);
                 }
@@ -777,6 +949,92 @@ public class A11Bridge {
      * ActivityThread calls willActivityBeVisible() (transaction 40) during
      * handleResumeActivity; without a local service that call falls through
      * to the unavailable binder driver and the main thread blocks. */
+    private static final class PackageManagerBinder extends Binder {
+        private android.content.pm.ApplicationInfo appInfo() {
+            try {
+                Object at = currentActivityThread();
+                if (at == null) {
+                    return null;
+                }
+                Field f = findField(at.getClass(), "mBoundApplication");
+                if (f == null) {
+                    return null;
+                }
+                f.setAccessible(true);
+                Object data = f.get(at);
+                if (data == null) {
+                    return null;
+                }
+                Field af = findField(data.getClass(), "appInfo");
+                if (af == null) {
+                    return null;
+                }
+                af.setAccessible(true);
+                return (android.content.pm.ApplicationInfo) af.get(data);
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+            try {
+                if (code == 3 || code == 9) { /* getPackageInfo / getApplicationInfo */
+                    android.content.pm.ApplicationInfo ai = appInfo();
+                    if (ai != null) {
+                        if (reply != null) {
+                            reply.writeNoException();
+                            if (code == 3) {
+                                android.content.pm.PackageInfo pi =
+                                        new android.content.pm.PackageInfo();
+                                pi.packageName = ai.packageName;
+                                pi.applicationInfo = ai;
+                                pi.versionName = "1.0";
+                                pi.versionCode = 1;
+                                reply.writeInt(1);
+                                pi.writeToParcel(reply, 0);
+                            } else {
+                                reply.writeInt(1);
+                                ai.writeToParcel(reply, 0);
+                            }
+                        }
+                        return true;
+                    }
+                }
+                if (reply != null) {
+                    reply.writeNoException();
+                    reply.writeInt(0);
+                    reply.writeInt(0);
+                    reply.writeInt(0);
+                    reply.writeInt(0);
+                }
+                return true;
+            } catch (Throwable t) {
+                say("package transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
+    private static final class ZeroBinder extends Binder {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+            try {
+                if (reply != null) {
+                    reply.writeNoException();
+                    reply.writeInt(0);
+                    reply.writeInt(0);
+                    reply.writeInt(0);
+                    reply.writeInt(0);
+                }
+                return true;
+            } catch (Throwable t) {
+                say("zero transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
     private static final class ActivityTaskBinder extends Binder {
         @Override
         protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
@@ -889,6 +1147,24 @@ public class A11Bridge {
             if (co instanceof Map) {
                 ((Map) co).put("display", dm);
             }
+            IBinder zero = new ZeroBinder();
+            String[] zeros = {"network_management", "mount", "connectivity",
+                    "permissionmgr", "platform_compat"};
+            for (int i = 0; i < zeros.length; i++) {
+                if (o instanceof Map) {
+                    ((Map) o).put(zeros[i], zero);
+                }
+                if (co instanceof Map) {
+                    ((Map) co).put(zeros[i], zero);
+                }
+            }
+            IBinder pm = new PackageManagerBinder();
+            if (o instanceof Map) {
+                ((Map) o).put("package", pm);
+            }
+            if (co instanceof Map) {
+                ((Map) co).put("package", pm);
+            }
             try {
                 Class<?> dmg = Class.forName(
                         "android.hardware.display.DisplayManagerGlobal");
@@ -948,6 +1224,11 @@ public class A11Bridge {
             }, "a11bridge-dump");
             dump.setDaemon(true);
             dump.start();
+            try {
+                startDisplay();
+            } catch (Throwable t) {
+                say("startDisplay: " + t);
+            }
             say("app installed");
         } catch (Throwable t) {
             say("installApp: " + t);
