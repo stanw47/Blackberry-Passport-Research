@@ -972,8 +972,8 @@ void a11_stack_chk_fail(const char *msg)
         off = (unsigned long)((char *)ra - (char *)di.dli_fbase);
     }
     n = snprintf(b, sizeof(b),
-                 "STACKCHK caller=%p %s+%lx tls=%p msg=%s\n",
-                 ra, fn, off, a11_current_tls(),
+                 "STACKCHK pid=%d caller=%p %s+%lx tls=%p msg=%s\n",
+                 (int)getpid(), ra, fn, off, a11_current_tls(),
                  msg ? msg : "(null)");
     if (n > 0)
         write(2, b, (size_t)n);
@@ -985,9 +985,10 @@ void a11_stack_chk_fail(const char *msg)
 void a11_abort_hook(void)
 {
     char b[192];
-    int n = snprintf(b, sizeof(b), "ABORTHOOK caller=%p tls=%p self=%p\n",
-                     __builtin_return_address(0), a11_current_tls(),
-                     (void *)pthread_self());
+    int n = snprintf(b, sizeof(b),
+                     "ABORTHOOK pid=%d caller=%p tls=%p self=%p\n",
+                     (int)getpid(), __builtin_return_address(0),
+                     a11_current_tls(), (void *)pthread_self());
     if (n > 0)
         write(2, b, (size_t)n);
     _exit(127);
@@ -1379,19 +1380,52 @@ static int q_flags(int f)
  * ashmem shim cannot unlink it before the mapping is established.  Once the
  * mapping exists the fd keeps the object alive; unlink it now so CursorWindow
  * 2 MB regions stop accumulating in /dev/shmem (235 files = 470 MB in one
- * 64-minute run). */
+ * 64-minute run).  readlink("/proc/self/fd/N") is not reliable for QNX shmem
+ * fds (it logged "FMMAP ?" and never matched the path), so remember the path
+ * at creation time instead. */
+#define A11_MAX_SHM_FDS 2048
+static struct { int used; char path[96]; } g_shm_fds[A11_MAX_SHM_FDS];
+static volatile int g_shm_fds_lock;
+
+static void a11_shm_track(int fd, const char *path)
+{
+    if (fd < 0 || fd >= A11_MAX_SHM_FDS)
+        return;
+    while (__sync_lock_test_and_set(&g_shm_fds_lock, 1)) {
+        while (g_shm_fds_lock)
+            ;
+    }
+    g_shm_fds[fd].used = 1;
+    strncpy(g_shm_fds[fd].path, path, sizeof(g_shm_fds[fd].path) - 1);
+    g_shm_fds[fd].path[sizeof(g_shm_fds[fd].path) - 1] = 0;
+    __sync_lock_release(&g_shm_fds_lock);
+}
+
+static int a11_shm_take(int fd, char *out, size_t n)
+{
+    if (fd < 0 || fd >= A11_MAX_SHM_FDS)
+        return 0;
+    while (__sync_lock_test_and_set(&g_shm_fds_lock, 1)) {
+        while (g_shm_fds_lock)
+            ;
+    }
+    if (!g_shm_fds[fd].used) {
+        __sync_lock_release(&g_shm_fds_lock);
+        return 0;
+    }
+    g_shm_fds[fd].used = 0;
+    if (out && n) {
+        strncpy(out, g_shm_fds[fd].path, n - 1);
+        out[n - 1] = 0;
+    }
+    __sync_lock_release(&g_shm_fds_lock);
+    return 1;
+}
+
 static void a11_unlink_ashmem_fd(int fd)
 {
-    char linkpath[64], path[256];
-    int n;
-    if (fd < 0)
-        return;
-    snprintf(linkpath, sizeof(linkpath), "/proc/self/fd/%d", fd);
-    n = (int)readlink(linkpath, path, sizeof(path) - 1);
-    if (n <= 0)
-        return;
-    path[n] = 0;
-    if (strncmp(path, "/dev/shmem/a11_", 15) == 0)
+    char path[96];
+    if (a11_shm_take(fd, path, sizeof(path)))
         unlink(path);
 }
 
@@ -1653,11 +1687,20 @@ int a11_getpeername(int fd, struct sockaddr *addr, socklen_t *len)
 
 int a11_accept(int fd, struct sockaddr *addr, socklen_t *len)
 {
+    int r;
     if (!q_accept) {
         errno = ENOSYS;
         return -1;
     }
-    return q_accept(fd, addr, len);
+    r = q_accept(fd, addr, len);
+    {
+        char b[128];
+        int n = snprintf(b, sizeof(b),
+                         "ACCEPT fd=%d -> %d errno=%d\n", fd, r, errno);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    return r;
 }
 
 /* Android's libcore writes the zygote command with send(..., MSG_NOSIGNAL).
@@ -1667,11 +1710,21 @@ int a11_accept(int fd, struct sockaddr *addr, socklen_t *len)
 
 ssize_t a11_send(int fd, const void *buf, size_t len, int flags)
 {
+    ssize_t r;
     if (!q_send) {
         errno = ENOSYS;
         return -1;
     }
-    return q_send(fd, buf, len, flags & ~A11_MSG_NOSIGNAL);
+    r = q_send(fd, buf, len, flags & ~A11_MSG_NOSIGNAL);
+    if (r < 0) {
+        char b[160];
+        int n = snprintf(b, sizeof(b),
+                         "SENDFAIL fd=%d flags=%x len=%u errno=%d\n",
+                         fd, flags, (unsigned)len, errno);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    return r;
 }
 
 ssize_t a11_recv(int fd, void *buf, size_t len, int flags)
@@ -1685,11 +1738,31 @@ ssize_t a11_recv(int fd, void *buf, size_t len, int flags)
 
 ssize_t a11_sendmsg(int fd, const struct msghdr *msg, int flags)
 {
-    if (!q_sendmsg) {
-        errno = ENOSYS;
-        return -1;
+    /* QNX sendmsg() rejects the bionic msghdr used by LocalSocketImpl's
+     * writeba_native (EINVAL).  The zygote command path has no ancillary
+     * data, so send each iovec with send() instead. */
+    size_t i;
+    ssize_t total = 0;
+    if (!msg)
+        return a11_send(fd, 0, 0, flags);
+    if (msg->msg_control && msg->msg_controllen) {
+        char b[128];
+        int n = snprintf(b, sizeof(b),
+                         "SENDMSGCTL fd=%d len=%u dropped\n",
+                         fd, (unsigned)msg->msg_controllen);
+        if (n > 0)
+            write(2, b, (size_t)n);
     }
-    return q_sendmsg(fd, msg, flags & ~A11_MSG_NOSIGNAL);
+    for (i = 0; i < (size_t)msg->msg_iovlen; i++) {
+        ssize_t r = a11_send(fd, msg->msg_iov[i].iov_base,
+                             msg->msg_iov[i].iov_len, flags);
+        if (r < 0)
+            return total > 0 ? total : r;
+        total += r;
+        if ((size_t)r < msg->msg_iov[i].iov_len)
+            break;
+    }
+    return total;
 }
 
 ssize_t a11_recvmsg(int fd, struct msghdr *msg, int flags)
@@ -2615,6 +2688,7 @@ int a11___bind(int fd, const void *addr, unsigned int len)
 int a11_close(int fd)
 {
     int i;
+    a11_unlink_ashmem_fd(fd);
     for (i = 0; i < g_epoll_n; i++) {
         if (g_epolls[i].handle == fd) {
             g_epolls[i] = g_epolls[g_epoll_n - 1];
@@ -3373,8 +3447,8 @@ int a11_ashmem_create_region(const char *name, size_t size)
     /* Do NOT unlink immediately: QNX resolves the shmem object by name at
      * mmap() time, and an unlinked /dev/shmem file makes the 2 MB CursorWindow
      * mmap fail with ENOENT ("Could not allocate CursorWindow ... error -2").
-     * Leaving the object in /dev/shmem leaks a few files per boot but keeps
-     * SQLite CursorWindows working. */
+     * Remember the path instead; mmap() or close() will unlink it. */
+    a11_shm_track(fd, path);
     return fd;
 }
 

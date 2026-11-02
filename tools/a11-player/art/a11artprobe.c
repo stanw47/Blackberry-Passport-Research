@@ -3558,6 +3558,229 @@ static void zyg_prop_set(void *env, void *cls, void *key, void *val)
     (void)val;
 }
 
+/* android_net_LocalSocketImpl.getPeerCredentials_native is not present in
+ * the register table of this libandroid_runtime (JNI lookup fails with
+ * UnsatisfiedLinkError, which kills the zygote command loop just after the
+ * first app-spawn connection).  Register a local implementation. */
+static int zyg_fd_of(void *env, void *fdobj)
+{
+    void **t = *(void ***)env;
+    void *(*getcls)(void *, void *) =
+        (void *(*)(void *, void *))t[31];
+    void *(*gfield)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[94];
+    int (*getint)(void *, void *, void *) =
+        (int (*)(void *, void *, void *))t[100];
+    void *fcls;
+    void *fid;
+    if (!fdobj)
+        return -1;
+    fcls = getcls(env, fdobj);
+    if (!fcls)
+        return -1;
+    fid = gfield(env, fcls, "descriptor", "I");
+    if (!fid)
+        return -1;
+    return getint(env, fdobj, fid);
+}
+
+static int zyg_readba_native(void *env, void *cls, void *jbuf, int off,
+                             int len, void *fdobj)
+{
+    void **t = *(void ***)env;
+    void *(*getcls)(void *, void *) =
+        (void *(*)(void *, void *))t[31];
+    void *(*gfield)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[94];
+    int (*getint)(void *, void *, void *) =
+        (int (*)(void *, void *, void *))t[100];
+    void *(*getarr)(void *, void *, unsigned char *) =
+        (void *(*)(void *, void *, unsigned char *))t[184];
+    void (*relarr)(void *, void *, void *, int) =
+        (void (*)(void *, void *, void *, int))t[192];
+    void *fcls;
+    void *fid;
+    void *buf;
+    int fd, r;
+    (void)cls;
+    if (!fdobj || !jbuf)
+        return -1;
+    if (len <= 0)
+        return 0;
+    fcls = getcls(env, fdobj);
+    if (!fcls)
+        return -1;
+    fid = gfield(env, fcls, "descriptor", "I");
+    if (!fid)
+        return -1;
+    fd = getint(env, fdobj, fid);
+    if (fd < 0)
+        return -1;
+    buf = getarr(env, jbuf, 0);
+    if (!buf)
+        return -1;
+    r = (int)read(fd, (char *)buf + off, (size_t)len);
+    relarr(env, jbuf, buf, 0);
+    return r > 0 ? r : -1;
+}
+
+static int zyg_read_native(void *env, void *cls, void *fdobj)
+{
+    int fd = zyg_fd_of(env, fdobj);
+    unsigned char c = 0;
+    int r;
+    (void)cls;
+    if (fd < 0)
+        return -1;
+    r = (int)read(fd, &c, 1);
+    return r == 1 ? (int)c : -1;
+}
+
+static void zyg_write_native(void *env, void *cls, int b, void *fdobj)
+{
+    int fd = zyg_fd_of(env, fdobj);
+    char c = (char)b;
+    (void)cls;
+    if (fd >= 0)
+        write(fd, &c, 1);
+}
+
+static void zyg_writeba_native(void *env, void *cls, void *jbuf, int off,
+                               int len, void *fdobj)
+{
+    void **t = *(void ***)env;
+    void *(*getarr)(void *, void *, unsigned char *) =
+        (void *(*)(void *, void *, unsigned char *))t[184];
+    void (*relarr)(void *, void *, void *, int) =
+        (void (*)(void *, void *, void *, int))t[192];
+    void *buf;
+    int fd;
+    (void)cls;
+    if (len <= 0 || !jbuf)
+        return;
+    fd = zyg_fd_of(env, fdobj);
+    if (fd < 0)
+        return;
+    buf = getarr(env, jbuf, 0);
+    if (!buf)
+        return;
+    write(fd, (char *)buf + off, (size_t)len);
+    relarr(env, jbuf, buf, 2);      /* JNI_ABORT */
+}
+
+static void *zyg_peer_credentials(void *env, void *cls, void *fdobj)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    void *(*gmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[33];
+    void *(*newobj)(void *, void *, void *, ...) =
+        (void *(*)(void *, void *, void *, ...))t[28];
+    void *c;
+    void *m;
+    (void)cls;
+    (void)fdobj;
+    c = fc(env, "android/net/Credentials");
+    if (!c)
+        return 0;
+    m = gmid(env, c, "<init>", "(III)V");
+    if (!m)
+        return 0;
+    return newobj(env, c, m, (int)getpid(), 1000, 1000);
+}
+
+static void zyg_noop_any(void *env, void *cls, ...)
+{
+    (void)env;
+    (void)cls;
+}
+
+static int zyg_false_any(void *env, void *cls, ...)
+{
+    (void)env;
+    (void)cls;
+    return 0;
+}
+
+static long long zyg_zero_any(void *env, void *cls, ...)
+{
+    (void)env;
+    (void)cls;
+    return 0;
+}
+
+/* Re-register the LocalSocketImpl natives after the real libandroid_runtime
+ * registration.  This build's register table either omits several of them or
+ * installs implementations that rely on Linux recvmsg/ancillary handling
+ * (QNX returns ELOOP). */
+static void register_lsocket_natives(void *env)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    int (*rn)(void *, void *, const void *, int) =
+        (int (*)(void *, void *, const void *, int))t[215];
+    struct zyg_jni_native m[5];
+    void *cls = fc(env, "android/net/LocalSocketImpl");
+    m[0].name = "getPeerCredentials_native";
+    m[0].sig = "(Ljava/io/FileDescriptor;)Landroid/net/Credentials;";
+    m[0].fn = (void *)zyg_peer_credentials;
+    m[1].name = "readba_native";
+    m[1].sig = "([BIILjava/io/FileDescriptor;)I";
+    m[1].fn = (void *)zyg_readba_native;
+    m[2].name = "write_native";
+    m[2].sig = "(ILjava/io/FileDescriptor;)V";
+    m[2].fn = (void *)zyg_write_native;
+    m[3].name = "writeba_native";
+    m[3].sig = "([BIILjava/io/FileDescriptor;)V";
+    m[3].fn = (void *)zyg_writeba_native;
+    m[4].name = "read_native";
+    m[4].sig = "(Ljava/io/FileDescriptor;)I";
+    m[4].fn = (void *)zyg_read_native;
+    if (cls) {
+        SAY("ZYG: RegisterNatives LocalSocketImpl -> ");
+        say_num("", rn(env, cls, m, 5));
+        SAY("\n");
+    }
+    {
+        struct zyg_jni_native nm[1];
+        void *ncls = fc(env, "android/net/NetworkUtils");
+        nm[0].name = "setAllowNetworkingForProcess";
+        nm[0].sig = "(Z)V";
+        nm[0].fn = (void *)zyg_noop_any;
+        if (ncls) {
+            SAY("ZYG: RegisterNatives NetworkUtils -> ");
+            say_num("", rn(env, ncls, nm, 1));
+            SAY("\n");
+        }
+    }
+    {
+        struct zyg_jni_native lm[1];
+        void *lcls = fc(env, "android/util/Log");
+        lm[0].name = "isLoggable";
+        lm[0].sig = "(Ljava/lang/String;I)Z";
+        lm[0].fn = (void *)zyg_false_any;
+        if (lcls) {
+            SAY("ZYG: RegisterNatives Log.isLoggable -> ");
+            say_num("", rn(env, lcls, lm, 1));
+            SAY("\n");
+        }
+    }
+    {
+        struct zyg_jni_native sm[1];
+        void *scls = fc(env, "android/app/admin/SecurityLog");
+        sm[0].name = "isLoggingEnabled";
+        sm[0].sig = "()Z";
+        sm[0].fn = (void *)zyg_false_any;
+        if (scls) {
+            SAY("ZYG: RegisterNatives SecurityLog -> ");
+            say_num("", rn(env, scls, sm, 1));
+            SAY("\n");
+        }
+    }
+}
+
 static void *a11_fake_ctx(void *env, void *cls)
 {
     void **t = *(void ***)env;
@@ -4343,6 +4566,35 @@ static void install_refbase_got_guards(void);
  * static stays null; any libandroid_runtime code that uses
  * AndroidRuntime::getJNIEnv() (e.g. the JNIAudioPortCallback destructor)
  * dereferences null.  Publish our VM just like app_process would. */
+/* CursorWindow's default size is the 2 MB config_cursorWindowSize resource.
+ * Repeated SQLite queries (PhoneWindowManager/LineageSettings, package
+ * settings, ...) allocate a new window each time; on QNX the finalizers do
+ * not reliably unmap them and system_server exhausts native memory.  Set the
+ * (private, non-final) static override once in the zygote so every child
+ * inherits 128 KB windows. */
+static void set_cursor_window_size(void *env, int size)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    void *(*gsfid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[144];
+    void (*ssif)(void *, void *, void *, int) =
+        (void (*)(void *, void *, void *, int))t[159];
+    void *cls;
+    void *fid;
+    if (!env)
+        return;
+    cls = fc(env, "android/database/CursorWindow");
+    if (!cls)
+        return;
+    fid = gsfid(env, cls, "sCursorWindowSize", "I");
+    if (!fid)
+        return;
+    ssif(env, cls, fid, size);
+    SAY("CWSIZE: 128k\n");
+}
+
 static void set_androidruntime_javavm(void *vm)
 {
     void *hr = dlopen("libandroid_runtime.so", RTLD_NOW);
@@ -5059,6 +5311,82 @@ static void start_boot_watcher(void *env)
         SAY("BOOTWATCH: thread started\n");
 }
 
+static void a11_noop_free(void *p)
+{
+    (void)p;
+}
+
+static long long zyg_fake_holder(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    /* Must be non-null for NativeAllocationRegistry; above the 16 MB fake
+     * token floor used by the RefBase guards. */
+    return 0x20000000LL;
+}
+
+static long long zyg_finalizer(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    return (long long)(uintptr_t)&a11_noop_free;
+}
+
+static void register_app_binder_natives(void *env)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    int (*rn)(void *, void *, const void *, int) =
+        (int (*)(void *, void *, const void *, int))t[215];
+    struct zyg_jni_native bm[2];
+    void *bcls = fc(env, "android/os/Binder");
+    bm[0].name = "getNativeBBinderHolder";
+    bm[0].sig = "()J";
+    bm[0].fn = (void *)zyg_fake_holder;
+    bm[1].name = "getNativeFinalizer";
+    bm[1].sig = "()J";
+    bm[1].fn = (void *)zyg_finalizer;
+    if (bcls) {
+        SAY("APPCHILD: RegisterNatives Binder fake holder -> ");
+        say_num("", rn(env, bcls, bm, 2));
+        SAY("\n");
+    }
+    {
+        struct zyg_jni_native bi[2];
+        void *bic = fc(env, "com/android/internal/os/BinderInternal");
+        bi[0].name = "joinThreadPool";
+        bi[0].sig = "()V";
+        bi[0].fn = (void *)zyg_noop_any;
+        bi[1].name = "getContextObject";
+        bi[1].sig = "()Landroid/os/IBinder;";
+        bi[1].fn = (void *)a11_fake_ctx;
+        if (bic) {
+            SAY("APPCHILD: RegisterNatives BinderInternal -> ");
+            say_num("", rn(env, bic, bi, 2));
+            SAY("\n");
+        }
+    }
+    {
+        struct zyg_jni_native bb[3];
+        void *bbcls = fc(env, "android/os/Binder");
+        bb[0].name = "blockUntilThreadAvailable";
+        bb[0].sig = "()V";
+        bb[0].fn = (void *)zyg_noop_any;
+        bb[1].name = "clearCallingIdentity";
+        bb[1].sig = "()J";
+        bb[1].fn = (void *)zyg_zero_any;
+        bb[2].name = "restoreCallingIdentity";
+        bb[2].sig = "(J)V";
+        bb[2].fn = (void *)zyg_noop_any;
+        if (bbcls) {
+            SAY("APPCHILD: RegisterNatives Binder identity -> ");
+            say_num("", rn(env, bbcls, bb, 3));
+            SAY("\n");
+        }
+    }
+}
+
 /* App children fork through the real Zygote.nativeForkAndSpecialize and then
  * call ZygoteHooks.nativePostForkChild from Java.  QNX hands the child clean
  * file-backed code pages, so re-apply the probe's in-memory patches there
@@ -5084,11 +5412,19 @@ static void zyg_postforkchild(void *env, void *cls, long long token,
         g_patches_applied = 1;
         SAY("APPCHILD: code patches reapplied\n");
     }
-    if (g_real_postforkchild) {
+    if (!is_system_server)
+        register_app_binder_natives(env);
+    if (g_real_postforkchild && is_system_server) {
         void (*fn)(void *, void *, long long, int, int, int, void *) =
             (void (*)(void *, void *, long long, int, int, int, void *))
             g_real_postforkchild;
         fn(env, cls, token, flags, is_system_server, is_zygote, isa);
+    } else if (g_real_postforkchild) {
+        /* The QNX app child inherits a runtime whose thread pool was not
+         * torn down like Linux's; the real postForkChild aborts with
+         * "Check failed: thread_pool_ == nullptr".  Keep the inherited
+         * runtime and let handleChildProc start the app. */
+        SAY("APPCHILD: skipping real postForkChild\n");
     } else {
         SAY("APPCHILD: no real postForkChild\n");
     }
@@ -5303,6 +5639,7 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                     SAY("CHILDREG: missing symbol\n");
                 }
             }
+            register_lsocket_natives(env);
             /* libandroid_runtime is loaded by now; its address is above the
              * old 4 MB maps-buffer cutoff, so the earlier interposition pass
              * never patched its GOT.  Without this its pthread_mutex_* calls
@@ -5758,6 +6095,102 @@ static int zyg_fork_system_server(void *env, void *cls, int uid, int gid,
             SAY("ZYGFORK: after_fork\n");
         }
         zyg_child_post_fork(env, runtime_flags);
+    }
+    return pid;
+}
+
+/* The real nativeForkAndSpecialize is the last piece of Zygote that assumes a
+ * Linux process environment; on QNX it trips a stack canary in
+ * libandroid_runtime after the spawn command arrives.  Use a plain fork and
+ * let the Java child path (and our nativePostForkChild hook) do the rest. */
+static int zyg_fork_and_specialize(void *env, void *cls,
+                                   int uid, int gid, void *gids,
+                                   int runtime_flags, void *rlimits,
+                                   int mount_external, void *se_info,
+                                   void *nice_name, void *fds_to_close,
+                                   void *fds_to_ignore, int start_child_zygote,
+                                   void *instruction_set, void *app_data_dir,
+                                   int is_top_app, void *pkg_data,
+                                   void *whitelisted_data, int bind_app_data,
+                                   int bind_app_storage)
+{
+    static int (*qfork)(void);
+    int pid;
+    (void)cls;
+    (void)uid;
+    (void)gid;
+    (void)gids;
+    (void)rlimits;
+    (void)mount_external;
+    (void)se_info;
+    (void)nice_name;
+    (void)fds_to_close;
+    (void)fds_to_ignore;
+    (void)start_child_zygote;
+    (void)app_data_dir;
+    (void)is_top_app;
+    (void)pkg_data;
+    (void)whitelisted_data;
+    (void)bind_app_data;
+    (void)bind_app_storage;
+    if (!qfork) {
+        void *hl = dlopen("/proc/boot/libc.so.3", RTLD_NOW);
+        qfork = hl ? (int (*)(void))dlsym(hl, "fork") : 0;
+        if (!qfork) {
+            hl = dlopen("/proc/boot/libsocket.so.3", RTLD_NOW);
+            qfork = hl ? (int (*)(void))dlsym(hl, "fork") : 0;
+        }
+        if (!qfork) {
+            SAY("ZYGFORKAS: no fork\n");
+            return -1;
+        }
+    }
+    zyg_selfoff_init();
+    pid = qfork();
+    {
+        char b[64];
+        int n = snprintf(b, sizeof(b), "ZYGFORKAS pid=%d\n", pid);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    if (pid == 0) {
+        void *hc = dlopen("liba11compat.so", RTLD_NOW);
+        void (*af)(void) = hc ? (void (*)(void))dlsym(hc, "a11_after_fork") : 0;
+        if (af) {
+            af();
+            SAY("ZYGFORKAS: after_fork\n");
+        }
+        g_patches_applied = 0;
+        g_child_main_pthread = (void *)pthread_self();
+        {
+            void **t = *(void ***)env;
+            void *(*fclass)(void *, const char *) =
+                (void *(*)(void *, const char *))t[6];
+            void *(*gsmid)(void *, void *, const char *, const char *) =
+                (void *(*)(void *, void *, const char *, const char *))t[113];
+            void (*csvm)(void *, void *, void *, ...) =
+                (void (*)(void *, void *, void *, ...))t[141];
+            void *(*newstr)(void *, const char *) =
+                (void *(*)(void *, const char *))t[167];
+            void *(*excp)(void *) = (void *(*)(void *))t[15];
+            void (*excdesc)(void *) = (void (*)(void *))t[16];
+            void (*excclear)(void *) = (void (*)(void *))t[17];
+            void *zc = fclass(env, "com/android/internal/os/Zygote");
+            void *mid = zc ? gsmid(env, zc, "callPostForkChildHooks",
+                                   "(IZZLjava/lang/String;)V") : 0;
+            if (mid) {
+                void *isa = instruction_set ? instruction_set : newstr(env, "arm");
+                csvm(env, zc, mid, runtime_flags, 0, 0, isa);
+                SAY("ZYGFORKAS: postForkChildHooks called\n");
+                if (excp(env)) {
+                    SAY("ZYGFORKAS: postForkChildHooks threw:\n");
+                    excdesc(env);
+                    excclear(env);
+                }
+            } else {
+                SAY("ZYGFORKAS: no postForkChildHooks\n");
+            }
+        }
     }
     return pid;
 }
@@ -6490,6 +6923,7 @@ int main(int argc, char **argv)
         if (rc != JNI_OK)
             done(4);
         set_androidruntime_javavm(vm);
+        set_cursor_window_size(env, 128 * 1024);
         patch_thread_started(h);
         say_num("ART-PROBE: thread-started set -> ", 1);
         if (strcmp(mode, "tlimitjni") == 0) {
@@ -6581,6 +7015,23 @@ int main(int argc, char **argv)
                     SAY("REG: registered ");
                     write(2, regs[ri].tag, strlen(regs[ri].tag));
                     SAY("\n");
+                }
+                {
+                    void **tb = *(void ***)env;
+                    void *(*fc2)(void *, const char *) =
+                        (void *(*)(void *, const char *))tb[6];
+                    int (*rn2)(void *, void *, const void *, int) =
+                        (int (*)(void *, void *, const void *, int))tb[215];
+                    void *lcls = fc2(env, "android/net/LocalSocketImpl");
+                    struct { const char *name; const char *sig; void *fn; } lj;
+                    lj.name = "getPeerCredentials_native";
+                    lj.sig = "(Ljava/io/FileDescriptor;)Landroid/net/Credentials;";
+                    lj.fn = (void *)zyg_peer_credentials;
+                    if (lcls) {
+                        SAY("REG: LocalSocketImpl peerCred -> ");
+                        say_num("", rn2(env, lcls, &lj, 1));
+                        SAY("\n");
+                    }
                 }
             } else {
                 void (*start)(void *) = (void (*)(void *))dlsym(
@@ -6702,6 +7153,7 @@ int main(int argc, char **argv)
                     }
                 }
             }
+            register_lsocket_natives(env);
             {
                 struct zyg_jni_native lmethods[2];
                 int (*reg)(void *, void *, const void *, int) =
@@ -6940,7 +7392,7 @@ int main(int argc, char **argv)
                     }
                 }
                 {
-                    struct zyg_jni_native zmethods[15];
+                    struct zyg_jni_native zmethods[16];
                     void *zcls = fclass(env, "com/android/internal/os/Zygote");
                     zmethods[0].name = "nativeInitNativeState";
                     zmethods[0].sig = "(Z)V";
@@ -6987,9 +7439,13 @@ int main(int argc, char **argv)
                     zmethods[14].name = "nativeForkSystemServer";
                     zmethods[14].sig = "(II[II[[IJJ)I";
                     zmethods[14].fn = (void *)zyg_fork_system_server;
+                    zmethods[15].name = "nativeForkAndSpecialize";
+                    zmethods[15].sig =
+                        "(II[II[[IILjava/lang/String;Ljava/lang/String;[I[IZLjava/lang/String;Ljava/lang/String;Z[Ljava/lang/String;[Ljava/lang/String;ZZ)I";
+                    zmethods[15].fn = (void *)zyg_fork_and_specialize;
                     say_num("ZYG: FindClass Zygote -> ", zcls != 0);
                     say_num("ZYG: RegisterNatives Zygote -> ",
-                            zcls ? reg(env, zcls, zmethods, 15) : -1);
+                            zcls ? reg(env, zcls, zmethods, 16) : -1);
                     if (excp(env)) {
                         SAY("ZYG: Zygote registration threw:\n");
                         excdesc(env);
