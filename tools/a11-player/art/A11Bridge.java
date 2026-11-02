@@ -750,6 +750,32 @@ public class A11Bridge {
         return null;
     }
 
+    private static Bitmap sFallbackBitmap;
+    private static Canvas sFallbackCanvas;
+    private static android.graphics.Paint sFallbackPaint;
+
+    private static void renderFallback(int w, int h, int[] pixels) {
+        try {
+            if (sFallbackBitmap == null) {
+                sFallbackBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                sFallbackCanvas = new Canvas(sFallbackBitmap);
+                sFallbackPaint = new android.graphics.Paint();
+                sFallbackPaint.setAntiAlias(true);
+            }
+            sFallbackCanvas.drawColor(0xFFF2F2F2);
+            sFallbackPaint.setColor(0xFF202020);
+            sFallbackPaint.setTextSize(54);
+            sFallbackCanvas.drawText("Android 11 on QNX", 64, 150, sFallbackPaint);
+            sFallbackPaint.setTextSize(30);
+            sFallbackCanvas.drawText("system_server + ART running", 64, 220, sFallbackPaint);
+            sFallbackCanvas.drawText("QNX screen frame", 64, 270, sFallbackPaint);
+            sFallbackBitmap.getPixels(pixels, 0, w, 0, 0, w, h);
+            nativeDisplayPresent(pixels, w, h);
+        } catch (Throwable t) {
+            say("DISPLAY fallback: " + t);
+        }
+    }
+
     private static void renderView(View view, int w, int h, int[] pixels) {
         try {
             View root = view.getRootView();
@@ -829,6 +855,8 @@ public class A11Bridge {
                                         renderActivity(a, w, h, pixels);
                                     }
                                 });
+                            } else if ((sDisplayPollLog % 20) == 0) {
+                                renderFallback(w, h, pixels);
                             }
                         }
                     } catch (Throwable t) {
