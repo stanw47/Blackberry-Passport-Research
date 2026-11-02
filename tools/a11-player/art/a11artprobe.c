@@ -5726,6 +5726,42 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
     free(pixels);
 }
 
+static void a11_patch_handle_bind_native(void *env, void *cls)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) = (void *(*)(void *, const char *))t[6];
+    void *(*gmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[33];
+    void *at = fc(env, "android/app/ActivityThread");
+    void *mid;
+    void *bridge;
+    (void)cls;
+    if (!at) {
+        SAY("PATCHHB: no ActivityThread\n");
+        return;
+    }
+    mid = gmid(env, at, "handleBindApplication",
+               "(Landroid/app/ActivityThread$AppBindData;)V");
+    if (!mid) {
+        SAY("PATCHHB: no method\n");
+        return;
+    }
+    bridge = dlsym(RTLD_DEFAULT, "artQuickToInterpreterBridge");
+    if (!bridge) {
+        void *h = dlopen("libart.so", RTLD_NOW);
+        bridge = h ? dlsym(h, "artQuickToInterpreterBridge") : 0;
+    }
+    if (!bridge) {
+        SAY("PATCHHB: no interpreter bridge\n");
+        return;
+    }
+    /* Android 11 32-bit ArtMethod: entry_point_from_quick_compiled_code_
+     * is at +0x18 (verified from ClassLinker::SetEntryPointsToInterpreter
+     * and ArtMethod::Invoke in this libart build). */
+    *(void **)((char *)mid + 0x18) = bridge;
+    SAY("PATCHHB: handleBindApplication forced to interpreter\n");
+}
+
 static void register_app_binder_natives(void *env)
 {
     void **t = *(void ***)env;
@@ -5865,7 +5901,7 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                struct zyg_jni_native bn[3];
+                struct zyg_jni_native bn[4];
                 void *bcls = fc(env, "A11Bridge");
                 bn[0].name = "nativeAttachBridge";
                 bn[0].sig = "(ILjava/lang/String;)I";
@@ -5876,9 +5912,12 @@ static void register_app_binder_natives(void *env)
                 bn[2].name = "nativeDisplayPresent";
                 bn[2].sig = "([III)V";
                 bn[2].fn = (void *)a11_display_present_native;
+                bn[3].name = "nativePatchHandleBind";
+                bn[3].sig = "()V";
+                bn[3].fn = (void *)a11_patch_handle_bind_native;
                 if (bcls) {
                     SAY("APPCHILD: RegisterNatives A11Bridge -> ");
-                    say_num("", rn(env, bcls, bn, 3));
+                    say_num("", rn(env, bcls, bn, 4));
                     SAY("\n");
                 } else {
                     SAY("APPCHILD: no A11Bridge class\n");

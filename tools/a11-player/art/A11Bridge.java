@@ -665,6 +665,8 @@ public class A11Bridge {
 
     private static native void nativeDisplayPresent(int[] pixels, int w, int h);
 
+    private static native void nativePatchHandleBind();
+
     private static boolean sDisplayStarted;
     private static int sDisplayPollLog;
     private static volatile View sHomeView;
@@ -927,6 +929,13 @@ public class A11Bridge {
                             + " lifecycle=" + gl.invoke(args[0]));
                 } catch (Throwable t) {
                     say("set transaction token: " + t);
+                }
+            }
+            if ("bindApplication".equals(name)) {
+                try {
+                    nativePatchHandleBind();
+                } catch (Throwable t) {
+                    say("patch handleBind: " + t);
                 }
             }
             Method m = findIatMethod(name, n);
