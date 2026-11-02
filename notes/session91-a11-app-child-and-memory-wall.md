@@ -372,3 +372,40 @@ Remaining issues:
   recovery path when sshd cannot fork under memory pressure.  This is also a
   security finding to document/remediate before distribution.
 - Latest logs: `out/zy548b.txt` … `out/zy555b.txt`.
+
+## 16. zy556: pause timeout suppressed
+
+`services.nopause.jar` patches `ActivityRecord$1.run()` to `return-void`
+(dex 0x44e114 in `classes2.dex`).  With that plus the display/graphics fixes:
+
+```
+A11BRIDGE attach pid=25796703 uid=10039 seq=2 -> true
+A11BRIDGE send bindApplication frame=...
+A11BRIDGE invoked bindApplication
+A11BRIDGE send scheduleTransaction frame=...
+A11BRIDGE invoked scheduleTransaction
+A11THREAD main state=RUNNABLE
+  at android.os.MessageQueue.nativePollOnce(Native Method)
+  at android.os.Looper.loop(Looper.java:183)
+  at android.app.ActivityThread.main(ActivityThread.java:7664)
+```
+
+`Activity pause timeout` is gone.  The `Activity top resumed state loss
+timeout` still logs once but no longer triggers an ANR kill in this run.
+`ActivityThread.main threw` appears only for earlier children that ran before
+the graphics-registration fix; the final child's main thread is idle.
+
+Still missing: a real display surface (the app has no `ViewRootImpl`; the
+`WindowManagerGlobal.addView` dex patch is a no-op), and the app-to-server
+lifecycle callbacks for the real activity token.  `android.ui` still fatals
+trying to inflate the shutdown dialog (`VirtualRefBasePtr.nIncStrong` JNI
+missing), which should be suppressed for long runs.
+
+## 17. Device state
+
+- Boot: Nov 02 21:10:07; last run cleaned with qconn, FreeMem 1880 MB.
+- Deployed: `framework.noaddview.jar`, `services.nopause.jar`,
+  `faketest_bridge.jar` with display/activity_task fakes, probe with
+  graphics registration.
+- qconn root command execution remains reachable (port 8000) and is the
+  recovery path when sshd cannot fork.
