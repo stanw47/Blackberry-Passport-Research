@@ -5732,20 +5732,28 @@ static void a11_patch_handle_bind_native(void *env, void *cls)
     void *(*fc)(void *, const char *) = (void *(*)(void *, const char *))t[6];
     void *(*gmid)(void *, void *, const char *, const char *) =
         (void *(*)(void *, void *, const char *, const char *))t[33];
-    void *at = fc(env, "android/app/ActivityThread");
-    void *mid;
+    void (*excclear)(void *) = (void (*)(void *))t[17];
+    struct { const char *cls; const char *name; const char *sig; } targets[] = {
+        {"android/app/ActivityThread", "handleBindApplication",
+         "(Landroid/app/ActivityThread$AppBindData;)V"},
+        {"android/app/ActivityThread", "handleLaunchActivity",
+         "(Landroid/app/ActivityThread$ActivityClientRecord;"
+         "Landroid/app/servertransaction/PendingTransactionActions;"
+         "Landroid/content/Intent;)Landroid/app/Activity;"},
+        {"android/app/ActivityThread", "performLaunchActivity",
+         "(Landroid/app/ActivityThread$ActivityClientRecord;"
+         "Landroid/content/Intent;)Landroid/app/Activity;"},
+        {"android/app/ActivityThread", "handleResumeActivity",
+         "(Landroid/os/IBinder;ZZLjava/lang/String;)V"},
+        {"android/app/servertransaction/TransactionExecutor", "execute",
+         "(Landroid/app/servertransaction/ClientTransaction;)V"},
+        {"android/app/servertransaction/LaunchActivityItem", "execute",
+         "(Landroid/app/ClientTransactionHandler;Landroid/os/IBinder;"
+         "Landroid/app/servertransaction/PendingTransactionActions;)V"},
+    };
     void *bridge;
+    size_t i;
     (void)cls;
-    if (!at) {
-        SAY("PATCHHB: no ActivityThread\n");
-        return;
-    }
-    mid = gmid(env, at, "handleBindApplication",
-               "(Landroid/app/ActivityThread$AppBindData;)V");
-    if (!mid) {
-        SAY("PATCHHB: no method\n");
-        return;
-    }
     bridge = dlsym(RTLD_DEFAULT, "artQuickToInterpreterBridge");
     if (!bridge) {
         void *h = dlopen("libart.so", RTLD_NOW);
@@ -5758,8 +5766,26 @@ static void a11_patch_handle_bind_native(void *env, void *cls)
     /* Android 11 32-bit ArtMethod: entry_point_from_quick_compiled_code_
      * is at +0x18 (verified from ClassLinker::SetEntryPointsToInterpreter
      * and ArtMethod::Invoke in this libart build). */
-    *(void **)((char *)mid + 0x18) = bridge;
-    SAY("PATCHHB: handleBindApplication forced to interpreter\n");
+    for (i = 0; i < sizeof(targets) / sizeof(targets[0]); i++) {
+        void *c = fc(env, targets[i].cls);
+        void *mid = c ? gmid(env, c, targets[i].name, targets[i].sig) : 0;
+        if (mid) {
+            *(void **)((char *)mid + 0x18) = bridge;
+            SAY("PATCHHB: forced ");
+            write(2, targets[i].cls, strlen(targets[i].cls));
+            SAY(".");
+            write(2, targets[i].name, strlen(targets[i].name));
+            SAY("\n");
+        } else {
+            SAY("PATCHHB: missing ");
+            write(2, targets[i].cls, strlen(targets[i].cls));
+            SAY(".");
+            write(2, targets[i].name, strlen(targets[i].name));
+            SAY("\n");
+            if (excclear)
+                excclear(env);
+        }
+    }
 }
 
 static void register_app_binder_natives(void *env)
