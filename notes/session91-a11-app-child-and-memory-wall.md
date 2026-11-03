@@ -869,3 +869,40 @@ changed from the raw fallback frame (`sum=3947969132479360`) to the rendered
 TextView frame.  The captured frame (`out/homescreen2.png`) shows
 "Android 11 on QNX" drawn by the real `android.widget.TextView` inside the
 launched `a11.home.Home` Activity.
+
+## 25. zy625-zy627: the visible-window problem
+
+`zy625` added QNX screen property checks after the second frame change:
+
+```
+DISPLAY: win vis=0 focus=0 pos=0,0 size=1280,720 z=0
+```
+
+The Activity is rendering, but the app child's top-level window is **not
+visible** under the BB10 window manager; posting to it eventually blocks once
+its two buffers are exhausted.  `zy626` therefore introduced `a11dispd`, a
+standalone devuser process that creates a screen window and reports:
+
+```
+wm context rc=-1
+app context rc=0
+window rc=0
+buffers rc=0
+set visible rc=0
+set zorder rc=0
+win vis=1 focus=0 pos=0,0 size=1280,720 z=0
+listening on 127.0.0.1:4470
+```
+
+So an application-context window *can* be visible; it is the a11artprobe app
+child's window that the WM hides.  `a11dispd` listens on 127.0.0.1:4470 and
+accepts `A11D` frames (header + ARGB8888 pixels), converts them to QNX RGBA,
+and posts them to its visible window.
+
+`zy626` also exposed a second bug: the first frame was sent synchronously from
+the UI thread, and the second (TextView) frame stalled inside the blocking
+3.7 MB socket write.  `zy627` moves the transfer to a dedicated QNX pthread
+with a one-slot pending frame, `MSG_NOSIGNAL`, `SO_SNDTIMEO`, and retry/drop
+logic.  The app child now skips posting to its invisible local window unless
+`A11_LOCAL_DISPLAY=1`, so the UI thread cannot block on the hidden window's
+buffer starvation.

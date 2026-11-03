@@ -51,6 +51,18 @@ def run(c, cmd, timeout=120):
     return out.decode(errors="replace")
 
 
+def root(c, script, timeout=120):
+    """Run a ksh script through /base/bin/__root (AutoRoot v4 root channel)."""
+    stdin, o, e = c.exec_command("/base/bin/__root", timeout=timeout)
+    if not script.endswith("\n"):
+        script += "\n"
+    stdin.write(script)
+    stdin.flush()
+    stdin.channel.shutdown_write()
+    out = o.read() + e.read()
+    return out.decode(errors="replace")
+
+
 def put(c, local, remote):
     sftp = c.open_sftp()
     sftp.put(local, remote)
@@ -72,6 +84,9 @@ def main():
         cmd = sys.argv[1]
         if cmd == "run":
             sys.stdout.write(run(c, sys.argv[2], timeout=int(os.environ.get("BB_TIMEOUT", "120"))))
+        elif cmd == "root":
+            sys.stdout.write(root(c, sys.argv[2],
+                                  timeout=int(os.environ.get("BB_TIMEOUT", "120"))))
         elif cmd == "put":
             put(c, sys.argv[2], sys.argv[3])
             print("put %s -> %s" % (sys.argv[2], sys.argv[3]))

@@ -5662,8 +5662,227 @@ static int a11_display_init_native(void *env, void *cls)
         SAY("DISPLAY: screen_create_window_buffers failed\n");
         return -3;
     }
+    {
+        int visible = 1;
+        int zorder = 1000;
+        screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_VISIBLE,
+                                      &visible);
+        screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_ZORDER,
+                                      &zorder);
+    }
     SAY("DISPLAY: QNX screen window ready 1280x720\n");
     return 0;
+}
+
+/* Send frames to a11dispd, which owns a visible screen window (the app
+ * child's own window is hidden by the BB10 window manager).  The socket send
+ * runs on a private thread: a 3.7 MB write from the UI thread can block for
+ * seconds and froze the main looper in zy626.  Only changed frames are
+ * copied/queued; a static home screen therefore costs one transfer. */
+#define A11_DISP_MAX_W 1280
+#define A11_DISP_MAX_H 720
+
+static int g_disp_fd = -1;
+static int g_disp_sends;
+static int g_disp_thread_started;
+static int g_disp_lock_inited;
+static pthread_t g_disp_thread;
+static pthread_mutex_t g_disp_lock;
+static int *g_disp_buf;
+static int *g_disp_sendbuf;
+static int g_disp_w;
+static int g_disp_h;
+static volatile int g_disp_pending;
+static unsigned long long g_disp_pending_sum;
+static unsigned long long g_disp_sent_sum;
+static int g_disp_sent_valid;
+static unsigned long long g_disp_failed_sum;
+static int g_disp_failed;
+
+static int a11_disp_send_all(int fd, const void *buf, size_t len)
+{
+    const char *p = (const char *)buf;
+    while (len) {
+        ssize_t n = send(fd, p, len, MSG_NOSIGNAL);
+        if (n < 0)
+            return -1;
+        if (n == 0)
+            return -1;
+        p += n;
+        len -= (size_t)n;
+    }
+    return 0;
+}
+
+static int a11_disp_connect(void)
+{
+    struct sockaddr_in sa;
+    struct timeval tv;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+    tv.tv_sec = 3;
+    tv.tv_usec = 0;
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(4470);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static void a11_disp_requeue(int w, int h)
+{
+    pthread_mutex_lock(&g_disp_lock);
+    if (!g_disp_pending) {
+        memcpy(g_disp_buf, g_disp_sendbuf, (size_t)w * (size_t)h * 4);
+        g_disp_w = w;
+        g_disp_h = h;
+        g_disp_pending = 1;
+    }
+    pthread_mutex_unlock(&g_disp_lock);
+}
+
+static void *a11_disp_thread_main(void *arg)
+{
+    uint32_t hdr[4];
+    int retries = 0;
+    (void)arg;
+    for (;;) {
+        int w = 0, h = 0;
+        unsigned long long sum = 0;
+        int have = 0;
+        pthread_mutex_lock(&g_disp_lock);
+        if (g_disp_pending) {
+            w = g_disp_w;
+            h = g_disp_h;
+            sum = g_disp_pending_sum;
+            memcpy(g_disp_sendbuf, g_disp_buf, (size_t)w * (size_t)h * 4);
+            g_disp_pending = 0;
+            have = 1;
+            retries = 0;
+        }
+        pthread_mutex_unlock(&g_disp_lock);
+        if (!have) {
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 100 * 1000 * 1000;
+            nanosleep(&ts, 0);
+            continue;
+        }
+        if (g_disp_fd < 0)
+            g_disp_fd = a11_disp_connect();
+        if (g_disp_fd >= 0) {
+            hdr[0] = 0x41313144u;
+            hdr[1] = (uint32_t)w;
+            hdr[2] = (uint32_t)h;
+            hdr[3] = (uint32_t)(w * h * 4);
+            if (a11_disp_send_all(g_disp_fd, hdr, sizeof(hdr)) == 0 &&
+                a11_disp_send_all(g_disp_fd, g_disp_sendbuf,
+                                  (size_t)w * (size_t)h * 4) == 0) {
+                pthread_mutex_lock(&g_disp_lock);
+                g_disp_sent_sum = sum;
+                g_disp_sent_valid = 1;
+                g_disp_failed = 0;
+                g_disp_sends++;
+                pthread_mutex_unlock(&g_disp_lock);
+                {
+                    char b[96];
+                    int n = snprintf(b, sizeof(b),
+                                     "DISPLAY: sent frame to a11dispd n=%d\n",
+                                     g_disp_sends);
+                    if (n > 0)
+                        write(2, b, (size_t)n);
+                }
+                continue;
+            }
+            close(g_disp_fd);
+            g_disp_fd = -1;
+        }
+        retries++;
+        if (retries == 1 || (retries % 10) == 0) {
+            char b[96];
+            int n = snprintf(b, sizeof(b),
+                             "DISPLAY: a11dispd send retry %d\n", retries);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+        if (retries < 30) {
+            a11_disp_requeue(w, h);
+            {
+                struct timespec ts;
+                ts.tv_sec = 0;
+                ts.tv_nsec = 500 * 1000 * 1000;
+                nanosleep(&ts, 0);
+            }
+        } else {
+            pthread_mutex_lock(&g_disp_lock);
+            g_disp_failed = 1;
+            g_disp_failed_sum = sum;
+            pthread_mutex_unlock(&g_disp_lock);
+            {
+                char b[96];
+                int n = snprintf(b, sizeof(b),
+                                 "DISPLAY: a11dispd send gave up\n");
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            }
+        }
+    }
+    return 0;
+}
+
+static void a11_disp_enqueue(const int *pixels, int w, int h)
+{
+    unsigned long long sum = 0;
+    int i;
+    if (!pixels || w <= 0 || h <= 0 ||
+        w > A11_DISP_MAX_W || h > A11_DISP_MAX_H)
+        return;
+    for (i = 0; i < w * h; i += 31)
+        sum += (unsigned int)pixels[i];
+    if (!g_disp_lock_inited) {
+        pthread_mutex_init(&g_disp_lock, 0);
+        g_disp_lock_inited = 1;
+    }
+    if (!g_disp_buf) {
+        g_disp_buf = (int *)malloc((size_t)A11_DISP_MAX_W *
+                                   (size_t)A11_DISP_MAX_H * sizeof(int));
+        g_disp_sendbuf = (int *)malloc((size_t)A11_DISP_MAX_W *
+                                       (size_t)A11_DISP_MAX_H * sizeof(int));
+        if (!g_disp_buf || !g_disp_sendbuf)
+            return;
+    }
+    if (!g_disp_thread_started) {
+        g_disp_thread_started = 1;
+        if (pthread_create(&g_disp_thread, 0, a11_disp_thread_main, 0) != 0) {
+            g_disp_thread_started = 0;
+            return;
+        }
+    }
+    pthread_mutex_lock(&g_disp_lock);
+    if (g_disp_failed && sum == g_disp_failed_sum) {
+        pthread_mutex_unlock(&g_disp_lock);
+        return;
+    }
+    if (g_disp_sent_valid && sum == g_disp_sent_sum && !g_disp_pending) {
+        pthread_mutex_unlock(&g_disp_lock);
+        return;
+    }
+    if (g_disp_pending && sum == g_disp_pending_sum) {
+        pthread_mutex_unlock(&g_disp_lock);
+        return;
+    }
+    memcpy(g_disp_buf, pixels, (size_t)w * (size_t)h * sizeof(int));
+    g_disp_w = w;
+    g_disp_h = h;
+    g_disp_pending_sum = sum;
+    g_disp_pending = 1;
+    pthread_mutex_unlock(&g_disp_lock);
 }
 
 static void a11_display_present_native(void *env, void *cls, void *arr,
@@ -5697,6 +5916,7 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
     if (!pixels)
         return;
     getreg(env, arr, 0, w * h, pixels);
+    a11_disp_enqueue(pixels, w, h);
     {
         static int shown;
         if (!shown) {
@@ -5730,8 +5950,42 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
                              fsum, changes);
                 if (n > 0)
                     write(2, b, (size_t)n);
+                if (changes == 2) {
+                    int vis = -1, focus = -1, pos[2] = {-1, -1};
+                    int size2[2] = {-1, -1}, z = -1;
+                    screen_get_window_property_iv(g_screen_win,
+                                                  SCREEN_PROPERTY_VISIBLE,
+                                                  &vis);
+                    /* 84 == SCREEN_PROPERTY_FOCUS; the QNX 6.5 SDK header
+                     * used by the build predates the rename. */
+                    screen_get_window_property_iv(g_screen_win, 84, &focus);
+                    screen_get_window_property_iv(g_screen_win,
+                                                  SCREEN_PROPERTY_POSITION,
+                                                  pos);
+                    screen_get_window_property_iv(g_screen_win,
+                                                  SCREEN_PROPERTY_SIZE,
+                                                  size2);
+                    screen_get_window_property_iv(g_screen_win,
+                                                  SCREEN_PROPERTY_ZORDER,
+                                                  &z);
+                    n = snprintf(b, sizeof(b),
+                                 "DISPLAY: win vis=%d focus=%d pos=%d,%d "
+                                 "size=%d,%d z=%d\n",
+                                 vis, focus, pos[0], pos[1],
+                                 size2[0], size2[1], z);
+                    if (n > 0)
+                        write(2, b, (size_t)n);
+                }
             }
         }
+    }
+    /* The app child's own window is invisible under the BB10 window manager
+     * (vis=0), and posting to it blocks the UI once its two buffers are
+     * exhausted.  a11dispd owns the visible window, so skip local posting
+     * unless explicitly requested for debugging. */
+    if (!getenv("A11_LOCAL_DISPLAY")) {
+        free(pixels);
+        return;
     }
     for (y = 0; y < h; y++) {
         uint32_t *dst = (uint32_t *)((char *)ptr + (size_t)y * stride);
