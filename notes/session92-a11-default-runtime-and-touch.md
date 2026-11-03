@@ -115,3 +115,44 @@ was still alive during the successful A11 icon tap, so the safe claim is:
    player/`android_resmgr` control path.
 3. Spawn target apps as separate processes and route input/display per app.
 4. Add BB10 icon registration for staged APKs.
+
+## Boot test 1 (19:05) and correction
+
+The addon was exercised by a real reboot:
+
+```text
+=== Tue Nov 03 19:05:03 ICT 2026 a11 addon start ===
+a11 shell installed
+starting 4.3 stop loop
+```
+
+The shell was installed and the stop loop started, but the addon then used
+`on -u devuser a11_boot.sh` (without `-d`).  The addon process ended up
+`SIGSUSPEND` and A11 never started; the shell stayed green.  The stop loop
+killed `android_resmgr`/the 4.3 player, which also removed the BB10
+brightness/power integration and left the runtime un-restartable until reboot.
+This is a real regression: do **not** use the stop loop while brightness and
+power metadata are needed.
+
+Corrections applied:
+
+- Addon now uses
+  `on -d -u devuser /bin/sh /accounts/devuser/a11art/a11_boot.sh`.
+- `a11_boot.sh` uses `/dev/shmem/a11_boot.lock` plus `pidin` checks so
+  repeated calls cannot start multiple zygotes.
+- `/var/rootdata/a11_stop43` is removed and `/var/rootdata/a11_stop43_off`
+  exists; the stop loop is disabled.  The 4.3 service layer is allowed to
+  start for brightness/metadata, while the custom shell still sends app
+  launches to A11.
+- A11 was started manually for the current boot (`a11dispd` +
+  `a11artprobe`).
+
+## Battery / power note
+
+The unit was on a computer USB port and reported charging while slowly
+draining.  A standard USB data port may supply less current than the Passport
+consumes with the screen and radios active; use a higher-current wall charger
+or powered hub for runtime testing.  The A11 display thread still renders on a
+50 ms cadence and the shell input thread polls on a 10 ms cadence; reduce these
+for idle battery once the boot path is stable.
+
