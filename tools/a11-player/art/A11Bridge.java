@@ -489,10 +489,66 @@ public class A11Bridge {
         }
     }
 
+    private static final class ContentProviderBinder extends Binder {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+            try {
+                if (reply != null) {
+                    reply.writeNoException();
+                    reply.writeInt(0); /* null Bundle for Settings calls */
+                }
+                return true;
+            } catch (Throwable t) {
+                say("provider transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
+    private static void writeSettingsHolder(Parcel reply) {
+        try {
+            Class<?> pic = Class.forName("android.content.pm.ProviderInfo");
+            java.lang.reflect.Constructor<?> pc = pic.getDeclaredConstructor();
+            pc.setAccessible(true);
+            Object pi = pc.newInstance();
+            setField(pi, "authority", "settings");
+            setField(pi, "packageName", "android");
+            setField(pi, "name", "SettingsProvider");
+            setField(pi, "processName", "android");
+            setField(pi, "enabled", Boolean.TRUE);
+            setField(pi, "exported", Boolean.TRUE);
+            Class<?> aic = Class.forName("android.content.pm.ApplicationInfo");
+            java.lang.reflect.Constructor<?> ac = aic.getDeclaredConstructor();
+            ac.setAccessible(true);
+            Object ai = ac.newInstance();
+            setField(ai, "packageName", "android");
+            setField(ai, "uid", 1000);
+            setField(pi, "applicationInfo", ai);
+            Method wp = pic.getMethod("writeToParcel", Parcel.class, int.class);
+            wp.invoke(pi, reply, 0);
+        } catch (InvocationTargetException e) {
+            say("settings holder threw " + e.getCause());
+            if (e.getCause() != null) {
+                e.getCause().printStackTrace();
+            }
+        } catch (Throwable t) {
+            say("settings holder failed " + t.getClass().getName() + " " + t);
+        }
+        reply.writeStrongBinder(new ContentProviderBinder());
+        reply.writeStrongBinder(null);
+        reply.writeInt(1);
+    }
+
+    private static int sTransLog;
+
     private static final class AMBinder implements IBinder {
         @Override
         public boolean transact(int code, Parcel data, Parcel reply, int flags)
                 throws RemoteException {
+            if (sTransLog < 60) {
+                sTransLog++;
+                say("AM transact code=" + code);
+            }
             if (code == attachCode()) {
                 try {
                     /* The app-side Parcel and the system_server Parcel are not
@@ -548,6 +604,14 @@ public class A11Bridge {
                     startAttach();
                     return true;
                 }
+            }
+            if (code == 22) { /* getContentProvider */
+                if (reply != null) {
+                    reply.writeNoException();
+                    reply.writeInt(1); /* typed ContentProviderHolder follows */
+                    writeSettingsHolder(reply);
+                }
+                return true;
             }
             if (reply != null) {
                 reply.writeNoException();
@@ -1079,6 +1143,46 @@ public class A11Bridge {
      * invoke handleBindApplication through nativeHandleBind on the main
      * thread.  This avoids both H.dispatchMessage and Method.invoke, which
      * currently surface a corrupted pending-exception object. */
+    private static Object sLoadedApk;
+
+    /* Minimal bind: set just enough ActivityThread/Instrumentation state for
+     * performLaunchActivity, without running handleBindApplication (which
+     * still dies in the QNX/ART exception path). */
+    private static void minimalBind(final Object at, final Object data) {
+        try {
+            Object instr = Class.forName("android.app.Instrumentation")
+                    .getDeclaredConstructor().newInstance();
+            setField(instr, "mThread", at);
+            setField(at, "mInstrumentation", instr);
+            setField(at, "mBoundApplication", data);
+            Object cfg = getField(data, "config");
+            if (cfg != null) {
+                setField(at, "mConfiguration", cfg);
+                setField(at, "mCompatConfiguration", cfg);
+                say("MINIBIND config installed");
+            }
+            say("MINIBIND instrumentation ok");
+            if (sLoadedApk != null) {
+                Method ma = sLoadedApk.getClass().getMethod("makeApplication",
+                        boolean.class,
+                        Class.forName("android.app.Instrumentation"));
+                Object app = ma.invoke(sLoadedApk, Boolean.FALSE, instr);
+                setField(at, "mInitialApplication", app);
+                say("MINIBIND app=" + app);
+            } else {
+                say("MINIBIND no LoadedApk");
+            }
+        } catch (InvocationTargetException e) {
+            say("MINIBIND threw " + e.getCause());
+            if (e.getCause() != null) {
+                e.getCause().printStackTrace();
+            }
+        } catch (Throwable t) {
+            say("MINIBIND failed " + t.getClass().getName() + " " + t);
+            t.printStackTrace();
+        }
+    }
+
     private static void deliverBind(final Object[] args) {
         try {
             Class<?> dc = Class.forName("android.app.ActivityThread$AppBindData");
@@ -1153,6 +1257,7 @@ public class A11Bridge {
                         try {
                             say("PREBIND uid=" + Process.myUid());
                             Object l = gpc.invoke(at, bindAppInfo, bindCompat);
+                            sLoadedApk = l;
                             say("PREBIND LoadedApk ok " + l);
                         } catch (InvocationTargetException e) {
                             say("PREBIND LoadedApk threw " + e.getCause());
@@ -1173,12 +1278,30 @@ public class A11Bridge {
                 @Override
                 public void run() {
                     try {
-                        nativeHandleBind(at, data);
+                        Class<?> dmg = Class.forName(
+                                "android.hardware.display.DisplayManagerGlobal");
+                        Method gi = dmg.getMethod("getInstance");
+                        Object inst = gi.invoke(null);
+                        say("PREBIND DisplayManagerGlobal ok " + inst);
+                        Method gdi = dmg.getMethod("getDisplayInfo", int.class);
+                        Object info = gdi.invoke(inst, 0);
+                        say("PREBIND DisplayInfo ok " + info);
+                    } catch (InvocationTargetException e) {
+                        say("PREBIND DisplayManagerGlobal threw " + e.getCause());
+                        if (e.getCause() != null) {
+                            e.getCause().printStackTrace();
+                        }
                     } catch (Throwable t) {
-                        say("BIND java threw " + t.getClass().getName()
-                                + " " + t);
+                        say("PREBIND DisplayManagerGlobal failed "
+                                + t.getClass().getName() + " " + t);
                         t.printStackTrace();
                     }
+                }
+            });
+            h.post(new Runnable() {
+                @Override
+                public void run() {
+                    minimalBind(at, data);
                 }
             });
         } catch (Throwable t) {
@@ -1786,7 +1909,8 @@ public class A11Bridge {
             }
             IBinder zero = new ZeroBinder();
             String[] zeros = {"network_management", "mount", "connectivity",
-                    "permissionmgr", "platform_compat"};
+                    "permissionmgr", "platform_compat", "window", "permission",
+                    "statusbar", "input", "user", "appops"};
             for (int i = 0; i < zeros.length; i++) {
                 if (o instanceof Map) {
                     ((Map) o).put(zeros[i], zero);
@@ -1893,6 +2017,37 @@ public class A11Bridge {
             }, "a11bridge-dump");
             dump.setDaemon(true);
             dump.start();
+            try {
+                Class<?> sg = Class.forName("android.provider.Settings$Global");
+                Field nvc = findField(sg, "sNameValueCache");
+                if (nvc != null) {
+                    nvc.setAccessible(true);
+                    Object cache = nvc.get(null);
+                    Field mv = cache == null ? null : findField(cache.getClass(), "mValues");
+                    if (mv != null) {
+                        mv.setAccessible(true);
+                        Object m = mv.get(cache);
+                        if (m instanceof java.util.Map) {
+                            ((java.util.Map) m).put("render_shadows_in_compositor", "1");
+                            ((java.util.Map) m).put("force_resizable_activities", "0");
+                            say("SETTINGS cache primed");
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                say("SETTINGS prime: " + t);
+            }
+            try {
+                Field rf = findField(Class.forName("android.view.ThreadedRenderer"),
+                        "sRendererDisabled");
+                if (rf != null) {
+                    rf.setAccessible(true);
+                    rf.setBoolean(null, true);
+                    say("DISPLAY ThreadedRenderer disabled");
+                }
+            } catch (Throwable t) {
+                say("DISPLAY renderer: " + t);
+            }
             try {
                 startDisplay();
             } catch (Throwable t) {

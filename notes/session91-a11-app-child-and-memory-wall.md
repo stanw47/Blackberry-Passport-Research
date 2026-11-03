@@ -723,3 +723,58 @@ A11BRIDGE DISPLAY raw home frame 1280x720
 which is required by JNI; it still reports AppBindData, confirming ART's
 thread exception slot itself holds the bind argument when the later failures
 occur.
+
+## 23. zy607-zy615: the home Activity is instantiated
+
+`deliverBind` now pre-creates the LoadedApk on the main thread and runs a
+`minimalBind` instead of `handleBindApplication`:
+
+```
+MINIBIND instrumentation ok
+MINIBIND app=android.app.Application@...
+```
+
+The launch transaction then reaches `ActivityThread.handleLaunchActivity` and
+`performLaunchActivity`, creates `a11.home.Home`, and enters
+`Activity.attach` / `PhoneWindow.<init>`.  The current failure is precise:
+
+```
+LAUNCH threw java.lang.RuntimeException: Unable to start activity
+  ComponentInfo{a11.home/a11.home.Home}: java.lang.NullPointerException:
+  ... IContentProvider.call(...) on a null object reference
+    at android.provider.Settings$NameValueCache.getStringForUser(Settings.java:2769)
+    at android.provider.Settings$Global.getInt(Settings.java:13689)
+    at com.android.internal.policy.PhoneWindow.<init>(PhoneWindow.java:348)
+    at android.app.Activity.attach(Activity.java:7897)
+    at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3383)
+```
+
+`Settings.Global.getInt(DEVELOPMENT_RENDER_SHADOWS_IN_COMPOSITOR)` needs the
+settings content provider.  The app has no real provider; `getContentProvider`
+transaction 22 is handled in `AMBinder` with a fabricated
+`ContentProviderHolder`, but the holder's provider still comes back null
+(the ProviderInfo parcel is not being consumed as expected).  Priming
+`Settings$Global.sNameValueCache.mValues` was attempted
+(`SETTINGS cache primed`) but the provider call still happens.
+
+What already works in this run:
+
+```
+MINIBIND config installed
+MINIBIND instrumentation ok
+MINIBIND app=android.app.Application@...
+PREBIND DisplayManagerGlobal ok
+PREBIND DisplayInfo ok null
+AM transact code=22
+```
+
+and the QNX raw home frame is still live:
+
+```
+DISPLAY: first frame sum=3947969132479360
+A11BRIDGE DISPLAY raw home frame 1280x720
+```
+
+The next concrete fix is either to make the fabricated ContentProviderHolder
+parcel exact (ProviderInfo + provider binder) or patch
+`PhoneWindow.<init>` to skip the two `Settings.Global.getInt` lookups.
