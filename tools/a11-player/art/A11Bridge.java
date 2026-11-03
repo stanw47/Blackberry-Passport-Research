@@ -739,6 +739,8 @@ public class A11Bridge {
     private static boolean sDisplayStarted;
     private static int sDisplayPollLog;
     private static String sLastMainTop;
+    private static int sMainStuck;
+    private static int sMainDumps;
     private static final String[] sTraceRing = new String[256];
     private static int sTraceIdx;
 
@@ -803,6 +805,8 @@ public class A11Bridge {
     private static volatile View sHomeView;
     private static Bitmap sDisplayBitmap;
     private static Canvas sDisplayCanvas;
+    private static int sRenderLog;
+    private static int sFrameDump;
 
     public static void setHomeView(View v) {
         sHomeView = v;
@@ -959,6 +963,43 @@ public class A11Bridge {
             root.draw(sDisplayCanvas);
             sDisplayBitmap.getPixels(pixels, 0, w, 0, 0, w, h);
             nativeDisplayPresent(pixels, w, h);
+            long sum = 0;
+            int nz = 0;
+            for (int i = 0; i < pixels.length; i += 31) {
+                int v = pixels[i];
+                sum = sum * 31 + v;
+                if ((v & 0x00FFFFFF) != 0) {
+                    nz++;
+                }
+            }
+            sRenderLog++;
+            if ((sRenderLog % 20) == 1) {
+                say("DISPLAY render view sum=" + sum + " nz=" + nz
+                        + " n=" + sRenderLog);
+            }
+            if (sFrameDump == 0) {
+                sFrameDump = 1;
+                try {
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(
+                            "/accounts/devuser/a11art/homescreen.ppm");
+                    fo.write(("P6\n" + w + " " + h + "\n255\n")
+                            .getBytes("ISO-8859-1"));
+                    byte[] row = new byte[w * 3];
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            int v = pixels[y * w + x];
+                            row[x * 3] = (byte) ((v >> 16) & 0xff);
+                            row[x * 3 + 1] = (byte) ((v >> 8) & 0xff);
+                            row[x * 3 + 2] = (byte) (v & 0xff);
+                        }
+                        fo.write(row);
+                    }
+                    fo.close();
+                    say("DISPLAY frame dumped");
+                } catch (Throwable t2) {
+                    say("DISPLAY dump: " + t2);
+                }
+            }
         } catch (Throwable t) {
             say("DISPLAY render: " + t);
             t.printStackTrace();
@@ -1050,10 +1091,23 @@ public class A11Bridge {
                                             ? mst[0].toString() : "(empty)";
                                     if (!top.equals(sLastMainTop)) {
                                         sLastMainTop = top;
+                                        sMainStuck = 0;
                                         say("MAINTRACE " + mt.getState()
                                                 + " top=" + top + " | "
                                                 + (mst.length > 1
                                                         ? mst[1].toString() : "-"));
+                                    } else {
+                                        sMainStuck++;
+                                    }
+                                    if (sMainStuck == 40 && sMainDumps < 4) {
+                                        sMainDumps++;
+                                        say("MAINDUMP pid=" + Process.myPid()
+                                                + " state=" + mt.getState()
+                                                + " frames=" + mst.length);
+                                        int lim = Math.min(mst.length, 18);
+                                        for (int i = 0; i < lim; i++) {
+                                            say("MAINDUMP   at " + mst[i]);
+                                        }
                                     }
                                 }
                             } catch (Throwable ignored) {
@@ -1829,6 +1883,7 @@ public class A11Bridge {
                     Method wp = dic.getMethod("writeToParcel", Parcel.class, int.class);
                     if (reply != null) {
                         reply.writeNoException();
+                        reply.writeInt(1); /* typed DisplayInfo follows */
                         wp.invoke(di, reply, 0);
                     }
                     return true;
@@ -1876,8 +1931,61 @@ public class A11Bridge {
         if (sAppInstalled) return;
         sAppInstalled = true;
         installUncaughtHandler();
+        /* The app child inherits the zygote/system_server ServiceManager
+         * singleton and cache across fork().  That singleton is a real
+         * BinderProxy into the emulated /dev/binder, and every getService()
+         * miss blocks forever in checkService (AccessibilityManager does this
+         * from TextView.<init>).  Drop both so getService() goes through
+         * BinderInternal.getContextObject() -> FakeServiceManager and unknown
+         * names simply return null. */
+        try {
+            Class<?> sm0 = Class.forName("android.os.ServiceManager");
+            Field c0 = sm0.getDeclaredField("sCache");
+            c0.setAccessible(true);
+            Object co0 = c0.get(null);
+            if (co0 instanceof Map) {
+                ((Map) co0).clear();
+            }
+            Field ss0 = sm0.getDeclaredField("sServiceManager");
+            ss0.setAccessible(true);
+            ss0.set(null, null);
+            Class<?> fs0 = Class.forName("FakeServiceManager");
+            Field f0 = fs0.getDeclaredField("sServices");
+            f0.setAccessible(true);
+            Object so0 = f0.get(null);
+            if (so0 instanceof Map) {
+                ((Map) so0).clear();
+            }
+            say("cleared ServiceManager proxy+cache");
+        } catch (Throwable t) {
+            say("ServiceManager reset: " + t);
+        }
         try {
             FakeServiceManager.get();
+            try {
+                Method gco = Class.forName(
+                        "com.android.internal.os.BinderInternal")
+                        .getDeclaredMethod("getContextObject");
+                gco.setAccessible(true);
+                Object ctx = gco.invoke(null);
+                say("CTX " + (ctx == null ? "null"
+                        : ctx.getClass().getName()));
+            } catch (Throwable t) {
+                say("CTX: " + t);
+            }
+            /* Do not rely on BinderInternal's native override still being
+             * installed in this child; point ServiceManager at the local
+             * IServiceManager stub directly. */
+            Class<?> fsx = Class.forName("FakeServiceManager");
+            Field six = fsx.getDeclaredField("sInstance");
+            six.setAccessible(true);
+            Object instx = six.get(null);
+            Class<?> smx = Class.forName("android.os.ServiceManager");
+            Field ssx = smx.getDeclaredField("sServiceManager");
+            ssx.setAccessible(true);
+            ssx.set(null, instx);
+            say("ServiceManager iface=" + (instx == null ? "null"
+                    : instx.getClass().getName()));
             IBinder b = activityBinder();
             Class<?> fs = Class.forName("FakeServiceManager");
             Field f = fs.getDeclaredField("sServices");

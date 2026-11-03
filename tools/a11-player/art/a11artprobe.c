@@ -5959,6 +5959,9 @@ static void register_app_binder_natives(void *env)
             "_ZN7android38register_android_content_res_ApkAssetsEP7_JNIEnv",
             "_ZN7android42register_android_content_res_ConfigurationEP7_JNIEnv",
             "_ZN7android36register_android_content_StringBlockEP7_JNIEnv",
+            "_ZN7android33register_android_content_XmlBlockEP7_JNIEnv",
+            "_ZN7android38register_android_text_AndroidCharacterEP7_JNIEnv",
+            "_ZN7android32register_android_text_HyphenatorEP7_JNIEnv",
             "_ZN7android39register_android_os_GraphicsEnvironmentEP7_JNIEnv",
         };
         int i;

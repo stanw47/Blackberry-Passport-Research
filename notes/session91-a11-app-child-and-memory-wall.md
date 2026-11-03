@@ -778,3 +778,65 @@ A11BRIDGE DISPLAY raw home frame 1280x720
 The next concrete fix is either to make the fabricated ContentProviderHolder
 parcel exact (ProviderInfo + provider binder) or patch
 `PhoneWindow.<init>` to skip the two `Settings.Global.getInt` lookups.
+
+## 24. zy617-zy623: the home Activity renders; QNX frame captured
+
+The remaining `PhoneWindow.<init>` blocker was `Settings.Global.getInt` reaching a
+null content provider, and the later launch blocker was
+`DisplayManagerGlobal.getDisplayInfo(0)` returning null because the fake reply
+omitted the typed-object presence int.  Both are fixed:
+
+- `DisplayManagerBinder.onTransact(1)` now writes
+  `writeNoException(); writeInt(1); DisplayInfo.writeToParcel(...)`, matching
+  `IDisplayManager$Stub$Proxy.getDisplayInfo`.
+- `Settings$NameValueCache.getStringForUser` stays dex-patched to return null
+  (`framework.nosettings.jar`), which is enough for `PhoneWindow`'s two
+  `Settings.Global.getInt` calls.
+
+The next two blockers were service-manager deadlocks in the app child:
+
+```
+at android.os.BinderProxy.transactNative(Native Method)
+at android.os.ServiceManager.rawGetService(ServiceManager.java:306)
+at android.view.accessibility.AccessibilityManager.tryConnectToServiceLocked(...)
+at android.widget.TextView.<init>(TextView.java:1000)
+```
+
+The app child inherits the zygote/system_server `ServiceManager.sServiceManager`
+(a real `BinderProxy`) and `sCache` across `fork()`.  Unknown names such as
+`accessibility` therefore block forever in `checkService`.  `installApp()` now:
+
+1. clears `ServiceManager.sCache`;
+2. clears `FakeServiceManager.sServices`;
+3. sets `ServiceManager.sServiceManager` to `FakeServiceManager.sInstance`
+   directly (the native `BinderInternal.getContextObject` override reports a
+   `BinderProxy` in this child, so it is not trusted).
+
+After that `getService("accessibility")` returns null immediately and `TextView`
+construction completes.  The next missing native was `XmlBlock`, needed by the
+`PhoneWindow` decor inflater; `register_android_content_XmlBlock` (and the text
+character/hyphenator registrations) were added to the app-child symbol list.
+
+`zy623` now reaches the complete launch path:
+
+```
+A11HOME onCreate start
+DISPLAY home view set android.widget.TextView{...}
+LAUNCH handleLaunchActivity -> a11.home.Home@... n=1
+LAUNCH handleResumeActivity ok n=1
+DISPLAY frame dumped
+DISPLAY render view sum=6076017100193503197 nz=29730 n=1341
+```
+
+The software renderer draws the real `Home` view (`TextView` with
+"Android 11 on QNX"), converts the ARGB bitmap to a PPM, and posts every frame
+through `nativeDisplayPresent` to the QNX screen window.  The captured frame is
+`out/homescreen.ppm` / `out/homescreen.png` (1280x720).  This is the first
+rendered Android Activity frame on the retail QNX kernel.
+
+One stability issue remains: shortly after `FinishBooting`, system_server runs
+`ShutdownThread` from `PowerManagerService$2.run` (haltMode 1, reboot), the
+shutdown dialog inflation fatals on `VirtualRefBasePtr.nIncStrong`, and the
+device reboots.  The device must not be rebooted by Android (reboots are
+user-performed), so `PowerManagerService.shutdownOrRebootInternal` is being
+dex-patched to a no-op (`services.noreboot.jar`).
