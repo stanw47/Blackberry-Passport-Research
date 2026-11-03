@@ -1,0 +1,57 @@
+param(
+    [Parameter(Mandatory = $true)][string]$Apk,
+    [switch]$Launch,
+    [string]$HostName = "192.168.100.218",
+    [string]$Key = "$env:TEMP\opencode\bb\bb_key26"
+)
+
+$ErrorActionPreference = 'Stop'
+$a = 'C:\Users\Stanley Williamson\Desktop\Blackberry-Passport-Research\tools\a11-player\art'
+$py = 'C:\Users\Stanley Williamson\AppData\Local\Programs\Python\Python311\python.exe'
+$aapt2 = 'C:\Users\Stanley Williamson\AppData\Local\Android\Sdk\build-tools\36.1.0\aapt2.exe'
+
+if (!(Test-Path $Apk)) { throw "APK not found: $Apk" }
+$badging = (& $aapt2 dump badging $Apk 2>&1) -join "`n"
+$pkg = [regex]::Match($badging, "package: name='([^']+)'").Groups[1].Value
+$act = [regex]::Match($badging, "launchable-activity: name='([^']+)'").Groups[1].Value
+$label = [regex]::Match($badging, "application: label='([^']*)'").Groups[1].Value
+if (!$pkg) { throw "Could not read package name from $Apk" }
+if (!$act) { throw "No launchable activity in $Apk" }
+
+$stage = ($pkg -split '\.')[-1] -replace '[^A-Za-z0-9._-]', '_'
+if (!$stage) { $stage = "app" }
+$remoteDir = "/accounts/devuser/a11art/root/app/$stage"
+$remoteApk = "$remoteDir/$stage.apk"
+
+$env:BB_HOST = $HostName
+$env:BB_KEY = $Key
+$env:BB_TIMEOUT = '300'
+
+Write-Host "package : $pkg"
+Write-Host "activity: $act"
+Write-Host "label   : $label"
+Write-Host "stage   : $remoteApk"
+
+& $py "$a\bb.py" run "mkdir -p $remoteDir"
+if ($LASTEXITCODE -ne 0) { throw "remote mkdir failed" }
+
+& $py "$a\bb.py" put $Apk $remoteApk
+if ($LASTEXITCODE -ne 0) { throw "push failed" }
+
+$script = @"
+mkdir -p $remoteDir
+chown -R devuser:devuser $remoteDir
+chmod 644 $remoteApk
+echo '$pkg|$act|$remoteApk' >> /accounts/devuser/a11art/root/app/index.txt
+ls -l $remoteApk
+"@
+& $py "$a\bb.py" root $script
+if ($LASTEXITCODE -ne 0) { throw "staging failed" }
+
+if ($Launch) {
+    $uri = "android://$pkg`?activity-name=$act"
+    & $py "$a\bb.py" root "echo '$uri' > /dev/shmem/a11_launch_uri; chmod 666 /dev/shmem/a11_launch_uri"
+    Write-Host "launch URI written: $uri"
+}
+
+Write-Host "staged. Tap the app's BB10 icon, or rerun with -Launch while A11 is up."

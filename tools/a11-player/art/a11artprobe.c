@@ -19,9 +19,11 @@
 #include <stdarg.h>
 #include <ucontext.h>
 #include <sys/socket.h>
+#include <sys/select.h>
 #include <sys/un.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <poll.h>
 #include <screen/screen.h>
 #include <sys/resource.h>
 #include <errno.h>
@@ -5422,6 +5424,410 @@ static int a11_sock_read_all(int fd, void *buf, size_t len)
 
 static volatile int g_app_attached;
 
+struct a11_me {
+    int deviceId, source, displayId, action, flags, edgeFlags;
+    int metaState, buttonState, classification, actionButton;
+    int pointerCount, historySize;
+    float x, y, xOffset, yOffset, xPrecision, yPrecision;
+    float cursorX, cursorY;
+    long long downTime, eventTime;
+};
+
+static void *a11_me_jni(void *env, int idx)
+{
+    return ((void **)(*(void ***)env))[idx];
+}
+
+static void a11_me_set_float(void *env, void *obj, const char *name, float v)
+{
+    void *(*goc)(void *, void *) = a11_me_jni(env, 31);
+    void *(*gfid)(void *, void *, const char *, const char *) =
+        a11_me_jni(env, 94);
+    void (*sff)(void *, void *, void *, float) = a11_me_jni(env, 111);
+    void *c, *f;
+    if (!obj)
+        return;
+    c = goc(env, obj);
+    f = gfid(env, c, name, "F");
+    if (f)
+        sff(env, obj, f, v);
+}
+
+static void a11_me_set_int(void *env, void *obj, const char *name, int v)
+{
+    void *(*goc)(void *, void *) = a11_me_jni(env, 31);
+    void *(*gfid)(void *, void *, const char *, const char *) =
+        a11_me_jni(env, 94);
+    void (*sif)(void *, void *, void *, int) = a11_me_jni(env, 109);
+    void *c, *f;
+    if (!obj)
+        return;
+    c = goc(env, obj);
+    f = gfid(env, c, name, "I");
+    if (f)
+        sif(env, obj, f, v);
+}
+
+static long long a11_me_initialize(void *env, void *cls, long long ptr,
+        int deviceId, int source, int displayId, int action, int flags,
+        int edgeFlags, int metaState, int buttonState, int classification,
+        float xOffset, float yOffset, float xPrecision, float yPrecision,
+        long long downTime, long long eventTime, int pointerCount,
+        void *props, void *coords)
+{
+    struct a11_me *me = (struct a11_me *)calloc(1, sizeof(*me));
+    (void)cls;
+    (void)props;
+    if (ptr)
+        free((void *)(size_t)ptr);
+    if (!me)
+        return 0;
+    me->deviceId = deviceId;
+    me->source = source ? source : 0x1002;
+    me->displayId = displayId;
+    me->action = action;
+    me->flags = flags;
+    me->edgeFlags = edgeFlags;
+    me->metaState = metaState;
+    me->buttonState = buttonState;
+    me->classification = classification;
+    me->xOffset = xOffset;
+    me->yOffset = yOffset;
+    me->xPrecision = xPrecision;
+    me->yPrecision = yPrecision;
+    me->downTime = downTime;
+    me->eventTime = eventTime;
+    me->pointerCount = pointerCount > 0 ? pointerCount : 1;
+    if (coords) {
+        void *(*goae)(void *, void *, int) = a11_me_jni(env, 173);
+        void *pc = goae(env, coords, 0);
+        if (pc) {
+            void *(*goc)(void *, void *) = a11_me_jni(env, 31);
+            void *(*gfid)(void *, void *, const char *, const char *) =
+                a11_me_jni(env, 94);
+            float (*gff)(void *, void *, void *) = a11_me_jni(env, 102);
+            void *c = goc(env, pc);
+            void *fx = gfid(env, c, "x", "F");
+            void *fy = gfid(env, c, "y", "F");
+            if (fx)
+                me->x = gff(env, pc, fx);
+            if (fy)
+                me->y = gff(env, pc, fy);
+        }
+    }
+    say_num("INPUT: me init -> ", (unsigned long)(size_t)me);
+    return (long long)(size_t)me;
+}
+
+static void a11_me_dispose(long long ptr)
+{
+    if (ptr)
+        free((void *)(size_t)ptr);
+}
+
+static void a11_me_add_batch(void *env, void *cls, long long ptr,
+        long long eventTime, void *coords, int metaState)
+{
+    struct a11_me *me = (struct a11_me *)(size_t)ptr;
+    (void)env;
+    (void)cls;
+    (void)coords;
+    (void)metaState;
+    if (me)
+        me->eventTime = eventTime;
+}
+
+static void a11_me_get_coords(void *env, void *cls, long long ptr,
+        int pointerIndex, int historyPos, void *out)
+{
+    struct a11_me *me = (struct a11_me *)(size_t)ptr;
+    (void)cls;
+    (void)pointerIndex;
+    (void)historyPos;
+    if (!me)
+        return;
+    a11_me_set_float(env, out, "x", me->x);
+    a11_me_set_float(env, out, "y", me->y);
+    a11_me_set_float(env, out, "pressure", 1.0f);
+    a11_me_set_float(env, out, "size", 1.0f);
+    a11_me_set_float(env, out, "touchMajor", 1.0f);
+    a11_me_set_float(env, out, "touchMinor", 1.0f);
+    a11_me_set_float(env, out, "toolMajor", 1.0f);
+    a11_me_set_float(env, out, "toolMinor", 1.0f);
+    a11_me_set_float(env, out, "orientation", 0.0f);
+}
+
+static void a11_me_get_props(void *env, void *cls, long long ptr,
+        int pointerIndex, void *out)
+{
+    (void)cls;
+    (void)ptr;
+    (void)pointerIndex;
+    a11_me_set_int(env, out, "id", 0);
+    a11_me_set_int(env, out, "toolType", 1);
+}
+
+static int a11_me_get_pointer_id(void *env, void *cls, long long ptr,
+        int pointerIndex)
+{
+    (void)env;
+    (void)cls;
+    (void)ptr;
+    (void)pointerIndex;
+    return 0;
+}
+
+static int a11_me_get_tool_type(void *env, void *cls, long long ptr,
+        int pointerIndex)
+{
+    (void)env;
+    (void)cls;
+    (void)ptr;
+    (void)pointerIndex;
+    return 1;
+}
+
+static long long a11_me_get_event_time(void *env, void *cls, long long ptr,
+        int historyPos)
+{
+    struct a11_me *me = (struct a11_me *)(size_t)ptr;
+    (void)env;
+    (void)cls;
+    (void)historyPos;
+    return me ? me->eventTime : 0;
+}
+
+static float a11_me_get_axis(void *env, void *cls, long long ptr, int axis,
+        int pointerIndex, int historyPos)
+{
+    struct a11_me *me = (struct a11_me *)(size_t)ptr;
+    (void)env;
+    (void)cls;
+    (void)pointerIndex;
+    (void)historyPos;
+    if (!me)
+        return 0;
+    if (axis == 0)
+        return me->x;
+    if (axis == 1)
+        return me->y;
+    if (axis >= 2 && axis <= 7)
+        return 1.0f;
+    return 0.0f;
+}
+
+static void a11_me_transform(void *env, void *cls, long long ptr, void *matrix)
+{
+    (void)env;
+    (void)cls;
+    (void)ptr;
+    (void)matrix;
+}
+
+static long long a11_me_copy(long long dest, long long src, unsigned char keep)
+{
+    struct a11_me *s = (struct a11_me *)(size_t)src;
+    struct a11_me *d;
+    (void)keep;
+    if (!s)
+        return 0;
+    d = (struct a11_me *)calloc(1, sizeof(*d));
+    if (!d)
+        return 0;
+    memcpy(d, s, sizeof(*d));
+    if (dest)
+        free((void *)(size_t)dest);
+    return (long long)(size_t)d;
+}
+
+static int a11_me_get_id(long long p) { (void)p; return 0; }
+static int a11_me_get_device_id(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->deviceId:0; }
+static int a11_me_get_source(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->source:0x1002; }
+static void a11_me_set_source(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->source=v; }
+static int a11_me_get_display_id(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->displayId:0; }
+static void a11_me_set_display_id(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->displayId=v; }
+static int a11_me_get_action(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->action:0; }
+static void a11_me_set_action(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->action=v; }
+static unsigned char a11_me_is_touch(long long p) { (void)p; return 1; }
+static int a11_me_get_flags(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->flags:0; }
+static void a11_me_set_flags(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->flags=v; }
+static int a11_me_get_edge(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->edgeFlags:0; }
+static void a11_me_set_edge(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->edgeFlags=v; }
+static int a11_me_get_meta(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->metaState:0; }
+static int a11_me_get_button(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->buttonState:0; }
+static void a11_me_set_button(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->buttonState=v; }
+static int a11_me_get_classification(long long p) { (void)p; return 0; }
+static int a11_me_get_action_button(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->actionButton:0; }
+static void a11_me_set_action_button(long long p, int v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->actionButton=v; }
+static void a11_me_offset(long long p, float dx, float dy) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m){m->x+=dx;m->y+=dy;m->xOffset+=dx;m->yOffset+=dy;} }
+static float a11_me_get_xoff(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->xOffset:0; }
+static float a11_me_get_yoff(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->yOffset:0; }
+static float a11_me_get_xprec(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->xPrecision:1; }
+static float a11_me_get_yprec(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->yPrecision:1; }
+static float a11_me_get_xcursor(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->cursorX:0; }
+static float a11_me_get_ycursor(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->cursorY:0; }
+static void a11_me_set_cursor(long long p, float x, float y) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m){m->cursorX=x;m->cursorY=y;} }
+static long long a11_me_get_down(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->downTime:0; }
+static void a11_me_set_down(long long p, long long v) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m)m->downTime=v; }
+static int a11_me_get_count(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->pointerCount:1; }
+static int a11_me_find_index(long long p, int id) { (void)p; (void)id; return 0; }
+static int a11_me_get_history(long long p) { struct a11_me *m=(struct a11_me *)(size_t)p; return m?m->historySize:0; }
+static void a11_me_scale(long long p, float s) { struct a11_me *m=(struct a11_me *)(size_t)p; if(m){m->x*=s;m->y*=s;} }
+
+static long long a11_me_read_parcel(void *env, void *cls, long long ptr, void *parcel)
+{
+    (void)env; (void)cls; (void)ptr; (void)parcel; return 0;
+}
+static void a11_me_write_parcel(void *env, void *cls, long long ptr, void *parcel)
+{
+    (void)env; (void)cls; (void)ptr; (void)parcel;
+}
+static void *a11_me_axis_to_string(void *env, void *cls, int axis)
+{
+    (void)env; (void)cls; (void)axis; return 0;
+}
+static int a11_me_axis_from_string(void *env, void *cls, void *label)
+{
+    (void)env; (void)cls; (void)label; return 0;
+}
+
+static void a11bridge_ensure_motion_natives(void *env)
+{
+    static int done;
+    static const struct {
+        const char *name;
+        const char *sig;
+        void *fn;
+    } tab[] = {
+        {"nativeInitialize", "(JIIIIIIIIIFFFFJJI[Landroid/view/MotionEvent$PointerProperties;[Landroid/view/MotionEvent$PointerCoords;)J", (void *)a11_me_initialize},
+        {"nativeDispose", "(J)V", (void *)a11_me_dispose},
+        {"nativeAddBatch", "(JJ[Landroid/view/MotionEvent$PointerCoords;I)V", (void *)a11_me_add_batch},
+        {"nativeGetPointerCoords", "(JIILandroid/view/MotionEvent$PointerCoords;)V", (void *)a11_me_get_coords},
+        {"nativeGetPointerProperties", "(JILandroid/view/MotionEvent$PointerProperties;)V", (void *)a11_me_get_props},
+        {"nativeReadFromParcel", "(JLandroid/os/Parcel;)J", (void *)a11_me_read_parcel},
+        {"nativeWriteToParcel", "(JLandroid/os/Parcel;)V", (void *)a11_me_write_parcel},
+        {"nativeAxisToString", "(I)Ljava/lang/String;", (void *)a11_me_axis_to_string},
+        {"nativeAxisFromString", "(Ljava/lang/String;)I", (void *)a11_me_axis_from_string},
+        {"nativeGetPointerId", "(JI)I", (void *)a11_me_get_pointer_id},
+        {"nativeGetToolType", "(JI)I", (void *)a11_me_get_tool_type},
+        {"nativeGetEventTimeNanos", "(JI)J", (void *)a11_me_get_event_time},
+        {"nativeGetRawAxisValue", "(JIII)F", (void *)a11_me_get_axis},
+        {"nativeGetAxisValue", "(JIII)F", (void *)a11_me_get_axis},
+        {"nativeTransform", "(JLandroid/graphics/Matrix;)V", (void *)a11_me_transform},
+        {"nativeCopy", "(JJZ)J", (void *)a11_me_copy},
+        {"nativeGetId", "(J)I", (void *)a11_me_get_id},
+        {"nativeGetDeviceId", "(J)I", (void *)a11_me_get_device_id},
+        {"nativeGetSource", "(J)I", (void *)a11_me_get_source},
+        {"nativeSetSource", "(JI)V", (void *)a11_me_set_source},
+        {"nativeGetDisplayId", "(J)I", (void *)a11_me_get_display_id},
+        {"nativeSetDisplayId", "(JI)V", (void *)a11_me_set_display_id},
+        {"nativeGetAction", "(J)I", (void *)a11_me_get_action},
+        {"nativeSetAction", "(JI)V", (void *)a11_me_set_action},
+        {"nativeIsTouchEvent", "(J)Z", (void *)a11_me_is_touch},
+        {"nativeGetFlags", "(J)I", (void *)a11_me_get_flags},
+        {"nativeSetFlags", "(JI)V", (void *)a11_me_set_flags},
+        {"nativeGetEdgeFlags", "(J)I", (void *)a11_me_get_edge},
+        {"nativeSetEdgeFlags", "(JI)V", (void *)a11_me_set_edge},
+        {"nativeGetMetaState", "(J)I", (void *)a11_me_get_meta},
+        {"nativeGetButtonState", "(J)I", (void *)a11_me_get_button},
+        {"nativeSetButtonState", "(JI)V", (void *)a11_me_set_button},
+        {"nativeGetClassification", "(J)I", (void *)a11_me_get_classification},
+        {"nativeGetActionButton", "(J)I", (void *)a11_me_get_action_button},
+        {"nativeSetActionButton", "(JI)V", (void *)a11_me_set_action_button},
+        {"nativeOffsetLocation", "(JFF)V", (void *)a11_me_offset},
+        {"nativeGetXOffset", "(J)F", (void *)a11_me_get_xoff},
+        {"nativeGetYOffset", "(J)F", (void *)a11_me_get_yoff},
+        {"nativeGetXPrecision", "(J)F", (void *)a11_me_get_xprec},
+        {"nativeGetYPrecision", "(J)F", (void *)a11_me_get_yprec},
+        {"nativeGetXCursorPosition", "(J)F", (void *)a11_me_get_xcursor},
+        {"nativeGetYCursorPosition", "(J)F", (void *)a11_me_get_ycursor},
+        {"nativeSetCursorPosition", "(JFF)V", (void *)a11_me_set_cursor},
+        {"nativeGetDownTimeNanos", "(J)J", (void *)a11_me_get_down},
+        {"nativeSetDownTimeNanos", "(JJ)V", (void *)a11_me_set_down},
+        {"nativeGetPointerCount", "(J)I", (void *)a11_me_get_count},
+        {"nativeFindPointerIndex", "(JI)I", (void *)a11_me_find_index},
+        {"nativeGetHistorySize", "(J)I", (void *)a11_me_get_history},
+        {"nativeScale", "(JF)V", (void *)a11_me_scale},
+    };
+    void *(*fc)(void *, const char *) = a11_me_jni(env, 6);
+    int (*rn)(void *, void *, const void *, int) = a11_me_jni(env, 215);
+    void *c;
+    if (done)
+        return;
+    done = 1;
+    c = fc(env, "android/view/MotionEvent");
+    if (!c) {
+        SAY("INPUT: MotionEvent class missing\n");
+        return;
+    }
+    say_num("INPUT: MotionEvent shim register -> ",
+            (unsigned long)rn(env, c, tab, (int)(sizeof(tab) / sizeof(tab[0]))));
+}
+
+static int a11bridge_read_touch_native(void *env, void *cls)
+{
+    static int lfd = -1;
+    static int cfd = -1;
+    char line[128];
+    int n = 0;
+    (void)env;
+    (void)cls;
+    a11bridge_ensure_motion_natives(env);
+    if (lfd < 0) {
+        struct sockaddr_in sa;
+        int one = 1;
+        lfd = socket(AF_INET, SOCK_STREAM, 0);
+        if (lfd < 0)
+            return -1;
+        setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+        memset(&sa, 0, sizeof(sa));
+        sa.sin_family = AF_INET;
+        sa.sin_port = htons(4462);
+        sa.sin_addr.s_addr = htonl(0x7f000001);
+        if (bind(lfd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+            close(lfd);
+            lfd = -1;
+            return -1;
+        }
+        if (listen(lfd, 2) != 0) {
+            close(lfd);
+            lfd = -1;
+            return -1;
+        }
+        SAY("APPCHILD: input server on 4462\n");
+    }
+    if (cfd < 0) {
+        cfd = accept(lfd, 0, 0);
+        if (cfd < 0)
+            return -1;
+        SAY("APPCHILD: input client connected\n");
+    }
+    for (;;) {
+        char c;
+        int r = (int)read(cfd, &c, 1);
+        if (r != 1) {
+            close(cfd);
+            cfd = -1;
+            return -1;
+        }
+        if (c == '\n')
+            break;
+        if (n < (int)sizeof(line) - 1)
+            line[n++] = c;
+    }
+    line[n] = 0;
+    {
+        int x = 0, y = 0, a = 0;
+        if (sscanf(line, "T %d %d %d", &x, &y, &a) != 3)
+            return -1;
+        if (x < 0) x = 0;
+        if (y < 0) y = 0;
+        if (x > 2047) x = 2047;
+        if (y > 2047) y = 2047;
+        return (x & 0x7ff) | ((y & 0x7ff) << 11) | ((a & 0xf) << 22);
+    }
+}
+
 static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
 {
     void **t = *(void ***)env;
@@ -5508,6 +5914,7 @@ static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
 }
 
 static int g_bridge_conn = -1;
+static volatile int g_app_conn = -1;
 
 static void *a11_app_watchdog(void *arg)
 {
@@ -5539,16 +5946,24 @@ static int a11bridge_start_server_native(void *env, void *cls)
         (void *(*)(void *, void *, const char *, const char *))t[113];
     void (*csvoid)(void *, void *, void *, ...) =
         (void (*)(void *, void *, void *, ...))t[141];
+    int (*csint)(void *, void *, void *, ...) =
+        (int (*)(void *, void *, void *, ...))t[129];
+    void *(*newstr)(void *, const char *) =
+        (void *(*)(void *, const char *))t[167];
     struct sockaddr_in sa;
-    char line[128];
+    char line[4096];
     int lfd, one = 1;
     void *mid;
+    void *lmid;
 
-    mid = gsmid(env, cls, "handleAttach", "(I)V");
+    mid = gsmid(env, cls, "handleAttach", "(I)I");
     if (!mid) {
         SAY("BRIDGE: no handleAttach\n");
         return -10;
     }
+    lmid = gsmid(env, cls, "launchFromUri", "(Ljava/lang/String;)V");
+    if (!lmid)
+        SAY("BRIDGE: no launchFromUri\n");
     lfd = socket(AF_INET, SOCK_STREAM, 0);
     if (lfd < 0) {
         SAY("BRIDGE: server socket failed\n");
@@ -5569,30 +5984,103 @@ static int a11bridge_start_server_native(void *env, void *cls)
         close(lfd);
         return -3;
     }
+    fcntl(lfd, F_SETFL, fcntl(lfd, F_GETFL, 0) | O_NONBLOCK);
     SAY("BRIDGE: listening on 4461\n");
     for (;;) {
-        int fd = accept(lfd, 0, 0);
-        int n = 0;
-        int pid = -1;
-        if (fd < 0)
-            continue;
+        static char last_uri[2048];
+        struct timespec delay;
+        struct pollfd pfd;
+        int fd;
+        int pr;
+
+        /* Poll the shell->A11 launch handoff while waiting for app attaches.
+         * The shell writes /dev/shmem/a11_launch_uri; calling the Java helper
+         * from this already-attached ART thread avoids a second Java thread
+         * and its file-I/O/TLS setup. */
+        {
+            char ubuf[2048];
+            int ufd = open("/dev/shmem/a11_launch_uri", O_RDONLY);
+            if (ufd >= 0) {
+                int un = (int)read(ufd, ubuf, sizeof(ubuf) - 1);
+                close(ufd);
+                if (un > 0) {
+                    int changed;
+                    ubuf[un] = 0;
+                    while (un > 0 && (ubuf[un - 1] == '\n' ||
+                                      ubuf[un - 1] == '\r'))
+                        ubuf[--un] = 0;
+                    changed = strcmp(ubuf, last_uri) != 0;
+                    if (lmid && ubuf[0] && changed) {
+                        void *js;
+                        strncpy(last_uri, ubuf, sizeof(last_uri) - 1);
+                        last_uri[sizeof(last_uri) - 1] = 0;
+                        SAY("BRIDGE: launch uri\n");
+                        js = newstr(env, ubuf);
+                        if (js)
+                            csvoid(env, cls, lmid, js);
+                    }
+                }
+            }
+        }
+
+        pfd.fd = lfd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        pr = poll(&pfd, 1, 200);
+        fd = (pr > 0 && (pfd.revents & POLLIN)) ? accept(lfd, 0, 0) : -1;
+        {
+            int n = 0;
+            int pid = -1;
+            int waits = 0;
+            if (fd < 0)
+                continue;
+            fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
         while (n < (int)sizeof(line) - 1) {
             char c;
-            if (read(fd, &c, 1) != 1)
-                break;
-            if (c == '\n')
-                break;
-            line[n++] = c;
+            ssize_t r = read(fd, &c, 1);
+            if (r == 1) {
+                if (c == '\n')
+                    break;
+                line[n++] = c;
+                continue;
+            }
+            if (r < 0) {
+                delay.tv_sec = 0;
+                delay.tv_nsec = 20 * 1000 * 1000;
+                nanosleep(&delay, 0);
+                if (++waits > 100)
+                    break;
+                continue;
+            }
+            break;
         }
         line[n] = 0;
         if (sscanf(line, "ATTACH %d", &pid) == 1 && pid > 0) {
+            int keep;
+            int prev = g_bridge_conn;
             g_bridge_conn = fd;
-            csvoid(env, cls, mid, pid);
-            g_bridge_conn = -1;
+            keep = csint(env, cls, mid, pid);
+            if (keep) {
+                if (g_app_conn >= 0 && g_app_conn != fd)
+                    close(g_app_conn);
+                g_app_conn = fd;
+                g_bridge_conn = fd;
+                SAY("BRIDGE: app connection kept\n");
+            } else {
+                g_bridge_conn = prev;
+                close(fd);
+            }
+        } else if (strncmp(line, "LAUNCH ", 7) == 0 && line[7] && lmid) {
+            void *js = newstr(env, line + 7);
+            SAY("BRIDGE: launch line\n");
+            if (js)
+                csvoid(env, cls, lmid, js);
+            close(fd);
         } else {
-            SAY("BRIDGE: bad attach line\n");
+            SAY("BRIDGE: bad line\n");
+            close(fd);
         }
-        close(fd);
+        }
     }
     close(lfd);
     return 0;
@@ -5773,17 +6261,6 @@ static void *a11_disp_thread_main(void *arg)
             g_disp_pending = 0;
             have = 1;
             retries = 0;
-        }
-        if (!have) {
-            long now = (long)time(NULL);
-            if (g_disp_sent_valid && now - g_disp_last_time >= 5 &&
-                g_disp_last_w > 0 && g_disp_last_h > 0) {
-                w = g_disp_last_w;
-                h = g_disp_last_h;
-                sum = g_disp_last_sum;
-                have = 1;
-                g_disp_last_time = now;
-            }
         }
         pthread_mutex_unlock(&g_disp_lock);
         if (!have) {
@@ -6344,7 +6821,7 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                struct zyg_jni_native bn[5];
+                struct zyg_jni_native bn[6];
                 void *bcls = fc(env, "A11Bridge");
                 bn[0].name = "nativeAttachBridge";
                 bn[0].sig = "(ILjava/lang/String;)I";
@@ -6361,9 +6838,12 @@ static void register_app_binder_natives(void *env)
                 bn[4].name = "nativeHandleBind";
                 bn[4].sig = "(Ljava/lang/Object;Ljava/lang/Object;)V";
                 bn[4].fn = (void *)a11_handle_bind_native;
+                bn[5].name = "nativeReadTouch";
+                bn[5].sig = "()I";
+                bn[5].fn = (void *)a11bridge_read_touch_native;
                 if (bcls) {
                     SAY("APPCHILD: RegisterNatives A11Bridge -> ");
-                    say_num("", rn(env, bcls, bn, 5));
+                    say_num("", rn(env, bcls, bn, 6));
                     SAY("\n");
                 } else {
                     SAY("APPCHILD: no A11Bridge class\n");

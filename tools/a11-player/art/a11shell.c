@@ -17,12 +17,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <pthread.h>
 
 #define LOG_PATH "/dev/shmem/a11_shell.log"
 #define W 1440
 #define H 1440
 
 static int g_log = -1;
+static screen_context_t g_ctx;
+static volatile int g_frame_w;
+static volatile int g_frame_h;
+static volatile int g_off_x;
+static volatile int g_off_y;
+static volatile int g_dst_w;
+static volatile int g_dst_h;
+static volatile int g_input_fd = -1;
 
 static void logmsg(const char *fmt, ...)
 {
@@ -71,6 +80,135 @@ static int frame_connect(void)
     return fd;
 }
 
+static void send_launch(const char *uri)
+{
+    struct sockaddr_in sa;
+    char buf[2200];
+    int fd, n;
+    if (!uri || !uri[0])
+        return;
+    fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        logmsg("launch socket failed errno=%d\n", errno);
+        return;
+    }
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(4461);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        logmsg("launch connect failed errno=%d\n", errno);
+        close(fd);
+        return;
+    }
+    n = snprintf(buf, sizeof(buf), "LAUNCH %s\n", uri);
+    if (n > 0 && write(fd, buf, (size_t)n) == n)
+        logmsg("launch sent over bridge socket\n");
+    else
+        logmsg("launch socket write failed errno=%d\n", errno);
+    close(fd);
+}
+
+static int input_connect(void)
+{
+    struct sockaddr_in sa;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(4462);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static void send_touch(int sx, int sy, int action)
+{
+    int fw = g_frame_w, fh = g_frame_h;
+    int ax, ay, n;
+    char b[80];
+    if (fw <= 0 || fh <= 0 || g_dst_w <= 0 || g_dst_h <= 0)
+        return;
+    if (sx < g_off_x || sx >= g_off_x + g_dst_w ||
+        sy < g_off_y || sy >= g_off_y + g_dst_h)
+        return;
+    ax = (sx - g_off_x) * fw / g_dst_w;
+    ay = (sy - g_off_y) * fh / g_dst_h;
+    if (ax < 0) ax = 0;
+    if (ay < 0) ay = 0;
+    if (ax >= fw) ax = fw - 1;
+    if (ay >= fh) ay = fh - 1;
+    if (g_input_fd < 0)
+        g_input_fd = input_connect();
+    if (g_input_fd < 0)
+        return;
+    n = snprintf(b, sizeof(b), "T %d %d %d\n", ax, ay, action);
+    if (n <= 0 || write(g_input_fd, b, (size_t)n) != n) {
+        close(g_input_fd);
+        g_input_fd = -1;
+        return;
+    }
+    logmsg("touch %d,%d -> %d,%d action=%d\n", sx, sy, ax, ay, action);
+}
+
+static void *input_thread(void *arg)
+{
+    screen_event_t ev = 0;
+    int last_buttons = 0;
+    int logged = 0;
+    (void)arg;
+    if (screen_create_event(&ev) != 0) {
+        logmsg("input: screen_create_event failed errno=%d\n", errno);
+        return 0;
+    }
+    logmsg("input: event thread start\n");
+    for (;;) {
+        int type = 0;
+        int pos[2] = {0, 0};
+        int buttons = 0;
+        int action = -1;
+        if (screen_get_event(g_ctx, ev, 0) != 0) {
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 10 * 1000 * 1000;
+            nanosleep(&ts, 0);
+            continue;
+        }
+        if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_TYPE, &type) != 0)
+            continue;
+        if (type == SCREEN_EVENT_MTOUCH_TOUCH)
+            action = 0;
+        else if (type == SCREEN_EVENT_MTOUCH_MOVE)
+            action = 2;
+        else if (type == SCREEN_EVENT_MTOUCH_RELEASE)
+            action = 1;
+        else if (type == SCREEN_EVENT_POINTER) {
+            screen_get_event_property_iv(ev, SCREEN_PROPERTY_BUTTONS, &buttons);
+            if (buttons && !last_buttons)
+                action = 0;
+            else if (!buttons && last_buttons)
+                action = 1;
+            else if (buttons)
+                action = 2;
+            last_buttons = buttons;
+        } else {
+            continue;
+        }
+        screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos);
+        if (action >= 0) {
+            send_touch(pos[0], pos[1], action);
+            if (logged++ < 5)
+                logmsg("input: type=%d pos=%d,%d action=%d\n",
+                       type, pos[0], pos[1], action);
+        }
+    }
+    return 0;
+}
+
 static void draw_frame(screen_window_t win, const uint32_t *src, int sw, int sh)
 {
     screen_buffer_t buf = 0;
@@ -97,6 +235,12 @@ static void draw_frame(screen_window_t win, const uint32_t *src, int sw, int sh)
     }
     offX = (W - dstW) / 2;
     offY = (H - dstH) / 2;
+    g_frame_w = sw;
+    g_frame_h = sh;
+    g_dst_w = dstW;
+    g_dst_h = dstH;
+    g_off_x = offX;
+    g_off_y = offY;
     for (y = 0; y < H; y++) {
         uint32_t *dst = (uint32_t *)((char *)ptr + (size_t)y * stride);
         if (y < offY || y >= offY + dstH) {
@@ -135,6 +279,7 @@ int main(int argc, char **argv)
     int rect[4] = {0, 0, W, H};
     int i, rc;
     char group[256];
+    char launch_uri[2048];
     const char *uri = getenv("ANDROID_URI");
     const char *dname = "";
     char appid[192];
@@ -166,6 +311,12 @@ int main(int argc, char **argv)
         logmsg("argv[%d]=%s\n", i, argv[i] ? argv[i] : "(null)");
     logmsg("ANDROID_URI=%s\n", uri ? uri : "(null)");
     logmsg("dname=%s\n", dname[0] ? dname : "(none)");
+    launch_uri[0] = 0;
+    if (uri) {
+        strncpy(launch_uri, uri, sizeof(launch_uri) - 1);
+        launch_uri[sizeof(launch_uri) - 1] = 0;
+    }
+    logmsg("launch uri deferred until first A11 frame\n");
 
     snprintf(group, sizeof(group), "%d%s", (int)getpid(), dname);
     logmsg("group=%s\n", group);
@@ -229,6 +380,15 @@ int main(int argc, char **argv)
         }
     }
 
+    g_ctx = ctx;
+    {
+        pthread_t it;
+        if (pthread_create(&it, 0, input_thread, 0) == 0)
+            pthread_detach(it);
+        else
+            logmsg("input thread create failed errno=%d\n", errno);
+    }
+
     /* Stay alive and display frames from the headless A11 daemon. */
     {
         uint32_t *src = (uint32_t *)malloc((size_t)1280 * 720 * 4);
@@ -274,6 +434,18 @@ int main(int argc, char **argv)
             }
             draw_frame(win, src, (int)w, (int)h);
             frames++;
+            if (frames == 1 && launch_uri[0]) {
+                int ufd = open("/dev/shmem/a11_launch_uri",
+                               O_WRONLY | O_CREAT | O_TRUNC, 0666);
+                if (ufd >= 0) {
+                    (void)write(ufd, launch_uri, strlen(launch_uri));
+                    close(ufd);
+                    logmsg("launch uri written after first frame\n");
+                } else {
+                    logmsg("launch uri open failed errno=%d\n", errno);
+                }
+                send_launch(launch_uri);
+            }
             if (frames == 1 || (frames % 30) == 0)
                 logmsg("frame %d %ux%u posted\n", frames, w, h);
         }

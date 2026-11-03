@@ -1,3 +1,9 @@
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -15,7 +21,9 @@ import android.view.View;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.FileDescriptor;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -25,6 +33,7 @@ import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -293,6 +302,368 @@ public class A11Bridge {
 
     private static native void nativeSendFrame(byte[] b);
 
+    private static volatile String sTargetPackage;
+    private static volatile boolean sTargetStarted;
+    private static boolean sLaunchWatcherStarted;
+
+    private static String readLaunchUri() {
+        try {
+            FileInputStream in = new FileInputStream(
+                    "/dev/shmem/a11_launch_uri");
+            byte[] b = new byte[4096];
+            int n = in.read(b);
+            in.close();
+            if (n <= 0)
+                return null;
+            return new String(b, 0, n, "UTF-8").trim();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Context systemContext() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method cur = at.getDeclaredMethod("currentActivityThread");
+            cur.setAccessible(true);
+            Object t = cur.invoke(null);
+            Method gs = at.getDeclaredMethod("getSystemContext");
+            gs.setAccessible(true);
+            Object c = gs.invoke(t);
+            if (c instanceof Context)
+                return (Context) c;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Object am = FakeServiceManager.peek("activity");
+            Field f = findField(am.getClass(), "mContext");
+            if (f != null) {
+                f.setAccessible(true);
+                Object c = f.get(am);
+                if (c instanceof Context)
+                    return (Context) c;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean handleLaunchUri(String uri) {
+        try {
+            String decoded = URLDecoder.decode(uri, "UTF-8");
+            String rest = decoded.startsWith("android://")
+                    ? decoded.substring("android://".length()) : decoded;
+            int q = rest.indexOf('?');
+            String pkg = q >= 0 ? rest.substring(0, q) : rest;
+            String query = q >= 0 ? rest.substring(q + 1) : "";
+            String act = null;
+            String[] parts = query.split("&");
+            for (int i = 0; i < parts.length; i++) {
+                if (parts[i].startsWith("activity-name=")) {
+                    act = parts[i].substring("activity-name=".length());
+                }
+            }
+            if (pkg.length() == 0)
+                return false;
+            sTargetPackage = pkg;
+            say("A11LAUNCH pkg=" + pkg + " act=" + act);
+            if ("a11.home".equals(pkg))
+                return true;
+            Context ctx = systemContext();
+            if (ctx == null) {
+                say("A11LAUNCH no system context; direct launch");
+                sendDirectLaunch(pkg, act);
+                return true;
+            }
+            Intent in = new Intent(Intent.ACTION_MAIN);
+            if (act != null && act.length() > 0)
+                in.setClassName(pkg, act);
+            else
+                in.setPackage(pkg);
+            in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                ctx.startActivity(in);
+                say("A11LAUNCH startActivity sent");
+                return true;
+            } catch (Throwable st) {
+                say("A11LAUNCH startActivity failed: " + st);
+                sendDirectLaunch(pkg, act);
+                return true;
+            }
+        } catch (Throwable t) {
+            say("A11LAUNCH failed: " + t);
+            t.printStackTrace();
+            return false;
+        }
+    }
+
+    /* The system_server has no ActivityThread, so the target must be started
+     * in the already-running Home app child.  Send it a compact launch
+     * command over the kept bridge connection. */
+    private static void sendDirectLaunch(String pkg, String act) {
+        try {
+            Parcel p = Parcel.obtain();
+            p.writeString("directLaunch");
+            p.writeInt(2);
+            p.writeString(pkg);
+            p.writeString(act == null ? "" : act);
+            byte[] b = p.marshall();
+            p.recycle();
+            nativeSendFrame(b);
+            say("DIRECTLAUNCH sent " + pkg + "/" + act
+                    + " n=" + b.length);
+        } catch (Throwable t) {
+            say("DIRECTLAUNCH send: " + t);
+            t.printStackTrace();
+        }
+    }
+
+    /* Runs in the Home app child: load the target APK and drive
+     * handleLaunchActivity/handleResumeActivity directly, bypassing ATMS. */
+    private static void directLaunch(final String pkg, final String act) {
+        final android.os.Handler h =
+                new android.os.Handler(Looper.getMainLooper());
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    say("DIRECTLAUNCH begin " + pkg + "/" + act
+                            + " pid=" + Process.myPid());
+                    Object at = currentActivityThread();
+                    if (at == null) {
+                        say("DIRECTLAUNCH no ActivityThread");
+                        return;
+                    }
+                    Context sys = systemContext();
+                    if (sys == null) {
+                        say("DIRECTLAUNCH no context");
+                        return;
+                    }
+                    PackageManager pm = sys.getPackageManager();
+                    ComponentName cn = new ComponentName(pkg, act);
+                    ActivityInfo ai = null;
+                    try {
+                        ai = pm.getActivityInfo(cn, 0);
+                    } catch (Throwable e) {
+                        say("DIRECTLAUNCH getActivityInfo: " + e);
+                    }
+                    if (ai == null) {
+                        ai = parseStagedActivityInfo(pkg, act);
+                        say("DIRECTLAUNCH parsed ai=" + ai);
+                    }
+                    if (ai == null) {
+                        say("DIRECTLAUNCH no ActivityInfo");
+                        return;
+                    }
+                    ApplicationInfo appInfo = ai.applicationInfo;
+                    if (appInfo == null) {
+                        say("DIRECTLAUNCH no ApplicationInfo");
+                        return;
+                    }
+                    say("DIRECTLAUNCH ai=" + ai.name + " app="
+                            + appInfo.packageName + " src="
+                            + appInfo.sourceDir + " uid=" + appInfo.uid);
+                    Class<?> ciClass = Class.forName(
+                            "android.content.res.CompatibilityInfo");
+                    Object compat = ciClass
+                            .getField("DEFAULT_COMPATIBILITY_INFO")
+                            .get(null);
+                    Method gpc = at.getClass().getDeclaredMethod(
+                            "getPackageInfoNoCheck",
+                            ApplicationInfo.class, ciClass);
+                    gpc.setAccessible(true);
+                    Object loaded = gpc.invoke(at, appInfo, compat);
+                    say("DIRECTLAUNCH LoadedApk " + loaded);
+                    Intent in = new Intent(Intent.ACTION_MAIN);
+                    in.setClassName(pkg, act);
+                    in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    Class<?> recCls = Class.forName(
+                            "android.app.ActivityThread$ActivityClientRecord");
+                    Object rec = recCls.getDeclaredConstructor().newInstance();
+                    Object token = new TokenBinder();
+                    setField(rec, "token", token);
+                    setField(rec, "ident", Integer.valueOf(1));
+                    setField(rec, "intent", in);
+                    setField(rec, "activityInfo", ai);
+                    setField(rec, "packageInfo", loaded);
+                    setField(rec, "compatInfo", compat);
+                    setField(rec, "referrer", null);
+                    Method hl = findMethod(at.getClass(),
+                            "handleLaunchActivity", 3);
+                    if (hl == null) {
+                        say("DIRECTLAUNCH no handleLaunchActivity");
+                        return;
+                    }
+                    hl.setAccessible(true);
+                    Object a = hl.invoke(at, rec, null, null);
+                    say("DIRECTLAUNCH handleLaunchActivity -> " + a);
+                    if (a == null) {
+                        say("DIRECTLAUNCH null activity");
+                        return;
+                    }
+                    Method hr = findMethod(at.getClass(),
+                            "handleResumeActivity", 4);
+                    if (hr != null) {
+                        hr.setAccessible(true);
+                        hr.invoke(at, token, Boolean.FALSE,
+                                Boolean.FALSE, "a11");
+                        say("DIRECTLAUNCH handleResumeActivity ok");
+                    }
+                    Object w = a.getClass().getMethod("getWindow")
+                            .invoke(a);
+                    View decor = (View) w.getClass()
+                            .getMethod("getDecorView").invoke(w);
+                    setHomeView(decor);
+                    say("DIRECTLAUNCH display view set "
+                            + a.getClass().getName());
+                } catch (InvocationTargetException e) {
+                    say("DIRECTLAUNCH threw " + e.getCause());
+                    if (e.getCause() != null)
+                        e.getCause().printStackTrace();
+                } catch (Throwable t) {
+                    say("DIRECTLAUNCH failed " + t);
+                    t.printStackTrace();
+                }
+            }
+        });
+    }
+
+    /* The app child's PackageManager is a fork-time copy and does not see
+     * APKs staged after system_server started.  Parse the APK manifest
+     * directly to obtain the ActivityInfo and ApplicationInfo. */
+    private static ActivityInfo parseStagedActivityInfo(String pkg, String act) {
+        try {
+            java.util.ArrayList<File> apks = new java.util.ArrayList<File>();
+            File fixed = new File(
+                    "/accounts/devuser/a11art/root/app/MapProbe/MapProbe.apk");
+            if (fixed.exists())
+                apks.add(fixed);
+            int dot = pkg.lastIndexOf('.');
+            String leaf = dot >= 0 ? pkg.substring(dot + 1) : pkg;
+            File guess = new File("/accounts/devuser/a11art/root/app/"
+                    + leaf + "/" + leaf + ".apk");
+            if (guess.exists() && !apks.contains(guess))
+                apks.add(guess);
+            File appDir = new File("/accounts/devuser/a11art/root/app");
+            File[] dirs = appDir.listFiles();
+            if (dirs != null) {
+                for (int i = 0; i < dirs.length; i++) {
+                    File[] fs = dirs[i].isDirectory()
+                            ? dirs[i].listFiles() : null;
+                    if (fs == null)
+                        continue;
+                    for (int j = 0; j < fs.length; j++) {
+                        if (fs[j].getName().endsWith(".apk")
+                                && !apks.contains(fs[j]))
+                            apks.add(fs[j]);
+                    }
+                }
+            }
+            Class<?> ppCls = Class.forName("android.content.pm.PackageParser");
+            Object pp = ppCls.getDeclaredConstructor().newInstance();
+            Method parse = ppCls.getMethod("parsePackage", File.class, int.class);
+            for (int i = 0; i < apks.size(); i++) {
+                File f = apks.get(i);
+                try {
+                    Object p = parse.invoke(pp, f, 0);
+                    if (p == null)
+                        continue;
+                    String pn = (String) getField(p, "packageName");
+                    if (!pkg.equals(pn))
+                        continue;
+                    ApplicationInfo app =
+                            (ApplicationInfo) getField(p, "applicationInfo");
+                    List<?> acts = (List<?>) getField(p, "activities");
+                    if (acts == null)
+                        continue;
+                    ActivityInfo ai = null;
+                    for (int j = 0; j < acts.size(); j++) {
+                        Object a = acts.get(j);
+                        String cn = (String) getField(a, "className");
+                        Object info = getField(a, "info");
+                        if (act != null && !act.equals(cn))
+                            continue;
+                        if (info instanceof ActivityInfo)
+                            ai = new ActivityInfo((ActivityInfo) info);
+                        else {
+                            Method gai = ppCls.getMethod(
+                                    "generateActivityInfo",
+                                    a.getClass(), int.class, int.class);
+                            ai = (ActivityInfo) gai.invoke(pp, a, 0, 0);
+                        }
+                        break;
+                    }
+                    if (ai == null)
+                        continue;
+                    if (app != null) {
+                        app.sourceDir = f.getAbsolutePath();
+                        app.publicSourceDir = f.getAbsolutePath();
+                        app.packageName = pkg;
+                        if (app.processName == null)
+                            app.processName = pkg;
+                        app.uid = Process.myUid();
+                        app.dataDir = "/data/data/" + pkg;
+                        app.nativeLibraryDir = "/data/app/" + pkg + "/lib";
+                    }
+                    ai.applicationInfo = app;
+                    ai.packageName = pkg;
+                    say("PARSE apk=" + f.getAbsolutePath() + " ai=" + ai.name
+                            + " app=" + (app != null) + " src="
+                            + (app != null ? app.sourceDir : "null"));
+                    return ai;
+                } catch (Throwable t) {
+                    say("PARSE " + f.getName() + ": " + t);
+                }
+            }
+        } catch (Throwable t) {
+            say("PARSE staged: " + t);
+        }
+        return null;
+    }
+
+    public static void launchFromUri(String uri) {
+        if (sTargetStarted)
+            return;
+        sTargetStarted = handleLaunchUri(uri);
+    }
+
+    private static void startLaunchWatcher() {
+        if (sLaunchWatcherStarted)
+            return;
+        sLaunchWatcherStarted = true;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String last = "";
+                long lastTry = 0;
+                for (;;) {
+                    try {
+                        String uri = readLaunchUri();
+                        if (uri != null && uri.length() > 0) {
+                            long now = System.currentTimeMillis();
+                            if (!uri.equals(last)
+                                    || (!sTargetStarted
+                                            && now - lastTry > 3000)) {
+                                last = uri;
+                                lastTry = now;
+                                say("A11LAUNCH uri=" + uri);
+                                sTargetStarted = handleLaunchUri(uri);
+                            }
+                        }
+                    } catch (Throwable t) {
+                        say("launch watcher: " + t);
+                    }
+                    try {
+                        Thread.sleep(500);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }, "a11-launch-watcher");
+        t.setDaemon(true);
+        t.start();
+    }
+
     public static synchronized void startServer() {
         if (sServerStarted) return;
         sServerStarted = true;
@@ -312,6 +683,11 @@ public class A11Bridge {
         t.setDaemon(true);
         t.start();
         say("server started");
+        try {
+            startLaunchWatcher();
+        } catch (Throwable t2) {
+            say("launch watcher start: " + t2);
+        }
     }
 
     private static void setInt(Class<?> c, Object o, String name, int v) {
@@ -423,8 +799,10 @@ public class A11Bridge {
         }
     }
 
-    /* Called by the native server reader after it parses "ATTACH <pid>". */
-    public static void handleAttach(int pid) {
+    /* Called by the native server reader after it parses "ATTACH <pid>".
+     * Returns 1 when the connection should be kept for later app-side
+     * commands (e.g. directLaunch), 0 when it can be closed. */
+    public static int handleAttach(int pid) {
         try {
             say("attach request pid=" + pid);
             IBinder am = null;
@@ -441,23 +819,24 @@ public class A11Bridge {
             }
             if (am == null) {
                 say("no ActivityManagerService");
-                return;
+                return 0;
             }
             String pname = processNameForPid(am, pid);
-            if (pname != null && !"a11.home".equals(pname)) {
+            if (pname != null && !"a11.home".equals(pname)
+                    && !pname.equals(sTargetPackage)) {
                 say("skip attach pid=" + pid + " name=" + pname);
-                return;
+                return 0;
             }
             Class<?> c = iat();
             if (c == null) {
-                return;
+                return 0;
             }
             Object thread = Proxy.newProxyInstance(CL, new Class<?>[]{c},
                     new Handler(new NativeSink()));
             Method m = findMethod(am.getClass(), "attachApplicationLocked", 4);
             if (m == null) {
                 say("no attachApplicationLocked");
-                return;
+                return 0;
             }
             m.setAccessible(true);
             long startSeq = processStartSeq(am, pid);
@@ -466,7 +845,7 @@ public class A11Bridge {
                     Object r = m.invoke(am, thread, pid, sRecordUid, startSeq);
                     say("attach pid=" + pid + " uid=" + sRecordUid
                             + " seq=" + startSeq + " -> " + r);
-                    return;
+                    return 1;
                 } catch (InvocationTargetException e) {
                     say("attach attempt " + attempt + ": " + e.getCause());
                     try {
@@ -479,6 +858,7 @@ public class A11Bridge {
             say("handleAttach: " + t);
             t.printStackTrace();
         }
+        return 0;
     }
 
     /* ---------------- app side ---------------- */
@@ -727,6 +1107,7 @@ public class A11Bridge {
      * registers this native, which speaks the bridge protocol with a plain
      * QNX socket and calls deliverFrame() for every length-prefixed Parcel. */
     private static native int nativeAttachBridge(int pid, String proc);
+    private static native int nativeReadTouch();
 
     private static void startAttach() {
         Thread t = new Thread(new Runnable() {
@@ -761,6 +1142,123 @@ public class A11Bridge {
         }, "a11bridge-attach");
         t.setDaemon(true);
         t.start();
+    }
+
+    private static boolean sInProcWatcherStarted;
+
+    /* Runs inside the Home app child.  It reads the launch URI directly and
+     * creates the target activity in this already-running ActivityThread.
+     * This avoids depending on the system_server -> app command channel. */
+    private static void startInProcessLaunchWatcher() {
+        if (sInProcWatcherStarted)
+            return;
+        sInProcWatcherStarted = true;
+        String proc = currentProcessName();
+        if (!"a11.home".equals(proc)) {
+            say("INPROC skip proc=" + proc);
+            return;
+        }
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String last = "";
+                int poll = 0;
+                say("INPROC watcher started pid=" + Process.myPid());
+                for (;;) {
+                    try {
+                        String uri = readLaunchUri();
+                        if ((poll++ % 20) == 0) {
+                            say("INPROC poll "
+                                    + (uri == null ? "null" : ("" + uri.length())));
+                        }
+                        if (uri != null && uri.length() > 0
+                                && !uri.equals(last)) {
+                            last = uri;
+                            say("INPROC uri=" + uri);
+                            String decoded = URLDecoder.decode(uri, "UTF-8");
+                            String rest = decoded.startsWith("android://")
+                                    ? decoded.substring("android://".length())
+                                    : decoded;
+                            int q = rest.indexOf('?');
+                            String pkg = q >= 0 ? rest.substring(0, q) : rest;
+                            String query = q >= 0
+                                    ? rest.substring(q + 1) : "";
+                            String act = null;
+                            String[] parts = query.split("&");
+                            for (int i = 0; i < parts.length; i++) {
+                                if (parts[i].startsWith("activity-name=")) {
+                                    act = parts[i].substring(
+                                            "activity-name=".length());
+                                }
+                            }
+                            if (pkg.length() > 0 && !"a11.home".equals(pkg)) {
+                                directLaunch(pkg, act);
+                            }
+                        }
+                    } catch (Throwable e) {
+                        say("INPROC watcher: " + e);
+                    }
+                    try {
+                        Thread.sleep(500);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }, "a11-inproc-launch");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static boolean sInputStarted;
+
+    private static void startInput() {
+        if (sInputStarted)
+            return;
+        sInputStarted = true;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                say("INPUT thread start pid=" + Process.myPid());
+                for (;;) {
+                    int v = nativeReadTouch();
+                    if (v < 0) {
+                        try {
+                            Thread.sleep(100);
+                        } catch (InterruptedException ignored) {
+                        }
+                        continue;
+                    }
+                    int x = v & 0x7ff;
+                    int y = (v >> 11) & 0x7ff;
+                    int a = (v >> 22) & 0xf;
+                    injectTouch(x, y, a);
+                }
+            }
+        }, "a11-input");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public static void injectTouch(final int x, final int y, final int action) {
+        say("INPUT touch " + x + "," + y + " a=" + action);
+        new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                View v = sCurrentView;
+                if (v == null)
+                    v = sHomeView;
+                if (v == null)
+                    return;
+                long now = android.os.SystemClock.uptimeMillis();
+                android.view.MotionEvent e =
+                        android.view.MotionEvent.obtain(now, now, action,
+                                (float) x, (float) y, 0);
+                boolean handled = v.dispatchTouchEvent(e);
+                e.recycle();
+                say("INPUT dispatched " + x + "," + y + " handled="
+                        + handled + " view=" + v);
+            }
+        });
     }
 
     private static native int nativeDisplayInit();
@@ -841,6 +1339,7 @@ public class A11Bridge {
         }
     }
     private static volatile View sHomeView;
+    private static volatile View sCurrentView;
     private static Bitmap sDisplayBitmap;
     private static Canvas sDisplayCanvas;
     private static int sRenderLog;
@@ -848,6 +1347,7 @@ public class A11Bridge {
 
     public static void setHomeView(View v) {
         sHomeView = v;
+        sCurrentView = v;
         say("DISPLAY home view set " + v);
         startDisplay();
     }
@@ -1313,6 +1813,14 @@ public class A11Bridge {
             final Object at = currentActivityThread();
             final Object bindAppInfo = args.length > 1 ? args[1] : null;
             final Object bindCompat = args.length > 14 ? args[14] : null;
+            try {
+                if (bindAppInfo != null && "a11.home".equals(
+                        getField(bindAppInfo, "packageName"))) {
+                    startInProcessLaunchWatcher();
+                    startInput();
+                }
+            } catch (Throwable ignored) {
+            }
             /* ApplicationThread.bindApplication normally posts H.SET_CORE_SETTINGS
              * before H.BIND_APPLICATION.  We bypass both messages, so install
              * the Bundle directly or handleBindApplication NPEs at line 6489. */
@@ -1422,6 +1930,10 @@ public class A11Bridge {
             }
             if ("bindApplication".equals(name)) {
                 deliverBind(args);
+                return;
+            }
+            if ("directLaunch".equals(name) && n == 2) {
+                directLaunch((String) args[0], (String) args[1]);
                 return;
             }
             if ("scheduleTransaction".equals(name) && n == 1 && args[0] != null) {
@@ -1595,6 +2107,19 @@ public class A11Bridge {
                                     Boolean.FALSE, "a11");
                             say("LAUNCH handleResumeActivity ok n="
                                     + activityCount(at));
+                        }
+                        if (sHomeView == null && a != null) {
+                            try {
+                                Object w = a.getClass().getMethod("getWindow")
+                                        .invoke(a);
+                                View decor = (View) w.getClass()
+                                        .getMethod("getDecorView").invoke(w);
+                                setHomeView(decor);
+                                say("LAUNCH display view set "
+                                        + a.getClass().getName());
+                            } catch (Throwable t) {
+                                say("LAUNCH display: " + t);
+                            }
                         }
                     } catch (InvocationTargetException e) {
                         say("LAUNCH threw " + e.getCause());

@@ -268,6 +268,44 @@ static int read_all(int fd, void *buf, size_t len)
     return 0;
 }
 
+static int g_headless;
+
+static void *frame_client_thread(void *arg)
+{
+    int fd = (int)(intptr_t)arg;
+    uint32_t hdr[4];
+    int *pixels = (int *)malloc((size_t)A11D_W * A11D_H * 4);
+    if (!pixels) {
+        close(fd);
+        return 0;
+    }
+    printf("client connected fd=%d\n", fd);
+    fflush(stdout);
+    while (read_all(fd, hdr, sizeof(hdr)) == 0) {
+        uint32_t w = hdr[1], h = hdr[2], len = hdr[3];
+        if (hdr[0] != A11D_MAGIC || w == 0 || h == 0 ||
+            w > A11D_W || h > A11D_H || len != w * h * 4) {
+            printf("bad header magic=%08x w=%u h=%u len=%u\n",
+                   hdr[0], w, h, len);
+            fflush(stdout);
+            break;
+        }
+        if (read_all(fd, pixels, len) != 0) {
+            printf("short frame fd=%d\n", fd);
+            fflush(stdout);
+            break;
+        }
+        update_latest(pixels, (int)w, (int)h);
+        if (!g_headless)
+            post_current(pixels, (int)w, (int)h);
+    }
+    free(pixels);
+    close(fd);
+    printf("client disconnected fd=%d\n", fd);
+    fflush(stdout);
+    return 0;
+}
+
 int main(void)
 {
     int rc, size[2] = {A11D_W, A11D_H};
@@ -279,6 +317,7 @@ int main(void)
     int *pixels;
     int i;
     int headless = getenv("A11_HEADLESS") != 0;
+    g_headless = headless;
 
     pixels = (int *)malloc((size_t)A11D_W * A11D_H * sizeof(int));
     if (!pixels)
@@ -385,37 +424,17 @@ int main(void)
 
     for (;;) {
         int fd = accept(lfd, NULL, NULL);
-        uint32_t hdr[4];
+        pthread_t ft;
         if (fd < 0) {
             if (errno == EINTR)
                 continue;
             perror("accept");
             return 7;
         }
-        printf("client connected fd=%d\n", fd);
-        fflush(stdout);
-        while (read_all(fd, hdr, sizeof(hdr)) == 0) {
-            uint32_t w = hdr[1], h = hdr[2], len = hdr[3];
-            if (hdr[0] != A11D_MAGIC || w == 0 || h == 0 ||
-                w > A11D_W || h > A11D_H ||
-                len != w * h * 4) {
-                printf("bad header magic=%08x w=%u h=%u len=%u\n",
-                       hdr[0], w, h, len);
-                fflush(stdout);
-                break;
-            }
-            printf("frame header %ux%u len=%u\n", w, h, len);
-            fflush(stdout);
-            if (read_all(fd, pixels, len) != 0) {
-                printf("short frame\n");
-                fflush(stdout);
-                break;
-            }
-            update_latest(pixels, (int)w, (int)h);
-            post_current(pixels, (int)w, (int)h);
-        }
-        close(fd);
-        printf("client disconnected\n");
-        fflush(stdout);
+        if (pthread_create(&ft, 0, frame_client_thread,
+                           (void *)(intptr_t)fd) == 0)
+            pthread_detach(ft);
+        else
+            close(fd);
     }
 }
