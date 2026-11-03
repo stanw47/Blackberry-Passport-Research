@@ -14,7 +14,9 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 #include <netinet/in.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,8 +60,12 @@ static int post_current(const int *pixels, int w, int h)
     screen_buffer_t buf = NULL;
     int rect[4];
     int rc;
+    unsigned long long psum = 0;
+    int i;
     if (!g_win)
         return -1;
+    for (i = 0; i < w * h; i++)
+        psum += (unsigned int)pixels[i];
     if (screen_get_window_property_pv(g_win, SCREEN_PROPERTY_RENDER_BUFFERS,
                                       (void **)&buf) != 0 || !buf)
         return -2;
@@ -70,12 +76,163 @@ static int post_current(const int *pixels, int w, int h)
     rect[3] = h;
     rc = screen_post_window(g_win, buf, 1, rect, 0);
     {
-        int vis = -1;
+        int vis = -1, vis2 = -1, idle = -1;
+        int one = 1;
+        int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
         screen_get_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis);
-        printf("posted %dx%d rc=%d vis=%d\n", w, h, rc, vis);
+        screen_get_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_STATE, &idle);
+        if (vis == 0) {
+            screen_set_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE,
+                                          &one);
+            screen_get_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE,
+                                          &vis2);
+        }
+        screen_set_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_MODE,
+                                      &idle_mode);
+        printf("posted %dx%d rc=%d vis=%d vis2=%d idle=%d sum=%llu\n",
+               w, h, rc, vis, vis2, idle, psum);
         fflush(stdout);
     }
     return rc;
+}
+
+static void *status_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        int vis = -1, vis2 = -1, idle = -1, keep = -1, z = -1;
+        int one = 1, zorder = 1000;
+        int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
+        sleep(1);
+        if (!g_win)
+            continue;
+        /* Re-assert the properties the BB10 WM may clear when its own
+         * navigator window wins the stacking order. */
+        screen_set_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &one);
+        screen_set_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &zorder);
+        screen_set_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_MODE,
+                                      &idle_mode);
+        screen_get_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis2);
+        screen_get_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis);
+        screen_get_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_STATE,
+                                      &idle);
+        screen_get_window_property_iv(g_win, SCREEN_PROPERTY_KEEP_AWAKES,
+                                      &keep);
+        screen_get_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &z);
+        if ((vis != 1) || (z != 1000) || (vis2 != 1)) {
+            printf("status vis=%d vis2=%d z=%d idle=%d keep=%d\n",
+                   vis, vis2, z, idle, keep);
+            fflush(stdout);
+        }
+    }
+    return 0;
+}
+
+/* Latest A11 frame, served to a display client (the stock Android 4.3
+ * runtime until A11 has its own navigator card). */
+static pthread_mutex_t g_latest_lock = PTHREAD_MUTEX_INITIALIZER;
+static int *g_latest;
+static int g_latest_w;
+static int g_latest_h;
+static unsigned long g_latest_seq;
+
+static void update_latest(const int *pixels, int w, int h)
+{
+    size_t len = (size_t)w * (size_t)h * 4;
+    pthread_mutex_lock(&g_latest_lock);
+    if (!g_latest)
+        g_latest = (int *)malloc((size_t)A11D_W * A11D_H * 4);
+    if (g_latest) {
+        memcpy(g_latest, pixels, len);
+        g_latest_w = w;
+        g_latest_h = h;
+        g_latest_seq++;
+    }
+    pthread_mutex_unlock(&g_latest_lock);
+}
+
+static int send_all(int fd, const void *buf, size_t len)
+{
+    const char *p = (const char *)buf;
+    while (len) {
+        ssize_t n = send(fd, p, len, MSG_NOSIGNAL);
+        if (n <= 0)
+            return -1;
+        p += n;
+        len -= (size_t)n;
+    }
+    return 0;
+}
+
+static void *display_thread(void *arg)
+{
+    int lfd, one = 1;
+    struct sockaddr_in a;
+    int *copy;
+    (void)arg;
+    copy = (int *)malloc((size_t)A11D_W * A11D_H * 4);
+    if (!copy)
+        return 0;
+    lfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (lfd < 0)
+        return 0;
+    setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons(A11D_PORT + 1);
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(lfd, (struct sockaddr *)&a, sizeof(a)) != 0 ||
+        listen(lfd, 4) != 0) {
+        perror("display bind");
+        return 0;
+    }
+    printf("display server on 127.0.0.1:%d\n", A11D_PORT + 1);
+    fflush(stdout);
+    for (;;) {
+        int fd = accept(lfd, NULL, NULL);
+        unsigned long last = 0;
+        if (fd < 0)
+            continue;
+        printf("display client connected fd=%d\n", fd);
+        fflush(stdout);
+        for (;;) {
+            unsigned long seq;
+            int w = 0, h = 0, have = 0;
+            size_t len = 0;
+            pthread_mutex_lock(&g_latest_lock);
+            seq = g_latest_seq;
+            if (seq != last && g_latest) {
+                w = g_latest_w;
+                h = g_latest_h;
+                len = (size_t)w * (size_t)h * 4;
+                memcpy(copy, g_latest, len);
+                have = 1;
+            }
+            pthread_mutex_unlock(&g_latest_lock);
+            if (have) {
+                uint32_t hdr[4];
+                hdr[0] = A11D_MAGIC;
+                hdr[1] = (uint32_t)w;
+                hdr[2] = (uint32_t)h;
+                hdr[3] = (uint32_t)len;
+                if (send_all(fd, hdr, sizeof(hdr)) != 0 ||
+                    send_all(fd, copy, len) != 0)
+                    break;
+                last = seq;
+                printf("served frame %dx%d seq=%lu\n", w, h, seq);
+                fflush(stdout);
+            } else {
+                struct timespec ts;
+                ts.tv_sec = 0;
+                ts.tv_nsec = 50 * 1000 * 1000;
+                nanosleep(&ts, 0);
+            }
+        }
+        close(fd);
+        printf("display client disconnected\n");
+        fflush(stdout);
+    }
+    return 0;
 }
 
 static int read_all(int fd, void *buf, size_t len)
@@ -108,11 +265,20 @@ int main(void)
     for (i = 0; i < A11D_W * A11D_H; i++)
         pixels[i] = (int)0xFF204060u; /* dark blue */
 
+    errno = 0;
     rc = screen_create_context(&g_ctx, SCREEN_WINDOW_MANAGER_CONTEXT);
-    printf("wm context rc=%d\n", rc);
+    printf("wm context rc=%d errno=%d (%s)\n", rc, errno, strerror(errno));
     if (rc != 0) {
+        errno = 0;
+        rc = screen_create_context(&g_ctx, SCREEN_POWER_MANAGER_CONTEXT);
+        printf("power context rc=%d errno=%d (%s)\n",
+               rc, errno, strerror(errno));
+    }
+    if (rc != 0) {
+        errno = 0;
         rc = screen_create_context(&g_ctx, SCREEN_APPLICATION_CONTEXT);
-        printf("app context rc=%d\n", rc);
+        printf("app context rc=%d errno=%d (%s)\n", rc, errno,
+               strerror(errno));
         if (rc != 0)
             return 2;
     }
@@ -131,6 +297,31 @@ int main(void)
            screen_set_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis));
     printf("set zorder rc=%d\n",
            screen_set_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &z));
+    {
+        int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
+        printf("set idle_mode rc=%d\n",
+               screen_set_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_MODE,
+                                             &idle_mode));
+    }
+    {
+        screen_group_t grp = 0;
+        int gz = 1000, gz2 = -1;
+        int grc = screen_create_window_group(g_win, "a11disp");
+        printf("group create rc=%d\n", grc);
+        if (grc == 0) {
+            screen_get_window_property_pv(g_win, SCREEN_PROPERTY_GROUP,
+                                          (void **)&grp);
+            printf("group ptr=%p\n", grp);
+            printf("group set z rc=%d\n",
+                   grp ? screen_set_group_property_iv(
+                             grp, SCREEN_PROPERTY_ZORDER, &gz) : -1);
+            if (grp) {
+                screen_get_group_property_iv(grp, SCREEN_PROPERTY_ZORDER,
+                                             &gz2);
+                printf("group z=%d\n", gz2);
+            }
+        }
+    }
     post_current(pixels, A11D_W, A11D_H);
     {
         int v = -1, f = -1, p[2] = {-1, -1}, s[2] = {-1, -1}, zz = -1;
@@ -142,6 +333,13 @@ int main(void)
         printf("win vis=%d focus=%d pos=%d,%d size=%d,%d z=%d\n",
                v, f, p[0], p[1], s[0], s[1], zz);
         fflush(stdout);
+    }
+    {
+        pthread_t st, dt;
+        if (pthread_create(&st, 0, status_thread, 0) == 0)
+            pthread_detach(st);
+        if (pthread_create(&dt, 0, display_thread, 0) == 0)
+            pthread_detach(dt);
     }
 
     lfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -190,6 +388,7 @@ int main(void)
                 fflush(stdout);
                 break;
             }
+            update_latest(pixels, (int)w, (int)h);
             post_current(pixels, (int)w, (int)h);
         }
         close(fd);

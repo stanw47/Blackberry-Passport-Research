@@ -906,3 +906,36 @@ with a one-slot pending frame, `MSG_NOSIGNAL`, `SO_SNDTIMEO`, and retry/drop
 logic.  The app child now skips posting to its invisible local window unless
 `A11_LOCAL_DISPLAY=1`, so the UI thread cannot block on the hidden window's
 buffer starvation.
+
+## 26. Real BB10 Android launch handoff captured (navigatorshell shim)
+
+With approval, `sys.android.shell/native/navigatorshell` was replaced by a
+logging shim (original saved as `navigatorshell.real`; cksum
+`1312128622 42776`).  The shim logged the full launch and then exec'd the real
+shell.  Five real launches were captured (Amazon Venezia, Amazon Shopping,
+`com.example.mapprobe`).  No shim exec failure was logged.
+
+Key handoff fields:
+
+```
+pid=... uid=100121000 gid=10012
+cwd=/accounts/1000/appdata/sys.android.shell.gYABgCWpLq.7ipa6NFYT0JaLpt8
+argv[0]=sys.android.shell.gYABgCWpLq.7ipa6NFYT0JaLpt8
+ANDROID_URI=android://com.amazon.mShop.android?activity-name=com.amazon.mShop.home.HomeActivity%26dname%3Dcom.amazon.mShop.android.andrBBCxSkTFXlWLsUUBuXB2ukQ%26perimeter%3D
+WIDTH=1440 HEIGHT=1440 DISPLAY_ID=1 WINDOW_TYPE=main
+AUTOORIENTS=auto ORIENTATION=0 ROTATION=top_up
+COVERWIDTH=440 COVERHEIGHT=486 DISPLAY_MODE=HH
+LD_LIBRARY_PATH=app/native:/usr/lib/appserv
+```
+
+The URI uses `%26`/`%3D` for the `&dname=...&perimeter=` suffix.  This is the
+exact mapping the A11 runtime shell must consume.
+
+The tapped apps closed immediately with the shim installed.  The navigator log
+shows screen property failures for unrelated windows at the same time, and the
+raw `a11dispd` window was running throughout; that is the likely cause (a raw,
+non-navigator window interfering with the BB10 WM), not the shim itself.  The
+stock `navigatorshell` was restored (cksum verified) and all A11 processes were
+stopped.  The stock 4.3 runtime processes (`android_resmgr`,
+`com.android.systemapps`, `adbd`) remain alive.  The next check is a stock 4.3
+launch; after that, the A11 shell implementation can use the captured URI/env.
