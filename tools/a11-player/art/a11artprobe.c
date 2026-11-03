@@ -3453,6 +3453,13 @@ static const char *zyg_prop_lookup(const char *k)
         return "user";
     if (!strcmp(k, "ro.build.tags"))
         return "release-keys";
+    /* Android must never power-cycle the retail QNX device; reboots are
+     * user-performed.  This also silences the rescue-party reboot helper. */
+    if (!strcmp(k, "persist.sys.disable_rescue") ||
+        !strcmp(k, "persist.device_config.configuration.disable_rescue_party"))
+        return "true";
+    if (!strcmp(k, "sys.rescue_level"))
+        return "0";
     return 0;
 }
 
@@ -5702,6 +5709,25 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
                 char b[128];
                 int n = snprintf(b, sizeof(b),
                                  "DISPLAY: first frame sum=%llu\n", sum);
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            }
+        }
+        {
+            static unsigned long long last_sum;
+            static int changes;
+            unsigned long long fsum = 0;
+            int i;
+            for (i = 0; i < w * h; i += 31)
+                fsum += (unsigned int)pixels[i];
+            if (fsum != last_sum && changes < 24) {
+                char b[128];
+                int n;
+                last_sum = fsum;
+                changes++;
+                n = snprintf(b, sizeof(b),
+                             "DISPLAY: frame change sum=%llu n=%d\n",
+                             fsum, changes);
                 if (n > 0)
                     write(2, b, (size_t)n);
             }

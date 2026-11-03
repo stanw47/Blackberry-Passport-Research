@@ -840,3 +840,32 @@ shutdown dialog inflation fatals on `VirtualRefBasePtr.nIncStrong`, and the
 device reboots.  The device must not be rebooted by Android (reboots are
 user-performed), so `PowerManagerService.shutdownOrRebootInternal` is being
 dex-patched to a no-op (`services.noreboot.jar`).
+
+### zy624: reboot loop stopped and frame chain verified
+
+`PowerManagerService.shutdownOrRebootInternal` was made a no-op in
+`services.noreboot.jar` (`classes2.dex` 0x38f9b0:
+`1b 00 4a 1d 01 00` -> `0e 00 00 00 00 00`; reproducible with
+`patch_services_no_reboot.py`).  The 17 MB jar was deployed over
+`/accounts/devuser/a11art/services.jar`.
+
+`zy624` is the first stable, reboot-free run:
+
+```
+A11HOME onCreate start
+DISPLAY home view set android.widget.TextView{...}
+DISPLAY frame dumped
+LAUNCH handleLaunchActivity -> a11.home.Home@... n=1
+LAUNCH handleResumeActivity ok n=1
+DISPLAY: frame change sum=127357992453773 n=1
+DISPLAY: frame change sum=127677875550711 n=2
+DISPLAY render view sum=6076017100193503197 nz=29730 n=8221
+```
+
+There is no `ShutdownThread`/`reboot` line after `FinishBooting`, and the
+a11artprobe processes (system_server, home, permissioncontroller) are still
+alive minutes later.  The native frame-change log proves the QNX screen buffer
+changed from the raw fallback frame (`sum=3947969132479360`) to the rendered
+TextView frame.  The captured frame (`out/homescreen2.png`) shows
+"Android 11 on QNX" drawn by the real `android.widget.TextView` inside the
+launched `a11.home.Home` Activity.
