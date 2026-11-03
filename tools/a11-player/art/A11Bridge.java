@@ -667,6 +667,11 @@ public class A11Bridge {
 
     private static native void nativePatchHandleBind();
 
+    /* Calls ActivityThread.handleBindApplication on the main thread via JNI,
+     * bypassing H.dispatchMessage and Java reflection so a real pending
+     * exception (and its stack) can be observed. */
+    private static native void nativeHandleBind(Object at, Object data);
+
     private static boolean sDisplayStarted;
     private static int sDisplayPollLog;
     private static String sLastMainTop;
@@ -1070,6 +1075,118 @@ public class A11Bridge {
     }
 
     /* Called from the native QNX-socket reader thread (and from readLoop). */
+    /* Build ActivityThread.AppBindData from the bindApplication arguments and
+     * invoke handleBindApplication through nativeHandleBind on the main
+     * thread.  This avoids both H.dispatchMessage and Method.invoke, which
+     * currently surface a corrupted pending-exception object. */
+    private static void deliverBind(final Object[] args) {
+        try {
+            Class<?> dc = Class.forName("android.app.ActivityThread$AppBindData");
+            java.lang.reflect.Constructor<?> ctor = dc.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            final Object data = ctor.newInstance();
+            setField(data, "processName", args.length > 0 ? args[0] : null);
+            setField(data, "appInfo", args.length > 1 ? args[1] : null);
+            Object pl = args.length > 2 ? args[2] : null;
+            setField(data, "providers", pl == null ? null : callGet(pl, "getList"));
+            setField(data, "instrumentationName", args.length > 3 ? args[3] : null);
+            setField(data, "initProfilerInfo", args.length > 4 ? args[4] : null);
+            setField(data, "instrumentationArgs", args.length > 5 ? args[5] : null);
+            setField(data, "instrumentationWatcher", args.length > 6 ? args[6] : null);
+            setField(data, "instrumentationUiAutomationConnection",
+                    args.length > 7 ? args[7] : null);
+            setField(data, "debugMode", args.length > 8 ? args[8] : null);
+            setField(data, "enableBinderTracking", args.length > 9 ? args[9] : null);
+            setField(data, "trackAllocation", args.length > 10 ? args[10] : null);
+            setField(data, "restrictedBackupMode", args.length > 11 ? args[11] : null);
+            setField(data, "persistent", args.length > 12 ? args[12] : null);
+            setField(data, "config", args.length > 13 ? args[13] : null);
+            setField(data, "compatInfo", args.length > 14 ? args[14] : null);
+            if (args.length > 17) {
+                setField(data, "buildSerial", args[17]);
+            }
+            if (args.length > 18) {
+                setField(data, "autofillOptions", args[18]);
+            }
+            if (args.length > 19) {
+                setField(data, "contentCaptureOptions", args[19]);
+            }
+            if (args.length > 20) {
+                setField(data, "disabledCompatChanges", args[20]);
+            }
+            final Object at = currentActivityThread();
+            final Object bindAppInfo = args.length > 1 ? args[1] : null;
+            final Object bindCompat = args.length > 14 ? args[14] : null;
+            /* ApplicationThread.bindApplication normally posts H.SET_CORE_SETTINGS
+             * before H.BIND_APPLICATION.  We bypass both messages, so install
+             * the Bundle directly or handleBindApplication NPEs at line 6489. */
+            if (at != null && args.length > 16 && args[16] != null) {
+                try {
+                    Field cf = findField(at.getClass(), "mCoreSettings");
+                    if (cf != null) {
+                        cf.setAccessible(true);
+                        cf.set(at, args[16]);
+                        say("BIND core settings installed");
+                    }
+                } catch (Throwable t) {
+                    say("BIND core settings: " + t);
+                }
+            }
+            say("BIND build pid=" + Process.myPid() + " at=" + (at != null)
+                    + " app=" + (args.length > 1 ? args[1] : null));
+            if (at == null) {
+                return;
+            }
+            android.os.Handler h = new android.os.Handler(Looper.getMainLooper());
+            try {
+                final Class<?> aiClass =
+                        Class.forName("android.content.pm.ApplicationInfo");
+                final Class<?> ciClass =
+                        Class.forName("android.content.res.CompatibilityInfo");
+                final java.lang.reflect.Method gpc =
+                        at.getClass().getDeclaredMethod("getPackageInfoNoCheck",
+                                aiClass, ciClass);
+                gpc.setAccessible(true);
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            say("PREBIND uid=" + Process.myUid());
+                            Object l = gpc.invoke(at, bindAppInfo, bindCompat);
+                            say("PREBIND LoadedApk ok " + l);
+                        } catch (InvocationTargetException e) {
+                            say("PREBIND LoadedApk threw " + e.getCause());
+                            if (e.getCause() != null) {
+                                e.getCause().printStackTrace();
+                            }
+                        } catch (Throwable t) {
+                            say("PREBIND LoadedApk failed "
+                                    + t.getClass().getName() + " " + t);
+                            t.printStackTrace();
+                        }
+                    }
+                });
+            } catch (Throwable t) {
+                say("PREBIND setup: " + t);
+            }
+            h.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        nativeHandleBind(at, data);
+                    } catch (Throwable t) {
+                        say("BIND java threw " + t.getClass().getName()
+                                + " " + t);
+                        t.printStackTrace();
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            say("deliverBind: " + t);
+            t.printStackTrace();
+        }
+    }
+
     public static void deliverFrame(byte[] b) {
         try {
             Parcel p = Parcel.obtain();
@@ -1087,6 +1204,10 @@ public class A11Bridge {
                 }
             } finally {
                 p.recycle();
+            }
+            if ("bindApplication".equals(name)) {
+                deliverBind(args);
+                return;
             }
             if ("scheduleTransaction".equals(name) && n == 1 && args[0] != null) {
                 try {
@@ -1354,7 +1475,50 @@ public class A11Bridge {
     /* Called instead of ActivityThread.main so a Java exception is printed
      * with a real stack trace, and so the process (bridge reader + display)
      * stays alive if the runtime main loop dies. */
+    private static void selfTest(String cls, String name, Class<?>[] types,
+                                 Object[] args) {
+        try {
+            Method m = Class.forName(cls).getDeclaredMethod(name, types);
+            m.setAccessible(true);
+            m.invoke(null, args);
+            say("SELFTEST " + cls + "." + name + " ok");
+        } catch (InvocationTargetException e) {
+            say("SELFTEST " + cls + "." + name + " threw " + e.getCause());
+            if (e.getCause() != null) {
+                e.getCause().printStackTrace();
+            }
+        } catch (Throwable t) {
+            say("SELFTEST " + cls + "." + name + " failed "
+                    + t.getClass().getName() + " " + t);
+        }
+    }
+
     public static void runMain() {
+        try {
+            Class.forName("android.view.View");
+            say("VIEW init ok pid=" + Process.myPid());
+        } catch (Throwable t) {
+            say("VIEW init threw " + t.getClass().getName() + " " + t);
+            t.printStackTrace();
+        }
+        selfTest("android.os.Trace", "setAppTracingAllowed",
+                new Class<?>[]{boolean.class}, new Object[]{Boolean.TRUE});
+        selfTest("android.os.Binder", "enableTracing",
+                new Class<?>[0], new Object[0]);
+        selfTest("android.graphics.HardwareRenderer", "setDebuggingEnabled",
+                new Class<?>[]{boolean.class}, new Object[]{Boolean.TRUE});
+        selfTest("android.graphics.HardwareRenderer", "setPackageName",
+                new Class<?>[]{String.class}, new Object[]{"a11.home"});
+        try {
+            Class.forName("android.content.pm.PackageManager");
+            say("SELFTEST PackageManager init ok");
+        } catch (Throwable t) {
+            say("SELFTEST PackageManager init threw "
+                    + t.getClass().getName() + " " + t);
+            t.printStackTrace();
+        }
+        selfTest("android.app.ApplicationPackageManager", "configurationChanged",
+                new Class<?>[0], new Object[0]);
         try {
             Class<?> at = Class.forName("android.app.ActivityThread");
             Method m = at.getMethod("main", String[].class);

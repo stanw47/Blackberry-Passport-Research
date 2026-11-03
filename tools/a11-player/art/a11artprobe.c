@@ -5756,8 +5756,11 @@ static void a11_exc_dump(void *env)
         SAY("EXCDUMP: none\n");
         return;
     }
-    ecls = gcls(env, ex);
+    /* JNI only allows ExceptionClear (not GetObjectClass) while an
+     * exception is pending; clearing first keeps the exception local ref
+     * valid and lets us inspect the real Throwable. */
     excclear(env);
+    ecls = gcls(env, ex);
     if (!ecls) {
         SAY("EXCDUMP: no class\n");
         return;
@@ -5787,6 +5790,40 @@ static void a11_exc_dump(void *env)
                 write(2, b, (size_t)n);
             rstr(env, str, s);
         }
+    }
+}
+
+/* Invoke ActivityThread.handleBindApplication directly through JNI. */
+static void a11_handle_bind_native(void *env, void *cls, void *at, void *data)
+{
+    void **t = *(void ***)env;
+    void *(*gcls)(void *, void *) = (void *(*)(void *, void *))t[31];
+    void *(*gmid)(void *, void *, const char *, const char *) =
+        (void *(*)(void *, void *, const char *, const char *))t[33];
+    void (*cvm)(void *, void *, void *, ...) =
+        (void (*)(void *, void *, void *, ...))t[61];
+    void *(*excp)(void *) = (void *(*)(void *))t[15];
+    void *acls;
+    void *mid;
+    (void)cls;
+    if (!at || !data) {
+        SAY("BIND: null args\n");
+        return;
+    }
+    acls = gcls(env, at);
+    mid = gmid(env, acls, "handleBindApplication",
+               "(Landroid/app/ActivityThread$AppBindData;)V");
+    if (!mid) {
+        SAY("BIND: no handleBindApplication\n");
+        return;
+    }
+    SAY("BIND: calling handleBindApplication\n");
+    cvm(env, at, mid, data);
+    if (excp(env)) {
+        SAY("BIND threw:\n");
+        a11_exc_dump(env);
+    } else {
+        SAY("BIND returned ok\n");
     }
 }
 
@@ -5991,7 +6028,7 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                struct zyg_jni_native bn[4];
+                struct zyg_jni_native bn[5];
                 void *bcls = fc(env, "A11Bridge");
                 bn[0].name = "nativeAttachBridge";
                 bn[0].sig = "(ILjava/lang/String;)I";
@@ -6005,9 +6042,12 @@ static void register_app_binder_natives(void *env)
                 bn[3].name = "nativePatchHandleBind";
                 bn[3].sig = "()V";
                 bn[3].fn = (void *)a11_patch_handle_bind_native;
+                bn[4].name = "nativeHandleBind";
+                bn[4].sig = "(Ljava/lang/Object;Ljava/lang/Object;)V";
+                bn[4].fn = (void *)a11_handle_bind_native;
                 if (bcls) {
                     SAY("APPCHILD: RegisterNatives A11Bridge -> ");
-                    say_num("", rn(env, bcls, bn, 4));
+                    say_num("", rn(env, bcls, bn, 5));
                     SAY("\n");
                 } else {
                     SAY("APPCHILD: no A11Bridge class\n");

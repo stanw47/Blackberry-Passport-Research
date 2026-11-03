@@ -670,3 +670,56 @@ Both app children stay alive and keep polling (`DISPLAY poll ... n=0`), so the
 raw home frame is on the QNX screen even though the Activity never launches.
 The remaining gate for the Activity path is the corrupted bind exception;
 `mActivities` stays 0 and `A11HOME onCreate` never runs.
+
+## 22. Bypassing H.BIND_APPLICATION and the real bind failures
+
+`A11Bridge.nativeHandleBind(ActivityThread, AppBindData)` now calls the private
+`handleBindApplication` through JNI `CallVoidMethod`, on the main thread,
+bypassing both `H.dispatchMessage` and Java reflection.  The app-side
+`deliverFrame` builds `AppBindData` from the bind arguments (the constructor is
+package-private and needs `setAccessible(true)`) and posts the call.
+
+The first real failure was:
+
+```
+EXCDUMP: class=java.lang.NullPointerException
+java.lang.NullPointerException: Attempt to invoke virtual method
+  'java.lang.String android.os.Bundle.getString(java.lang.String)'
+  on a null object reference
+    at android.app.ActivityThread.handleBindApplication(ActivityThread.java:6489)
+```
+
+`mCoreSettings` is null because `ApplicationThread.bindApplication` normally
+posts `H.SET_CORE_SETTINGS` before `H.BIND_APPLICATION`; with both messages
+bypassed, `deliverBind` now installs the Bundle on the ActivityThread instance
+(`BIND core settings installed`).
+
+The next failure was in the LoadedApk creation path.  `getPackageInfoNoCheck`
+is now pre-created on the main thread before the bind call:
+
+```
+PREBIND uid=1000
+PREBIND LoadedApk ok android.app.LoadedApk@8ed0d03
+BIND: calling handleBindApplication
+```
+
+The bind then progresses through StrictMode, ResourcesManager,
+ApplicationPackageManager.configurationChanged, PackageManager `<clinit>`
+(all verified standalone with `SELFTEST ... ok`) and then dies around
+`DisplayManagerGlobal.getInstance` in the ResourcesManager path.  The pending
+exception object reported at the JNI boundary is still
+`AppBindData{appInfo=...}`, so the ART exception-state corruption remains the
+diagnostic blocker; each real failure is found by moving the bind boundary
+forward, not by reading the pending object.
+
+Raw home frame remains live in the same run:
+
+```
+DISPLAY: first frame sum=3947969132479360
+A11BRIDGE DISPLAY raw home frame 1280x720
+```
+
+`a11_exc_dump` now clears the pending exception before calling GetObjectClass,
+which is required by JNI; it still reports AppBindData, confirming ART's
+thread exception slot itself holds the bind argument when the later failures
+occur.
