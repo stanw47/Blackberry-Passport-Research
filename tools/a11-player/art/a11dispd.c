@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #define A11D_W 1280
@@ -164,15 +165,67 @@ static int send_all(int fd, const void *buf, size_t len)
     return 0;
 }
 
+static void *display_client_thread(void *arg)
+{
+    int fd = (int)(intptr_t)arg;
+    int *copy;
+    unsigned long last = 0;
+    struct timeval tv;
+    copy = (int *)malloc((size_t)A11D_W * A11D_H * 4);
+    if (!copy) {
+        close(fd);
+        return 0;
+    }
+    tv.tv_sec = 2;
+    tv.tv_usec = 0;
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    printf("display client connected fd=%d\n", fd);
+    fflush(stdout);
+    for (;;) {
+        unsigned long seq;
+        int w = 0, h = 0, have = 0;
+        size_t len = 0;
+        pthread_mutex_lock(&g_latest_lock);
+        seq = g_latest_seq;
+        if (seq != last && g_latest) {
+            w = g_latest_w;
+            h = g_latest_h;
+            len = (size_t)w * (size_t)h * 4;
+            memcpy(copy, g_latest, len);
+            have = 1;
+        }
+        pthread_mutex_unlock(&g_latest_lock);
+        if (have) {
+            uint32_t hdr[4];
+            hdr[0] = A11D_MAGIC;
+            hdr[1] = (uint32_t)w;
+            hdr[2] = (uint32_t)h;
+            hdr[3] = (uint32_t)len;
+            if (send_all(fd, hdr, sizeof(hdr)) != 0 ||
+                send_all(fd, copy, len) != 0)
+                break;
+            last = seq;
+            printf("served frame %dx%d seq=%lu fd=%d\n", w, h, seq, fd);
+            fflush(stdout);
+        } else {
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 50 * 1000 * 1000;
+            nanosleep(&ts, 0);
+        }
+    }
+    free(copy);
+    close(fd);
+    printf("display client disconnected fd=%d\n", fd);
+    fflush(stdout);
+    return 0;
+}
+
 static void *display_thread(void *arg)
 {
     int lfd, one = 1;
     struct sockaddr_in a;
-    int *copy;
     (void)arg;
-    copy = (int *)malloc((size_t)A11D_W * A11D_H * 4);
-    if (!copy)
-        return 0;
     lfd = socket(AF_INET, SOCK_STREAM, 0);
     if (lfd < 0)
         return 0;
@@ -182,7 +235,7 @@ static void *display_thread(void *arg)
     a.sin_port = htons(A11D_PORT + 1);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (bind(lfd, (struct sockaddr *)&a, sizeof(a)) != 0 ||
-        listen(lfd, 4) != 0) {
+        listen(lfd, 8) != 0) {
         perror("display bind");
         return 0;
     }
@@ -190,47 +243,14 @@ static void *display_thread(void *arg)
     fflush(stdout);
     for (;;) {
         int fd = accept(lfd, NULL, NULL);
-        unsigned long last = 0;
+        pthread_t t;
         if (fd < 0)
             continue;
-        printf("display client connected fd=%d\n", fd);
-        fflush(stdout);
-        for (;;) {
-            unsigned long seq;
-            int w = 0, h = 0, have = 0;
-            size_t len = 0;
-            pthread_mutex_lock(&g_latest_lock);
-            seq = g_latest_seq;
-            if (seq != last && g_latest) {
-                w = g_latest_w;
-                h = g_latest_h;
-                len = (size_t)w * (size_t)h * 4;
-                memcpy(copy, g_latest, len);
-                have = 1;
-            }
-            pthread_mutex_unlock(&g_latest_lock);
-            if (have) {
-                uint32_t hdr[4];
-                hdr[0] = A11D_MAGIC;
-                hdr[1] = (uint32_t)w;
-                hdr[2] = (uint32_t)h;
-                hdr[3] = (uint32_t)len;
-                if (send_all(fd, hdr, sizeof(hdr)) != 0 ||
-                    send_all(fd, copy, len) != 0)
-                    break;
-                last = seq;
-                printf("served frame %dx%d seq=%lu\n", w, h, seq);
-                fflush(stdout);
-            } else {
-                struct timespec ts;
-                ts.tv_sec = 0;
-                ts.tv_nsec = 50 * 1000 * 1000;
-                nanosleep(&ts, 0);
-            }
-        }
-        close(fd);
-        printf("display client disconnected\n");
-        fflush(stdout);
+        if (pthread_create(&t, 0, display_client_thread,
+                           (void *)(intptr_t)fd) == 0)
+            pthread_detach(t);
+        else
+            close(fd);
     }
     return 0;
 }
@@ -258,6 +278,7 @@ int main(void)
     struct sockaddr_in addr;
     int *pixels;
     int i;
+    int headless = getenv("A11_HEADLESS") != 0;
 
     pixels = (int *)malloc((size_t)A11D_W * A11D_H * sizeof(int));
     if (!pixels)
@@ -265,6 +286,7 @@ int main(void)
     for (i = 0; i < A11D_W * A11D_H; i++)
         pixels[i] = (int)0xFF204060u; /* dark blue */
 
+    if (!headless) {
     errno = 0;
     rc = screen_create_context(&g_ctx, SCREEN_WINDOW_MANAGER_CONTEXT);
     printf("wm context rc=%d errno=%d (%s)\n", rc, errno, strerror(errno));
@@ -334,9 +356,10 @@ int main(void)
                v, f, p[0], p[1], s[0], s[1], zz);
         fflush(stdout);
     }
+    }
     {
         pthread_t st, dt;
-        if (pthread_create(&st, 0, status_thread, 0) == 0)
+        if (!headless && pthread_create(&st, 0, status_thread, 0) == 0)
             pthread_detach(st);
         if (pthread_create(&dt, 0, display_thread, 0) == 0)
             pthread_detach(dt);

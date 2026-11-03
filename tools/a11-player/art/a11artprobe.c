@@ -5642,6 +5642,10 @@ static int a11_display_init_native(void *env, void *cls)
     (void)cls;
     if (g_screen_win)
         return 0;
+    if (getenv("A11_NO_LOCAL_SCREEN")) {
+        SAY("DISPLAY: local screen disabled (a11dispd owns the window)\n");
+        return 0;
+    }
     rc = screen_create_context(&g_screen_ctx, SCREEN_APPLICATION_CONTEXT);
     if (rc != 0) {
         SAY("DISPLAY: screen_create_context failed\n");
@@ -5698,6 +5702,10 @@ static unsigned long long g_disp_sent_sum;
 static int g_disp_sent_valid;
 static unsigned long long g_disp_failed_sum;
 static int g_disp_failed;
+static int g_disp_last_w;
+static int g_disp_last_h;
+static unsigned long long g_disp_last_sum;
+static long g_disp_last_time;
 
 static int a11_disp_send_all(int fd, const void *buf, size_t len)
 {
@@ -5766,6 +5774,17 @@ static void *a11_disp_thread_main(void *arg)
             have = 1;
             retries = 0;
         }
+        if (!have) {
+            long now = (long)time(NULL);
+            if (g_disp_sent_valid && now - g_disp_last_time >= 5 &&
+                g_disp_last_w > 0 && g_disp_last_h > 0) {
+                w = g_disp_last_w;
+                h = g_disp_last_h;
+                sum = g_disp_last_sum;
+                have = 1;
+                g_disp_last_time = now;
+            }
+        }
         pthread_mutex_unlock(&g_disp_lock);
         if (!have) {
             struct timespec ts;
@@ -5788,6 +5807,10 @@ static void *a11_disp_thread_main(void *arg)
                 g_disp_sent_sum = sum;
                 g_disp_sent_valid = 1;
                 g_disp_failed = 0;
+                g_disp_last_w = w;
+                g_disp_last_h = h;
+                g_disp_last_sum = sum;
+                g_disp_last_time = (long)time(NULL);
                 g_disp_sends++;
                 pthread_mutex_unlock(&g_disp_lock);
                 {
@@ -5898,19 +5921,9 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
     int *pixels;
     int x, y;
     (void)cls;
-    if (!g_screen_win || !arr)
+    if (!arr)
         return;
     if (w <= 0 || h <= 0 || w > g_screen_w || h > g_screen_h)
-        return;
-    if (screen_get_window_property_pv(g_screen_win,
-                                      SCREEN_PROPERTY_RENDER_BUFFERS,
-                                      (void **)&buf) != 0 || !buf)
-        return;
-    if (screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER,
-                                      &ptr) != 0 || !ptr)
-        return;
-    if (screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
-                                      &stride) != 0 || stride <= 0)
         return;
     pixels = (int *)malloc((size_t)w * (size_t)h * sizeof(int));
     if (!pixels)
@@ -5984,6 +5997,26 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
      * exhausted.  a11dispd owns the visible window, so skip local posting
      * unless explicitly requested for debugging. */
     if (!getenv("A11_LOCAL_DISPLAY")) {
+        free(pixels);
+        return;
+    }
+    if (!g_screen_win) {
+        free(pixels);
+        return;
+    }
+    if (screen_get_window_property_pv(g_screen_win,
+                                      SCREEN_PROPERTY_RENDER_BUFFERS,
+                                      (void **)&buf) != 0 || !buf) {
+        free(pixels);
+        return;
+    }
+    if (screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER,
+                                      &ptr) != 0 || !ptr) {
+        free(pixels);
+        return;
+    }
+    if (screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
+                                      &stride) != 0 || stride <= 0) {
         free(pixels);
         return;
     }

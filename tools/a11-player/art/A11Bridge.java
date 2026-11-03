@@ -390,6 +390,39 @@ public class A11Bridge {
         }
     }
 
+    private static String processNameForPid(Object am, int pid) {
+        try {
+            Field f = findField(am.getClass(), "mPidsSelfLocked");
+            if (f == null)
+                return null;
+            f.setAccessible(true);
+            Object map = f.get(am);
+            if (map == null)
+                return null;
+            Object app = null;
+            try {
+                Method g = map.getClass().getDeclaredMethod("get", int.class);
+                g.setAccessible(true);
+                app = g.invoke(map, pid);
+            } catch (NoSuchMethodException e) {
+                Method g = map.getClass().getDeclaredMethod("get", Object.class);
+                g.setAccessible(true);
+                app = g.invoke(map, pid);
+            }
+            if (app == null)
+                return null;
+            Field nf = findField(app.getClass(), "processName");
+            if (nf == null)
+                return null;
+            nf.setAccessible(true);
+            Object v = nf.get(app);
+            return v instanceof String ? (String) v : null;
+        } catch (Throwable t) {
+            say("processNameForPid: " + t);
+            return null;
+        }
+    }
+
     /* Called by the native server reader after it parses "ATTACH <pid>". */
     public static void handleAttach(int pid) {
         try {
@@ -408,6 +441,11 @@ public class A11Bridge {
             }
             if (am == null) {
                 say("no ActivityManagerService");
+                return;
+            }
+            String pname = processNameForPid(am, pid);
+            if (pname != null && !"a11.home".equals(pname)) {
+                say("skip attach pid=" + pid + " name=" + pname);
                 return;
             }
             Class<?> c = iat();
@@ -2156,11 +2194,10 @@ public class A11Bridge {
             } catch (Throwable t) {
                 say("DISPLAY renderer: " + t);
             }
-            try {
-                startDisplay();
-            } catch (Throwable t) {
-                say("startDisplay: " + t);
-            }
+            /* The display thread is started from setHomeView(), not here.
+             * Starting it in every app child made each child create its own
+             * screen window and sender; only the home child has a view to
+             * display, and extra clients monopolised a11dispd. */
             try {
                 startMainSampler();
             } catch (Throwable t) {

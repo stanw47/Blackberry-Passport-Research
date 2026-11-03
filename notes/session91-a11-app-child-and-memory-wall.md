@@ -939,3 +939,47 @@ stock `navigatorshell` was restored (cksum verified) and all A11 processes were
 stopped.  The stock 4.3 runtime processes (`android_resmgr`,
 `com.android.systemapps`, `adbd`) remain alive.  The next check is a stock 4.3
 launch; after that, the A11 shell implementation can use the captured URI/env.
+
+## 27. A11 pixels visible in a navigator-managed BB10 card
+
+The A11 frame is now visible inside a real BB10 navigator-managed window, opened
+by tapping an Android app icon.  The shell prototype was installed as
+`sys.android.shell/native/navigatorshell` (stock backed up as
+`navigatorshell.real`, cksum `1312128622 42776`).  It parses `ANDROID_URI`,
+creates the screen window/group, posts the diagnostic green frame, then
+connects to the headless daemon on `127.0.0.1:4471` and renders A11 frames.
+
+Evidence:
+
+```
+a11shell pid=20459737 uid=100121000 gid=10012
+ANDROID_URI=android://com.amazon.mShop.android?activity-name=...
+post rc=0
+frame connected
+frame 1 1280x720 posted
+
+a11dispd:
+display client connected fd=8
+served frame 1280x720 seq=41 fd=8
+served frame ... seq=52 fd=8
+```
+
+The user confirmed: "It immediately shows Android 11 on QNX upon opening
+Amazon."  This solves the raw-window visibility/stacking problem: the app
+child does not create a QNX window; the navigator-managed shell window does.
+
+Two bugs were fixed along the way:
+
+- the bridge server serialised attaches, so the networkstack child's
+  `attachApplicationLocked` blocked the `a11.home` attach until its watchdog
+  expired.  `handleAttach` now reads the ProcessRecord `processName` and skips
+  non-home attaches (`A11BRIDGE skip attach pid=... name=...`).
+- the daemon served only one display client; closing/reopening the shell
+  stayed green/black.  The daemon now spawns a thread per display client with
+  an SO_SNDTIMEO, and the app resends its last frame every 5 s.
+
+The A11 side still launches only `a11.home`; the requested package/activity
+from `ANDROID_URI` is captured but not launched yet.  Input forwarding and
+arbitrary APK installation/app spawning remain the next stages.  The first
+app-level test should use a simple staged APK (e.g. `com.example.mapprobe`),
+not Amazon/Telegram, until A11 has package installation and app spawning.
