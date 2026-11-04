@@ -434,6 +434,11 @@ public class A11Bridge {
                         say("DIRECTLAUNCH no ActivityThread");
                         return;
                     }
+                    if (getField(at, "mInstrumentation") == null) {
+                        say("DIRECTLAUNCH wait instrumentation");
+                        h.postDelayed(this, 500);
+                        return;
+                    }
                     Context sys = systemContext();
                     if (sys == null) {
                         say("DIRECTLAUNCH no context");
@@ -625,6 +630,12 @@ public class A11Bridge {
         if (sTargetStarted)
             return;
         sTargetStarted = handleLaunchUri(uri);
+    }
+
+    /* Called by A11Home's app-list buttons.  This runs in the Home app
+     * child, where directLaunch can drive handleLaunchActivity directly. */
+    public static void launchApp(String pkg, String act) {
+        directLaunch(pkg, act);
     }
 
     private static void startLaunchWatcher() {
@@ -1241,7 +1252,7 @@ public class A11Bridge {
 
     public static void injectTouch(final int x, final int y, final int action) {
         say("INPUT touch " + x + "," + y + " a=" + action);
-        new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
+        Runnable dispatch = new Runnable() {
             @Override
             public void run() {
                 View v = sCurrentView;
@@ -1249,16 +1260,32 @@ public class A11Bridge {
                     v = sHomeView;
                 if (v == null)
                     return;
+                say("INPUT dispatch begin a=" + action + " v=" + v
+                        + " thread=" + Thread.currentThread().getName());
                 long now = android.os.SystemClock.uptimeMillis();
                 android.view.MotionEvent e =
                         android.view.MotionEvent.obtain(now, now, action,
                                 (float) x, (float) y, 0);
-                boolean handled = v.dispatchTouchEvent(e);
+                say("INPUT event obtained a=" + action);
+                boolean handled;
+                try {
+                    handled = v.dispatchTouchEvent(e);
+                } catch (Throwable t) {
+                    say("INPUT dispatch error: " + t);
+                    t.printStackTrace();
+                    e.recycle();
+                    return;
+                }
                 e.recycle();
                 say("INPUT dispatched " + x + "," + y + " handled="
                         + handled + " view=" + v);
             }
-        });
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            dispatch.run();
+        } else {
+            new android.os.Handler(Looper.getMainLooper()).post(dispatch);
+        }
     }
 
     private static native int nativeDisplayInit();
@@ -1344,10 +1371,15 @@ public class A11Bridge {
     private static Canvas sDisplayCanvas;
     private static int sRenderLog;
     private static int sFrameDump;
+    private static long sLastPresentSum;
+    private static int sLastPresentNz;
+    private static boolean sHavePresented;
 
     public static void setHomeView(View v) {
         sHomeView = v;
         sCurrentView = v;
+        sHavePresented = false;
+        sFrameDump = 0;
         say("DISPLAY home view set " + v);
         startDisplay();
     }
@@ -1500,7 +1532,6 @@ public class A11Bridge {
             sDisplayCanvas.drawColor(Color.WHITE);
             root.draw(sDisplayCanvas);
             sDisplayBitmap.getPixels(pixels, 0, w, 0, 0, w, h);
-            nativeDisplayPresent(pixels, w, h);
             long sum = 0;
             int nz = 0;
             for (int i = 0; i < pixels.length; i += 31) {
@@ -1510,6 +1541,17 @@ public class A11Bridge {
                     nz++;
                 }
             }
+            /* A 1280x720 ARGB frame is 3.7 MB.  Sending it every 100 ms
+             * overwhelms a11dispd and grows native memory until bad_alloc.
+             * Present only when the rendered pixels actually changed. */
+            if (sHavePresented && sum == sLastPresentSum
+                    && nz == sLastPresentNz) {
+                return;
+            }
+            sLastPresentSum = sum;
+            sLastPresentNz = nz;
+            sHavePresented = true;
+            nativeDisplayPresent(pixels, w, h);
             sRenderLog++;
             if ((sRenderLog % 20) == 1) {
                 say("DISPLAY render view sum=" + sum + " nz=" + nz
@@ -1672,7 +1714,7 @@ public class A11Bridge {
                         say("DISPLAY poll: " + t);
                     }
                     try {
-                        Thread.sleep(100);
+                        Thread.sleep(250);
                     } catch (InterruptedException ignored) {
                     }
                 }
@@ -2296,6 +2338,30 @@ public class A11Bridge {
             m.invoke(null, "a11.home");
         } catch (Throwable t) {
             say("setUpApp: " + t);
+        }
+        /* The direct fork path does not run ActivityThread.bindApplication,
+         * which normally creates mProfiler.  MessageQueue's Idler then
+         * dereferences it on every idle pass and throws an NPE, producing a
+         * WTF/dropbox loop after the first app launch. */
+        try {
+            Object at = currentActivityThread();
+            if (at != null) {
+                Field pf = findField(at.getClass(), "mProfiler");
+                if (pf != null) {
+                    pf.setAccessible(true);
+                    if (pf.get(at) == null) {
+                        Class<?> pcls = Class.forName(
+                                "android.app.ActivityThread$Profiler");
+                        java.lang.reflect.Constructor<?> ctor =
+                                pcls.getDeclaredConstructor();
+                        ctor.setAccessible(true);
+                        pf.set(at, ctor.newInstance());
+                        say("setUpApp: profiler initialized");
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            say("setUpApp profiler: " + t);
         }
         say("setUpApp done");
     }

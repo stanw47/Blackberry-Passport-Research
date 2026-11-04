@@ -1079,6 +1079,7 @@ static void interpose_pthreads(void)
         "android_fdsan_close_with_tag", "android_fdsan_get_owner_tag",
         "android_fdsan_get_tag_type", "android_fdsan_get_tag_value",
         "__open_2", "open", "open64", "openat", "ioctl",
+        "rename", "renameat",
         "__loader_dl_iterate_phdr", "__loader_android_dlopen_ext",
         "dl_iterate_phdr", "android_dlopen_ext",
         "dlsym", "__loader_dlsym",
@@ -4475,7 +4476,7 @@ static void patch_ws1_slots(void)
         "__strncpy_chk2", "__strncpy_chk",
         "readdir", "readdir64", "opendir",
         "sysconf", "mmap", "mmap64", "mprotect",
-        "open", "open64", "openat", "ioctl",
+        "open", "open64", "openat", "ioctl", "rename", "renameat",
         "setjmp", "longjmp", "sigsetjmp", "siglongjmp",
     };
     unsigned i;
@@ -6890,10 +6891,48 @@ static void register_system_server_runtime(void *env)
     }
 }
 
+static void *memlog_thread(void *unused)
+{
+    (void)unused;
+    for (;;) {
+        struct rusage ru;
+        char b[192];
+        int n;
+        memset(&ru, 0, sizeof(ru));
+        if (getrusage(RUSAGE_SELF, &ru) == 0) {
+            n = snprintf(b, sizeof(b),
+                "MEMLOG pid=%d maxrss=%ld ixrss=%ld idrss=%ld isrss=%ld "
+                "nvcsw=%ld nivcsw=%ld\n",
+                (int)getpid(), (long)ru.ru_maxrss, (long)ru.ru_ixrss,
+                (long)ru.ru_idrss, (long)ru.ru_isrss,
+                (long)ru.ru_nvcsw, (long)ru.ru_nivcsw);
+        } else {
+            n = snprintf(b, sizeof(b),
+                "MEMLOG pid=%d getrusage failed\n", (int)getpid());
+        }
+        if (n > 0)
+            write(2, b, (size_t)n);
+        sleep(5);
+    }
+    return 0;
+}
+
+static void start_memlog(void)
+{
+    static int started;
+    unsigned t;
+    if (started)
+        return;
+    started = 1;
+    if (a11_pthread_create(&t, 0, memlog_thread, 0) != 0)
+        SAY("MEMLOG: thread create failed\n");
+}
+
 static void zyg_postforkchild(void *env, void *cls, long long token,
                               int flags, int is_system_server,
                               int is_zygote, void *isa)
 {
+    start_memlog();
     {
         char ab[96];
         int an = snprintf(ab, sizeof(ab),
@@ -7693,6 +7732,7 @@ static int zyg_fork_and_specialize(void *env, void *cls,
         g_patches_applied = 0;
         g_child_main_pthread = (void *)pthread_self();
         SAY("APPCHILD: direct startup begin\n");
+        start_memlog();
         g_quiet_got = 1;
         g_got_verbose = 0;
         reapply_code_patches("app");

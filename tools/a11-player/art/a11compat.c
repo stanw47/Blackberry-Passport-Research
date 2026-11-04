@@ -70,6 +70,8 @@ static q_cond_signal_fn q_cond_signal;
 static q_cond_broadcast_fn q_cond_broadcast;
 static q_cond_destroy_fn q_cond_destroy;
 int a11_socketpair(int domain, int type, int protocol, int *sv);
+int a11_connect(int fd, const void *addr, unsigned int len);
+int a11_bind(int fd, const void *addr, unsigned int len);
 ssize_t a11_getrandom(void *buf, size_t len, unsigned flags);
 static int bq_open_flags(int f);
 static q_rw_init_fn q_rw_init;
@@ -1638,7 +1640,11 @@ void *a11_opendir(const char *name)
     void *d;
     if (name && strcmp(name, "/proc/self/task") == 0)
         name = "/accounts/devuser/a11art/proc_self_task";
-    rp = a11_map_apex_path(name, rb, sizeof(rb));
+    /* Use the full path mapper, not just apex: DropBoxManagerService lists
+     * /data/system/dropbox through opendir().  Mapping only /apex made the
+     * staged directory invisible, so the system server logged a WTF and
+     * retried every few milliseconds after the first app launch. */
+    rp = a11_map_system_path(name, rb, sizeof(rb));
     d = q_opendir ? q_opendir(rp) : 0;
     if (d && name && (strcmp(name, "/proc") == 0 ||
                       strcmp(name, "/proc/") == 0))
@@ -2479,9 +2485,9 @@ long a11_syscall(long number, ...)
     case 281:  /* socket */
         return q_socket ? q_socket((int)a, (int)b & 0xf, (int)c) : -1;
     case 282:  /* bind */
-        return q_bind ? q_bind((int)a, (const void *)b, (unsigned int)c) : -1;
+        return a11_bind((int)a, (const void *)b, (unsigned int)c);
     case 283:  /* connect */
-        return q_connect ? q_connect((int)a, (const void *)b, (unsigned int)c) : -1;
+        return a11_connect((int)a, (const void *)b, (unsigned int)c);
     case 288:  /* socketpair */
         return a11_socketpair((int)a, (int)b & 0xf, (int)c, (int *)d);
     case 5:    /* open */
@@ -2820,6 +2826,27 @@ int a11_connect(int fd, const void *addr, unsigned int len)
             }
         }
         return rc;
+    }
+    /* Any unmapped Android AF_UNIX address still has the Linux layout
+     * (family at offset 0, no sun_len).  QNX's connect() expects its own
+     * sockaddr_un (sun_len at offset 0, family at offset 1).  Passing the
+     * Linux layout through made QNX _connect_ctrl SIGBUS on optional
+     * daemon sockets such as lmkd.  Convert it and let QNX return ENOENT. */
+    if (addr) {
+        const struct sockaddr_un *u = (const struct sockaddr_un *)addr;
+        if (((const unsigned char *)addr)[0] == AF_UNIX ||
+            u->sun_family == AF_UNIX) {
+            const char *p = u->sun_path;
+            struct sockaddr_un q;
+            if (p[0] == '\0')
+                p++;
+            memset(&q, 0, sizeof(q));
+            q.sun_family = AF_UNIX;
+            strncpy(q.sun_path, p, sizeof(q.sun_path) - 1);
+            q.sun_len = (unsigned char)(sizeof(q) - sizeof(q.sun_path) +
+                                        strlen(p) + 1);
+            return q_connect ? q_connect(fd, &q, sizeof(q)) : -1;
+        }
     }
     return q_connect ? q_connect(fd, addr, len) : -1;
 }
@@ -4286,6 +4313,41 @@ int a11_uname(void *buf)
     strncpy(u->machine, "armv7l", 64);
     strncpy(u->domainname, "(none)", 64);
     return 0;
+}
+
+int a11_rename(const char *oldpath, const char *newpath)
+{
+    static int (*q_rename)(const char *, const char *);
+    char ob[512], nb[512];
+    const char *o, *n;
+    if (!q_rename) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_rename = h ? (int (*)(const char *, const char *))
+                           dlsym(h, "rename") : 0;
+    }
+    if (!q_rename)
+        return -1;
+    o = a11_map_system_path(oldpath, ob, sizeof(ob));
+    n = a11_map_system_path(newpath, nb, sizeof(nb));
+    return q_rename(o, n);
+}
+
+int a11_renameat(int olddirfd, const char *oldpath, int newdirfd,
+                 const char *newpath)
+{
+    static int (*q_renameat)(int, const char *, int, const char *);
+    char ob[512], nb[512];
+    const char *o, *n;
+    if (!q_renameat) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_renameat = h ? (int (*)(int, const char *, int, const char *))
+                             dlsym(h, "renameat") : 0;
+    }
+    if (!q_renameat)
+        return -1;
+    o = a11_map_system_path(oldpath, ob, sizeof(ob));
+    n = a11_map_system_path(newpath, nb, sizeof(nb));
+    return q_renameat(olddirfd, o, newdirfd, n);
 }
 
 int a11_access(const char *path, int mode)

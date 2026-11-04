@@ -23,6 +23,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 #define A11D_W 1280
@@ -95,6 +96,108 @@ static int post_current(const int *pixels, int w, int h)
         fflush(stdout);
     }
     return rc;
+}
+
+static volatile int g_win_x;
+static volatile int g_win_y;
+static volatile int g_input_logged;
+
+static int input_connect(void)
+{
+    struct sockaddr_in sa;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(4462);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+/* The visible A11 window is the touch surface.  QNX Screen delivers the
+ * mtouch/pointer events to this WM-context window; convert the global screen
+ * coordinates to A11 frame coordinates and hand them to the app child's
+ * nativeReadTouch server on 127.0.0.1:4462. */
+static void *input_thread(void *arg)
+{
+    screen_event_t ev = 0;
+    int fd = -1;
+    int last_buttons = 0;
+    (void)arg;
+    if (screen_create_event(&ev) != 0) {
+        printf("input: screen_create_event failed errno=%d\n", errno);
+        fflush(stdout);
+        return 0;
+    }
+    printf("input: event thread start window=%d,%d\n", g_win_x, g_win_y);
+    fflush(stdout);
+    for (;;) {
+        int type = 0;
+        int pos[2] = {0, 0};
+        int buttons = 0;
+        int action = -1;
+        if (screen_get_event(g_ctx, ev, 0) != 0) {
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 50 * 1000 * 1000;
+            nanosleep(&ts, 0);
+            continue;
+        }
+        if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_TYPE, &type) != 0)
+            continue;
+        if (type == SCREEN_EVENT_MTOUCH_TOUCH)
+            action = 0;
+        else if (type == SCREEN_EVENT_MTOUCH_MOVE)
+            action = 2;
+        else if (type == SCREEN_EVENT_MTOUCH_RELEASE)
+            action = 1;
+        else if (type == SCREEN_EVENT_POINTER) {
+            screen_get_event_property_iv(ev, SCREEN_PROPERTY_BUTTONS,
+                                         &buttons);
+            if (buttons && !last_buttons)
+                action = 0;
+            else if (!buttons && last_buttons)
+                action = 1;
+            else if (buttons)
+                action = 2;
+            last_buttons = buttons;
+        } else {
+            continue;
+        }
+        if (action < 0)
+            continue;
+        screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos);
+        {
+            int rx = pos[0] - g_win_x;
+            int ry = pos[1] - g_win_y;
+            char b[64];
+            int n;
+            if (rx < 0 || rx >= A11D_W || ry < 0 || ry >= A11D_H)
+                continue;
+            if (fd < 0)
+                fd = input_connect();
+            if (fd < 0)
+                continue;
+            n = snprintf(b, sizeof(b), "T %d %d %d\n", rx, ry, action);
+            if (n <= 0 || write(fd, b, (size_t)n) != n) {
+                close(fd);
+                fd = -1;
+                continue;
+            }
+            if (g_input_logged < 8) {
+                printf("input: type=%d pos=%d,%d -> %d,%d action=%d\n",
+                       type, pos[0], pos[1], rx, ry, action);
+                fflush(stdout);
+                g_input_logged++;
+            }
+        }
+    }
+    return 0;
 }
 
 static void *status_thread(void *arg)
@@ -359,6 +462,12 @@ int main(void)
     printf("set zorder rc=%d\n",
            screen_set_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &z));
     {
+        int sens = SCREEN_SENSITIVITY_ALWAYS;
+        printf("set sensitivity rc=%d\n",
+               screen_set_window_property_iv(g_win, SCREEN_PROPERTY_SENSITIVITY,
+                                             &sens));
+    }
+    {
         int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
         printf("set idle_mode rc=%d\n",
                screen_set_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_MODE,
@@ -394,12 +503,16 @@ int main(void)
         printf("win vis=%d focus=%d pos=%d,%d size=%d,%d z=%d\n",
                v, f, p[0], p[1], s[0], s[1], zz);
         fflush(stdout);
+        g_win_x = p[0];
+        g_win_y = p[1];
     }
     }
     {
-        pthread_t st, dt;
+        pthread_t st, dt, it;
         if (!headless && pthread_create(&st, 0, status_thread, 0) == 0)
             pthread_detach(st);
+        if (!headless && pthread_create(&it, 0, input_thread, 0) == 0)
+            pthread_detach(it);
         if (pthread_create(&dt, 0, display_thread, 0) == 0)
             pthread_detach(dt);
     }

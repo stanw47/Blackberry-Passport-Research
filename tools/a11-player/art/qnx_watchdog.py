@@ -1,33 +1,35 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Host-side safety watchdog for the A11-on-QNX bring-up.
 
-The A11 runtime shares the QNX process table with BB10/4.3.  This watchdog
-uses one persistent SSH connection (fresh key enrolled by Connect.jar) and
-checks the stock 4.3 player status, navigator state, cellular UI C, and free
-memory.  If the stock state disappears, it stops ONLY the A11 processes
-(a11artprobe / a11dispd).  It never touches a QNX/4.3 service or PPS value.
+Each sample runs bb.py in a separate process with a hard timeout, so a hung
+SSH channel or an unresponsive QNX shell cannot wedge the watchdog.  On an
+unhealthy sample (stock player state, navigator state, SIM, or free memory)
+it stops ONLY the A11 processes (a11artprobe / a11dispd).  It never touches a
+QNX/4.3 service or PPS value.
 
 Usage:
+    set BB_HOST=169.254.0.1
     set BB_KEY=%TEMP%\\opencode\\bb\\bb_keyNN
     python qnx_watchdog.py
 """
 import datetime
 import os
 import re
+import subprocess
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import bb  # noqa: E402
-
 LOG = os.path.join(HERE, "out", "qnx_watchdog.log")
-# 700 MB was too strict for the A11 system_server boot transient; the stock
-# player stayed healthy at ~500 MB free.  Use a hard floor well below that for
-# first-light bring-up, but keep enough headroom for the stock 4.3 player.
-MEM_FLOOR_KB = 150 * 1024
+BB = os.path.join(HERE, "bb.py")
+PY = sys.executable
+
+MEM_FLOOR_KB = 128 * 1024
+TRIM_KB = 300 * 1024
 FAIL_LIMIT = 2
-SAMPLE_TIMEOUT = 15
+SAMPLE_TIMEOUT = 20
+SLEEP_SECONDS = 8
+TRIM_INTERVAL = 8
 
 
 def log(msg):
@@ -40,15 +42,34 @@ def log(msg):
         pass
 
 
-def sample(c):
-    out = bb.root(
-        c,
+def bb(args, timeout):
+    env = os.environ.copy()
+    env.setdefault("BB_HOST", "169.254.0.1")
+    kwargs = {}
+    if os.name == "nt":
+        kwargs["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
+    try:
+        p = subprocess.run(
+            [PY, BB] + args,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            **kwargs
+        )
+        return (p.stdout or "") + (p.stderr or "")
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("bb.py timed out after %ss" % timeout)
+
+
+def sample():
+    out = bb([
+        "root",
         "cat /pps/services/android/status 2>&1; echo ===NAV; "
         "cat /pps/services/navigator/state 2>&1; echo ===MEM; "
         "cat /proc/meminfo 2>&1; echo ===CELL; "
         "ls /pps/services/cellular/uicc 2>&1",
-        timeout=SAMPLE_TIMEOUT,
-    )
+    ], SAMPLE_TIMEOUT)
     parts = out.split("===NAV")
     android = parts[0] if parts else ""
     rest = parts[1] if len(parts) > 1 else ""
@@ -69,26 +90,40 @@ def sample(c):
     return ok, android.strip(), nav.strip(), free_kb, cell.strip()
 
 
-def stop_a11(c):
+def trim_a11():
     try:
-        bb.run(c, "slay -f -s 9 a11artprobe a11dispd 2>/dev/null; "
-                  "echo A11_STOPPED", timeout=30)
+        out = bb(["run", "sh /accounts/devuser/a11art/trim_a11.sh"], 20)
+        for line in out.splitlines():
+            if "TRIM" in line:
+                log(line.strip())
+    except Exception as exc:  # noqa: BLE001
+        log("trim error: %r" % (exc,))
+
+
+def stop_a11():
+    try:
+        bb([
+            "run",
+            "slay -f -s 9 a11artprobe 2>/dev/null; "
+            "slay -f -s 9 a11dispd 2>/dev/null; echo A11_STOPPED",
+        ], 30)
         log("STOPPED A11 (slay a11artprobe a11dispd)")
     except Exception as exc:  # noqa: BLE001
         log("STOP FAILED: %r" % (exc,))
         try:
-            bb.run(c, "slay -f -s 9 a11artprobe 2>/dev/null; "
-                      "slay -f -s 9 a11dispd 2>/dev/null; echo A11_STOPPED2",
-                   timeout=30)
-            log("STOPPED A11 (second attempt)")
+            bb(["run", "slay -f -s 9 a11artprobe 2>/dev/null"], 20)
+            log("STOPPED a11artprobe on retry")
         except Exception as exc2:  # noqa: BLE001
-            log("STOP FAILED twice: %r" % (exc2,))
+            log("RETRY STOP FAILED: %r" % (exc2,))
 
 
 def main():
-    c = bb.connect()
-    log("WATCHDOG connected")
-    ok, android, nav, free_kb, cell = sample(c)
+    log("WATCHDOG start pid=%d" % os.getpid())
+    try:
+        ok, android, nav, free_kb, cell = sample()
+    except Exception as exc:  # noqa: BLE001
+        log("preflight error: %r" % (exc,))
+        return 1
     log("preflight ok=%s free_kb=%s" % (ok, free_kb))
     if not ok:
         log("preflight FAILED; refusing to start A11")
@@ -97,35 +132,56 @@ def main():
         log("cell=%s" % cell.replace("\n", " | "))
         return 1
     log("WATCHDOG READY")
+
     fails = 0
+    a11_stopped = False
+    healthy_samples = 0
+    last_trim = 0.0
     while True:
-        time.sleep(2)
+        time.sleep(SLEEP_SECONDS)
         try:
-            ok, android, nav, free_kb, cell = sample(c)
+            ok, android, nav, free_kb, cell = sample()
         except Exception as exc:  # noqa: BLE001
             fails += 1
+            healthy_samples = 0
             log("sample error (%d/%d): %r" % (fails, FAIL_LIMIT, exc))
             if fails >= FAIL_LIMIT:
-                stop_a11(c)
-                return 3
+                if not a11_stopped:
+                    stop_a11()
+                    a11_stopped = True
+                    log("A11 stopped; continuing stock-only monitoring")
+                else:
+                    log("stock-only monitoring: sample still failing")
+                fails = 0
             continue
         if not ok:
             fails += 1
+            healthy_samples = 0
             log("UNHEALTHY (%d/%d) free_kb=%s" % (fails, FAIL_LIMIT, free_kb))
             log("android=%s" % android.replace("\n", " | "))
             log("nav=%s" % nav.replace("\n", " | "))
             log("cell=%s" % cell.replace("\n", " | "))
             if fails >= FAIL_LIMIT:
-                stop_a11(c)
-                return 2
+                if not a11_stopped:
+                    stop_a11()
+                    a11_stopped = True
+                    log("A11 stopped; continuing stock-only monitoring")
+                else:
+                    log("stock-only monitoring: stock still unhealthy")
+                fails = 0
         else:
             if fails:
                 log("healthy again")
             fails = 0
+            healthy_samples += 1
+            if a11_stopped and healthy_samples >= 3:
+                a11_stopped = False
+                log("RE-ARMED watchdog for next A11 run")
+            now = time.time()
+            if 0 <= free_kb < TRIM_KB and now - last_trim >= TRIM_INTERVAL:
+                last_trim = now
+                trim_a11()
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        sys.exit(0)
+    sys.exit(main())

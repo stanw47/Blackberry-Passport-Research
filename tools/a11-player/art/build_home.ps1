@@ -9,14 +9,14 @@ $aapt2 = 'C:\Users\Stanley Williamson\AppData\Local\Android\Sdk\build-tools\36.1
 $zipalign = 'C:\Users\Stanley Williamson\AppData\Local\Android\Sdk\build-tools\36.1.0\zipalign.exe'
 $apksigner = 'C:\Users\Stanley Williamson\AppData\Local\Android\Sdk\build-tools\36.1.0\apksigner.bat'
 $seven = 'C:\Program Files\7-Zip\7z.exe'
-$home = Join-Path $a 'out\a11home'
-$src = Join-Path $home 'src\a11\home\Home.java'
-$classes = Join-Path $home 'classes'
-$dex = Join-Path $home 'dex'
-$unsigned = Join-Path $home 'unsigned.apk'
-$aligned = Join-Path $home 'aligned.apk'
-$outapk = Join-Path $home 'A11Home.apk'
-$ks = Join-Path $home 'debug.keystore'
+$homedir = Join-Path $a 'out\a11home'
+$src = Join-Path $homedir 'src\a11\home\Home.java'
+$classes = Join-Path $homedir 'classes'
+$dex = Join-Path $homedir 'dex'
+$unsigned = Join-Path $homedir 'unsigned.apk'
+$aligned = Join-Path $homedir 'aligned.apk'
+$outapk = Join-Path $homedir 'A11Home.apk'
+$ks = Join-Path $homedir 'debug.keystore'
 
 foreach ($p in @($classes, $dex)) {
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
@@ -26,11 +26,18 @@ foreach ($p in @($classes, $dex)) {
 & "$java\javac.exe" -source 8 -target 8 -cp $aj -d $classes $src
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
-& $d8 --min-api 30 --lib $aj --output $dex (Join-Path $classes 'a11\home\Home.class')
+$classesJar = Join-Path $homedir 'classes.jar'
+if (Test-Path $classesJar) { Remove-Item $classesJar -Force }
+& "$java\jar.exe" cf $classesJar -C $classes .
+if ($LASTEXITCODE -ne 0) { throw "class jar failed" }
+
+# D8 the whole jar: Home.class alone omits Home$1 (the click listener),
+# which makes the app list throw NoClassDefFoundError at runtime.
+& $d8 --min-api 30 --lib $aj --output $dex $classesJar
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
 if (Test-Path $unsigned) { Remove-Item $unsigned -Force }
-& $aapt2 link --manifest (Join-Path $home 'AndroidManifest.xml') -I $aj --min-sdk-version 30 --target-sdk-version 30 -o $unsigned
+& $aapt2 link --manifest (Join-Path $homedir 'AndroidManifest.xml') -I $aj --min-sdk-version 30 --target-sdk-version 30 -o $unsigned
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Push-Location $dex

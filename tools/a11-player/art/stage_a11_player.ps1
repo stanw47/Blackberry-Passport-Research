@@ -75,7 +75,11 @@ Copy-Item "$a\out\liba11compat.so" "$stage\shim\liba11compat.so" -Force
 
 # Binaries and bridge jar.
 Copy-Item "$a\out\a11artprobe" "$stage\a11artprobe" -Force
-Copy-Item 'C:\a11dispd\a11dispd' "$stage\a11dispd" -Force
+if (Test-Path "$a\out\a11dispd") {
+    Copy-Item "$a\out\a11dispd" "$stage\a11dispd" -Force
+} else {
+    Copy-Item 'C:\a11dispd\a11dispd' "$stage\a11dispd" -Force
+}
 Copy-Item 'C:\a11shim\a11shell' "$stage\a11shell" -Force
 Copy-Item "$a\out\faketest_bridge.jar" "$stage\faketest.jar" -Force
 
