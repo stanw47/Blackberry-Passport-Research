@@ -22,7 +22,10 @@ sys.path.insert(0, HERE)
 import bb  # noqa: E402
 
 LOG = os.path.join(HERE, "out", "qnx_watchdog.log")
-MEM_FLOOR_KB = 700 * 1024
+# 700 MB was too strict for the A11 system_server boot transient; the stock
+# player stayed healthy at ~500 MB free.  Use a hard floor well below that for
+# first-light bring-up, but keep enough headroom for the stock 4.3 player.
+MEM_FLOOR_KB = 150 * 1024
 FAIL_LIMIT = 2
 SAMPLE_TIMEOUT = 15
 

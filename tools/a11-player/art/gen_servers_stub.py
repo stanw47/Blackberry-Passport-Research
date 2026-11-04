@@ -170,9 +170,18 @@ def main():
     total = sum(len(v) for v in classes.values())
     print("classes=%d methods=%d" % (len(classes), total))
     lines = []
+    lines.append("#include <time.h>")
+    lines.append("extern int nanosleep(const struct timespec *, struct timespec *);")
     lines.append("typedef struct { const char *name; const char *sig; void *fn; } JM;")
     lines.append("static void j_void(void) {}")
     lines.append("static int j_int(void) { return 0; }")
+    lines.append("static int j_wait_alarm(void) {")
+    lines.append("  struct timespec ts;")
+    lines.append("  ts.tv_sec = 0;")
+    lines.append("  ts.tv_nsec = 200 * 1000 * 1000;")
+    lines.append("  nanosleep(&ts, 0);")
+    lines.append("  return 0;")
+    lines.append("}")
     lines.append("static long long j_long(void) { return 1; }")
     lines.append("static int j_bool(void) { return 0; }")
     lines.append("static float j_float(void) { return 0.0f; }")
@@ -186,7 +195,8 @@ def main():
         idx += 1
         lines.append("static const JM %s[] = {" % arr)
         for mname, msig in methods:
-            lines.append('  {"%s","%s",(void*)&%s},' % (mname, msig, ret_fn(msig)))
+            fn = "j_wait_alarm" if mname == "waitForAlarm" else ret_fn(msig)
+            lines.append('  {"%s","%s",(void*)&%s},' % (mname, msig, fn))
         lines.append("};")
         regs.append((java, arr, len(methods)))
     lines.append("static void *(*FindClass)(void*,const char*);")

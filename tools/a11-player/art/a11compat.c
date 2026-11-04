@@ -93,6 +93,8 @@ static long (*q_write)(int, const void *, size_t);
 static int (*q_close)(int);
 static void *(*q_dlsym)(void *, const char *);
 static int (*q_sigaction)(int, const struct sigaction *, struct sigaction *);
+static int (*q_kill)(int, int);
+static int (*q_killpg)(int, int);
 static int (*q_getsockopt)(int, int, int, void *, socklen_t *);
 static char *(*q_strerror)(int);
 static int (*q_getsockname)(int, struct sockaddr *, socklen_t *);
@@ -110,6 +112,9 @@ static int (*q_socketpair)(int, int, int, int *);
 static int (*q_posix_memalign)(void **, size_t, size_t);
 static void *(*q_memalign)(size_t, size_t);
 static void *(*q___tls)(void);
+
+/* /proc isolation helper (defined with the other A11 guards below). */
+static int a11_proc_denied(const char *path);
 
 /* ---- MADV_DONTNEED semantics ----
  * The Android build of ART sets kMadviseZeroes=true: ZeroAndReleasePages()
@@ -388,6 +393,8 @@ static void b_pthread_init(void)
     q_close = (int (*)(int))dlsym(h, "close");
     q_dlsym = (void *(*)(void *, const char *))dlsym(h, "dlsym");
     q_sigaction = (int (*)(int, const struct sigaction *, struct sigaction *))dlsym(h, "sigaction");
+    q_kill = (int (*)(int, int))dlsym(h, "kill");
+    q_killpg = (int (*)(int, int))dlsym(h, "killpg");
     q___tls = (void *(*)(void))dlsym(h, "__tls");
     q_opendir = (void *(*)(const char *))dlsym(h, "opendir");
     q_readdir64 = (struct q_dirent64 *(*)(void *))dlsym(h, "readdir64");
@@ -1055,8 +1062,14 @@ void a11___android_log_assert(const char *cond, const char *tag,
     if (cond)
         write(2, cond, strlen(cond));
     write(2, p3, sizeof(p3) - 1);
-    if (fmt)
-        write(2, fmt, strlen(fmt));
+    if (fmt) {
+        char msgbuf[256];
+        va_list ap;
+        va_start(ap, fmt);
+        vsnprintf(msgbuf, sizeof(msgbuf), fmt, ap);
+        va_end(ap);
+        write(2, msgbuf, strlen(msgbuf));
+    }
     pn = snprintf(pidbuf, sizeof(pidbuf), " pid=%d", (int)getpid());
     if (pn > 0)
         write(2, pidbuf, (size_t)pn);
@@ -1220,6 +1233,10 @@ static const char *a11_map_system_path(const char *path, char *buf, size_t n)
 
 int a11_stat(const char *path, void *buf)
 {
+    if (a11_proc_denied(path)) {
+        errno = EACCES;
+        return -1;
+    }
     struct stat q;
     char rb[512];
     const char *rp;
@@ -1317,6 +1334,10 @@ int a11_fstatvfs64(int fd, void *buf)
 
 int a11_lstat(const char *path, void *buf)
 {
+    if (a11_proc_denied(path)) {
+        errno = EACCES;
+        return -1;
+    }
     struct stat q;
     char rb[512];
     const char *rp = path;
@@ -1569,14 +1590,60 @@ void *a11_dlsym(void *handle, const char *name)
     return r;
 }
 
+#define A11_MAX_PROC_DIRS 64
+static void *g_proc_dirs[A11_MAX_PROC_DIRS];
+static int g_proc_dir_n;
+
+static int a11_proc_dir_is_proc(void *dirp)
+{
+    int i;
+    for (i = 0; i < g_proc_dir_n; i++)
+        if (g_proc_dirs[i] == dirp)
+            return 1;
+    return 0;
+}
+
+static void a11_proc_dir_add(void *dirp)
+{
+    int i;
+    for (i = 0; i < g_proc_dir_n; i++)
+        if (g_proc_dirs[i] == dirp)
+            return;
+    if (g_proc_dir_n < A11_MAX_PROC_DIRS) {
+        g_proc_dirs[g_proc_dir_n++] = dirp;
+    } else {
+        for (i = 1; i < A11_MAX_PROC_DIRS; i++)
+            g_proc_dirs[i - 1] = g_proc_dirs[i];
+        g_proc_dirs[A11_MAX_PROC_DIRS - 1] = dirp;
+    }
+}
+
+static void a11_proc_dir_del(void *dirp)
+{
+    int i;
+    for (i = 0; i < g_proc_dir_n; i++) {
+        if (g_proc_dirs[i] == dirp) {
+            for (; i + 1 < g_proc_dir_n; i++)
+                g_proc_dirs[i] = g_proc_dirs[i + 1];
+            g_proc_dir_n--;
+            return;
+        }
+    }
+}
+
 void *a11_opendir(const char *name)
 {
     char rb[512];
     const char *rp;
+    void *d;
     if (name && strcmp(name, "/proc/self/task") == 0)
         name = "/accounts/devuser/a11art/proc_self_task";
     rp = a11_map_apex_path(name, rb, sizeof(rb));
-    return q_opendir ? q_opendir(rp) : 0;
+    d = q_opendir ? q_opendir(rp) : 0;
+    if (d && name && (strcmp(name, "/proc") == 0 ||
+                      strcmp(name, "/proc/") == 0))
+        a11_proc_dir_add(d);
+    return d;
 }
 
 void *a11_readdir64(void *dirp)
@@ -1586,9 +1653,22 @@ void *a11_readdir64(void *dirp)
     int len;
     if (!q_readdir64)
         return 0;
-    q = q_readdir64(dirp);
-    if (!q)
-        return 0;
+    for (;;) {
+        q = q_readdir64(dirp);
+        if (!q)
+            return 0;
+        if (!a11_proc_dir_is_proc(dirp))
+            break;
+        if (q->d_name[0] < '0' || q->d_name[0] > '9')
+            break;
+        {
+            char pb[64];
+            snprintf(pb, sizeof(pb), "/proc/%.*s",
+                     (int)q->d_namelen, q->d_name);
+            if (!a11_proc_denied(pb))
+                break;
+        }
+    }
     if (!g_dirent_key_ready) {
         pthread_mutex_lock(&g_dirent_key_mu);
         if (!g_dirent_key_ready) {
@@ -1624,6 +1704,90 @@ void *a11_readdir64(void *dirp)
 void *a11_readdir(void *dirp)
 {
     return a11_readdir64(dirp);
+}
+
+int a11_closedir(void *dirp)
+{
+    static int (*q_closedir)(void *);
+    if (!q_closedir) {
+        void *h = dlopen("libc.so.3", RTLD_NOW);
+        q_closedir = h ? (int (*)(void *))dlsym(h, "closedir") : 0;
+    }
+    a11_proc_dir_del(dirp);
+    return q_closedir ? q_closedir(dirp) : -1;
+}
+
+int a11_alphasort(const void *a, const void *b)
+{
+    const struct b_dirent64 *da =
+        *(const struct b_dirent64 * const *)a;
+    const struct b_dirent64 *db =
+        *(const struct b_dirent64 * const *)b;
+    return strcmp(da->d_name, db->d_name);
+}
+
+int a11_scandir(const char *dirp, struct b_dirent64 ***namelist,
+                int (*filter)(const struct b_dirent64 *),
+                int (*compar)(const struct b_dirent64 **,
+                              const struct b_dirent64 **))
+{
+    void *d;
+    struct b_dirent64 *e;
+    struct b_dirent64 **list = 0;
+    int n = 0, cap = 0;
+    if (!namelist) {
+        errno = EINVAL;
+        return -1;
+    }
+    d = a11_opendir(dirp);
+    if (!d)
+        return -1;
+    while ((e = a11_readdir64(d)) != 0) {
+        if (filter && !filter(e))
+            continue;
+        if (n == cap) {
+            int ncap = cap ? cap * 2 : 16;
+            struct b_dirent64 **nl = (struct b_dirent64 **)
+                realloc(list, (size_t)ncap * sizeof(*list));
+            if (!nl) {
+                int i;
+                for (i = 0; i < n; i++)
+                    free(list[i]);
+                free(list);
+                a11_closedir(d);
+                errno = ENOMEM;
+                return -1;
+            }
+            list = nl;
+            cap = ncap;
+        }
+        list[n] = (struct b_dirent64 *)malloc(sizeof(*list[n]));
+        if (!list[n]) {
+            int i;
+            for (i = 0; i < n; i++)
+                free(list[i]);
+            free(list);
+            a11_closedir(d);
+            errno = ENOMEM;
+            return -1;
+        }
+        memcpy(list[n], e, sizeof(*list[n]));
+        n++;
+    }
+    a11_closedir(d);
+    if (compar && n > 1)
+        qsort(list, (size_t)n, sizeof(*list),
+              (int (*)(const void *, const void *))compar);
+    *namelist = list;
+    return n;
+}
+
+int a11_scandir64(const char *dirp, struct b_dirent64 ***namelist,
+                  int (*filter)(const struct b_dirent64 *),
+                  int (*compar)(const struct b_dirent64 **,
+                                const struct b_dirent64 **))
+{
+    return a11_scandir(dirp, namelist, filter, compar);
 }
 
 ssize_t a11___read_chk(int fd, void *buf, size_t count, size_t buflen)
@@ -3276,8 +3440,20 @@ static int binder_emu_write_read(struct binder_write_read *bwr)
         memcpy(&cmd, wb + off, 4);
         if (cmd == BC_TRANSACTION) {
             struct binder_transaction_data txn;
+            static int txn_logs;
             memcpy(&txn, wb + off + 4, sizeof(txn));
             off += 4 + sizeof(txn);
+            if (txn_logs < 120 || getenv("A11_BINDER_DEBUG")) {
+                char tb[112];
+                int tn = snprintf(tb, sizeof(tb),
+                                  "BTXN code=%u target=%u flags=%x\n",
+                                  (unsigned)txn.code,
+                                  (unsigned)txn.target.handle,
+                                  (unsigned)txn.flags);
+                if (tn > 0)
+                    write(2, tb, (size_t)tn);
+                txn_logs++;
+            }
             if (!(txn.flags & 1)) {
                 if (rc + 4 + sizeof(txn) <= rsize) {
                     uint32_t br = BR_REPLY;
@@ -3641,8 +3817,139 @@ void a11__ZdaPv(void *p)
     (void)p;
 }
 
+/* ---- QNX isolation guard -------------------------------------------------
+ * The A11 runtime shares the QNX process table with BB10/4.3.  The probe
+ * creates a fresh process group and publishes it in A11_GUARD_PGID; signals
+ * are only allowed inside that group.  pid <= 0 (kill-all / process-group
+ * shortcuts) is always denied. */
+static int a11_guard_pgid(void)
+{
+    const char *s = getenv("A11_GUARD_PGID");
+    return (s && *s) ? atoi(s) : -1;
+}
+
+static int a11_guard_pid_ok(int pid)
+{
+    int pg;
+    if (pid <= 0)
+        return 0;
+    if (pid == (int)getpid())
+        return 1;
+    pg = a11_guard_pgid();
+    if (pg <= 0)
+        return 0;
+    return getpgid(pid) == pg;
+}
+
+int a11_kill(int pid, int sig)
+{
+    if (!a11_guard_pid_ok(pid)) {
+        char b[96];
+        int n = snprintf(b, sizeof(b),
+                         "A11GUARD deny kill pid=%d sig=%d\n", pid, sig);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        errno = EPERM;
+        return -1;
+    }
+    return q_kill ? q_kill(pid, sig) : -1;
+}
+
+int a11_killpg(int pgrp, int sig)
+{
+    int pg = a11_guard_pgid();
+    if (pgrp <= 0 || pg <= 0 || pgrp != pg) {
+        char b[96];
+        int n = snprintf(b, sizeof(b),
+                         "A11GUARD deny killpg pgrp=%d sig=%d\n", pgrp, sig);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        errno = EPERM;
+        return -1;
+    }
+    return q_killpg ? q_killpg(pgrp, sig) : -1;
+}
+
+int a11___kill(int pid, int sig)
+{
+    return a11_kill(pid, sig);
+}
+
+int a11___killpg(int pgrp, int sig)
+{
+    return a11_killpg(pgrp, sig);
+}
+
+/* /dev/android/lowmemorykiller must never be touched by A11: the stock QNX
+ * lowmemorykiller owns it.  QNX PPS control files must never be written by
+ * A11 either; reads are allowed. */
+static int a11_blocked_path(const char *path, int write_flags)
+{
+    if (!path)
+        return 0;
+    if (strcmp(path, "/dev/android/lowmemorykiller") == 0)
+        return 1;
+    if (strncmp(path, "/pps/services/", 14) == 0 &&
+        strstr(path, "/control") != 0 && write_flags)
+        return 1;
+    return 0;
+}
+
+static void a11_block_log(const char *where, const char *path, int flags)
+{
+    char b[192];
+    int n = snprintf(b, sizeof(b), "A11GUARD block %s path=%s flags=%x\n",
+                     where, path ? path : "(null)", (unsigned)flags);
+    if (n > 0)
+        write(2, b, (size_t)n);
+}
+
+/* ProcessCpuTracker/AMS must not scan or open QNX /proc/<pid> entries. */
+static int a11_proc_pid(const char *path)
+{
+    const char *p;
+    int pid;
+    if (!path || strncmp(path, "/proc/", 6) != 0)
+        return -1;
+    p = path + 6;
+    if (strncmp(p, "self", 4) == 0)
+        return -2;
+    if (*p < '0' || *p > '9')
+        return -1;
+    pid = 0;
+    while (*p >= '0' && *p <= '9') {
+        pid = pid * 10 + (*p - '0');
+        p++;
+    }
+    return pid;
+}
+
+static int a11_proc_denied(const char *path)
+{
+    int pid = a11_proc_pid(path);
+    int pg;
+    if (pid < 0)
+        return 0;
+    if (pid == (int)getpid())
+        return 0;
+    pg = a11_guard_pgid();
+    if (pg <= 0)
+        return 1;
+    return getpgid(pid) != pg;
+}
+
 int a11_open(const char *path, int flags, int mode)
 {
+    if (a11_proc_denied(path)) {
+        a11_block_log("proc", path, flags);
+        errno = EACCES;
+        return -1;
+    }
+    if (a11_blocked_path(path, (flags & 3) != 0)) {
+        a11_block_log("open", path, flags);
+        errno = EACCES;
+        return -1;
+    }
     const char *bp = getenv("BINDER_PATH");
     if (path && (strcmp(path, "/dev/binder") == 0 ||
                  (bp && *bp && strcmp(path, bp) == 0))) {
@@ -3675,6 +3982,16 @@ int a11_open(const char *path, int flags, int mode)
 
 int a11_open64(const char *path, int flags, int mode)
 {
+    if (a11_blocked_path(path, (flags & 3) != 0)) {
+        a11_block_log("open", path, flags);
+        errno = EACCES;
+        return -1;
+    }
+    if (a11_proc_denied(path)) {
+        a11_block_log("proc", path, flags);
+        errno = EACCES;
+        return -1;
+    }
     char rb[512];
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
     int r = q_open ? q_open(rp, bq_open_flags(flags), mode) : -1;
@@ -3692,6 +4009,16 @@ int a11_open64(const char *path, int flags, int mode)
 int a11_openat(int dirfd, const char *path, int flags, int mode)
 {
     static int (*q_openat)(int, const char *, int, int);
+    if (a11_blocked_path(path, (flags & 3) != 0)) {
+        a11_block_log("open", path, flags);
+        errno = EACCES;
+        return -1;
+    }
+    if (a11_proc_denied(path)) {
+        a11_block_log("proc", path, flags);
+        errno = EACCES;
+        return -1;
+    }
     char rb[512];
     const char *rp;
     int r;
@@ -3726,6 +4053,18 @@ FILE *a11_fopen(const char *path, const char *mode)
     static FILE *(*q_fopen)(const char *, const char *);
     FILE *r;
     char rb[512];
+    if (a11_proc_denied(path)) {
+        a11_block_log("proc", path, 0);
+        errno = EACCES;
+        return 0;
+    }
+    if (a11_blocked_path(path,
+                         mode && (strchr(mode, 'w') || strchr(mode, 'a') ||
+                                  strchr(mode, '+')))) {
+        a11_block_log("fopen", path, 0);
+        errno = EACCES;
+        return 0;
+    }
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
     if (!q_fopen) {
         void *h = dlopen("libc.so.3", RTLD_NOW);
@@ -3839,6 +4178,19 @@ long a11_sysconf(int name)
     }
 }
 
+/* libtimeinstate/BatteryStats use the GNU processor-count helpers.  The WS1
+ * slots are WS1_GLUE with no glue, so the default would hit the permanent
+ * ws1_unimpl_hook spin. */
+int a11_get_nprocs_conf(void)
+{
+    return (int)a11_sysconf(0x60);   /* _SC_NPROCESSORS_CONF */
+}
+
+int a11_get_nprocs(void)
+{
+    return (int)a11_sysconf(0x61);   /* _SC_NPROCESSORS_ONLN */
+}
+
 /* bionic's 32-bit ABI uses a 32-bit rlim_t and Linux resource numbers; QNX
  * uses a 64-bit rlim_t and different numbers.  libbinder's Parcel
  * constructor calls getrlimit(RLIMIT_NOFILE) with an 8-byte struct, so
@@ -3939,6 +4291,11 @@ int a11_uname(void *buf)
 int a11_access(const char *path, int mode)
 {
     int r;
+    if (a11_proc_denied(path)) {
+        a11_block_log("proc", path, mode);
+        errno = EACCES;
+        return -1;
+    }
     char rb[512];
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
     static const char p[] = "ACCESS ";

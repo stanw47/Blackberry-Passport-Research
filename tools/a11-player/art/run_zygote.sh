@@ -19,6 +19,14 @@ export A11_BOOTCLASSPATH
 export A11_IMAGE=/apex/com.android.art/javalib/boot.art
 : "${A11_EXTRA:=-Xint;-Xmx32m;-Xss512k;-Xverify:none}"
 export A11_EXTRA
+# a11dispd owns the visible QNX window; the app child must not create a second
+# (hidden) window that steals visibility or blocks on buffer starvation.
+: "${A11_NO_LOCAL_SCREEN:=1}"
+export A11_NO_LOCAL_SCREEN
 
 ulimit -c 0
+# DropBoxManagerService retries forever if this directory is absent, which
+# floods the log and drives the system server into memory pressure.
+mkdir -p "$ANDROID_DATA/system/dropbox" 2>/dev/null
+chmod 777 "$ANDROID_DATA/system/dropbox" 2>/dev/null
 exec ./a11artprobe "${1:-zygote}"

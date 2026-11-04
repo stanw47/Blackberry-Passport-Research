@@ -1,8 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Apk,
     [switch]$Launch,
-    [string]$HostName = "192.168.100.218",
-    [string]$Key = "$env:TEMP\opencode\bb\bb_key26"
+    [string]$HostName = "169.254.0.1",
+    [string]$Key = ""
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,25 @@ $act = [regex]::Match($badging, "launchable-activity: name='([^']+)'").Groups[1]
 $label = [regex]::Match($badging, "application: label='([^']*)'").Groups[1].Value
 if (!$pkg) { throw "Could not read package name from $Apk" }
 if (!$act) { throw "No launchable activity in $Apk" }
+
+$minSdk = [regex]::Match($badging, "minSdkVersion:'(\d+)'").Groups[1].Value
+if ($minSdk -and [int]$minSdk -gt 30) {
+    throw "This APK requires minSdk $minSdk; the A11 runtime is API 30"
+}
+$native = [regex]::Match($badging, "native-code: '([^']*)'").Groups[1].Value
+if ($native -and $native -notmatch 'armeabi') {
+    throw "This APK has no 32-bit ARM native code: $native"
+}
+
+if (!$Key) { $Key = $env:BB_KEY }
+if (!$Key) {
+    $cand = Get-ChildItem "$env:TEMP\opencode\bb\bb_key*" -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch '\.pub$' } |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if ($cand) { $Key = $cand.FullName }
+}
+if (!$Key) { throw "No SSH key: set BB_KEY or pass -Key" }
 
 $stage = ($pkg -split '\.')[-1] -replace '[^A-Za-z0-9._-]', '_'
 if (!$stage) { $stage = "app" }

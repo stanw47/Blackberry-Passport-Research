@@ -3892,6 +3892,29 @@ static long long zyg_zero_long(void *env, void *cls)
     return 0;
 }
 
+/* ColorSpace$Rgb requires a non-zero native pointer, but the real
+ * libandroid_runtime color-space path returns 0 in this QNX graphics
+ * environment.  Hand Java a real malloc block plus a free() finalizer; the
+ * DisplayManager only needs the Java color-space data. */
+static long long zyg_color_dummy_long(void *env, void *cls)
+{
+    void *p;
+    (void)env;
+    (void)cls;
+    p = malloc(64);
+    if (!p)
+        return 0x10000000;
+    memset(p, 0, 64);
+    return (long long)(uintptr_t)p;
+}
+
+static long long zyg_color_finalizer(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    return (long long)(uintptr_t)&free;
+}
+
 static void *zyg_int2_array(void *env, void *cls)
 {
     void **t = *(void ***)env;
@@ -5228,54 +5251,18 @@ static void *boot_complete_watcher(void *unused)
         }
         if (ssm) {
             phase_fid = gfield(env, ssm_cls, "mCurrentPhase", "I");
-            n = snprintf(b, sizeof(b), "BOOTWATCH: current phase %d\n",
+            n = snprintf(b, sizeof(b),
+                         "BOOTWATCH: current phase %d (deferring 1000)\n",
                          phase_fid ? gint(env, ssm, phase_fid) : -999);
             if (n > 0)
                 write(2, b, (size_t)n);
-            if (phase_fid && gint(env, ssm, phase_fid) < 1000) {
-                void *t_cls = 0, *t_ctor = 0, *t_obj = 0, *sbp_mid = 0;
-                void *tn = newstr(env,
-                    "com.android.server.utils.TimingsTraceAndSlog");
-                t_cls = oobjv(env, loader, load_mid, tn);
-                delref(env, tn);
-                if (t_cls && !excp(env)) {
-                    t_ctor = gmeth(env, t_cls, "<init>",
-                                   "(Ljava/lang/String;J)V");
-                    if (t_ctor) {
-                        union { long long j; int i; void *l;
-                                unsigned char z; }
-                            jv[2] __attribute__((aligned(8)));
-                        jv[0].l = newstr(env, "ActivityManagerTiming");
-                        jv[1].j = 64;
-                        t_obj = newobjA(env, t_cls, t_ctor, jv);
-                    }
-                }
-                if (excp(env))
-                    excclear(env);
-                if (t_obj) {
-                    sbp_mid = gmeth(env, ssm_cls, "startBootPhase",
-                        "(Lcom/android/server/utils/TimingsTraceAndSlog;I)V");
-                    if (sbp_mid) {
-                        union { long long j; int i; void *l;
-                                unsigned char z; }
-                            jv2[2] __attribute__((aligned(8)));
-                        jv2[0].l = t_obj;
-                        jv2[1].i = 1000;
-                        /* Re-apply once more immediately before the phase
-                         * that walks services likely to touch fake handles. */
-                        install_refbase_got_guards();
-                        cvoidA(env, ssm, sbp_mid, jv2);
-                        SAY("BOOTWATCH: startBootPhase(1000) called\n");
-                    }
-                }
-                if (excp(env)) {
-                    SAY("BOOTWATCH: phase 1000 threw\n");
-                    excdesc(env);
-                    excclear(env);
-                }
-            } else {
-                SAY("BOOTWATCH: phase 1000 already done\n");
-            }
+            /* ActivityTaskManagerService.postFinishBooting() calls
+             * AMS.finishBooting(), which drives PHASE_BOOT_COMPLETED exactly
+             * once.  Calling startBootPhase(1000) here as well makes the
+             * framework throw "Next phase must be larger than previous"
+             * and kills the system server.  A11Home now reports idle, so
+             * defer this phase to the framework. */
+            install_refbase_got_guards();
         }
         /* Mark boot complete for anything polling the properties. */
         if (excp(env))
@@ -6791,6 +6778,31 @@ static void register_app_binder_natives(void *env)
                 } else {
                     SAY("APPCHILD: no graphics registration\n");
                 }
+                /* This libhwui build's register_android_graphics_classes
+                 * omits the Matrix JNI table, so WindowManagerService dies in
+                 * Matrix.<clinit> with "No implementation found for
+                 * nCreate".  Bind the 42-entry Matrix table directly. */
+                if (rg) {
+                    Dl_info hdi;
+                    if (dladdr((void *)rg, &hdi) && hdi.dli_fbase &&
+                        hdi.dli_fname &&
+                        strstr(hdi.dli_fname, "libhwui_r.so")) {
+                        void *mcls = fc(env, "android/graphics/Matrix");
+                        const void *mtab =
+                            (const char *)hdi.dli_fbase + 0x5a9190;
+                        int mrc = mcls ? rn(env, mcls, mtab, 42) : -1;
+                        char mb[192];
+                        int mn = snprintf(mb, sizeof(mb),
+                            "APPCHILD: Matrix JNI -> %d base=%p tab=%p "
+                            "f0=%p f1=%p\n", mrc, hdi.dli_fbase, mtab,
+                            ((void * const *)mtab)[2],
+                            ((void * const *)mtab)[5]);
+                        if (mn > 0)
+                            write(2, mb, (size_t)mn);
+                    } else {
+                        SAY("APPCHILD: Matrix JNI skipped (stub hwui)\n");
+                    }
+                }
             }
             {
                 void (*rb)(void *) = (void (*)(void *))dlsym(
@@ -6859,6 +6871,25 @@ static void register_app_binder_natives(void *env)
  * before the runtime reinitializes.  The system_server child already did this
  * in zyg_child_post_fork (g_patches_applied is set) and simply passes
  * through.  The native is in libart (not libandroid_runtime). */
+/* The real libandroid_servers pulls in the HIDL service chain and crashes on
+ * QNX before DisplayManagerService.  Keep the generated server stubs, but
+ * register the real libandroid_runtime core natives (graphics, ColorSpace,
+ * SurfaceControl, ...) in the system server with the same startReg entry the
+ * app child already uses. */
+static void register_system_server_runtime(void *env)
+{
+    void *har = dlopen("libandroid_runtime.so", RTLD_NOW);
+    int (*start)(void *) = har ? (int (*)(void *))dlsym(har,
+        "_ZN7android14AndroidRuntime8startRegEP7_JNIEnv") : 0;
+    if (start) {
+        int rc = start(env);
+        say_num("SYSSERVER: startReg -> ", rc);
+        SAY("\n");
+    } else {
+        SAY("SYSSERVER: startReg missing\n");
+    }
+}
+
 static void zyg_postforkchild(void *env, void *cls, long long token,
                               int flags, int is_system_server,
                               int is_zygote, void *isa)
@@ -6878,10 +6909,9 @@ static void zyg_postforkchild(void *env, void *cls, long long token,
         g_patches_applied = 1;
         SAY("APPCHILD: code patches reapplied\n");
     }
-    if (!is_system_server) {
-        register_app_binder_natives(env);
+    register_app_binder_natives(env);
+    if (!is_system_server)
         call_static_void(env, "A11Bridge", "installApp", "()V");
-    }
     if (g_real_postforkchild && is_system_server) {
         void (*fn)(void *, void *, long long, int, int, int, void *) =
             (void (*)(void *, void *, long long, int, int, int, void *))
@@ -7333,13 +7363,28 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
                     struct { const char *name; const char *sig; void *fn; } cj[2];
                     cj[0].name = "nativeCreate";
                     cj[0].sig = "(FFFFFFF[F)J";
-                    cj[0].fn = (void *)zyg_dummy_long;
+                    cj[0].fn = (void *)zyg_color_dummy_long;
                     cj[1].name = "nativeGetNativeFinalizer";
                     cj[1].sig = "()J";
-                    cj[1].fn = (void *)zyg_zero_long;
+                    cj[1].fn = (void *)zyg_color_finalizer;
                     if (ccls) {
                         SAY("CHILDREG: ColorSpace natives 0 -> ");
                         say_num("", rn(env, ccls, cj, 2));
+                        SAY("\n");
+                    }
+                }
+                {
+                    /* finishBooting()/PHASE_BOOT_COMPLETED calls
+                     * Debug.isVmapStack(); the real native walks a fake/ref
+                     * object here and SIGBUSes on an unaligned decStrong. */
+                    void *dcls = fc2(env, "android/os/Debug");
+                    struct { const char *name; const char *sig; void *fn; } dj[1];
+                    dj[0].name = "isVmapStack";
+                    dj[0].sig = "()Z";
+                    dj[0].fn = (void *)zyg_false_any;
+                    if (dcls) {
+                        SAY("CHILDREG: Debug.isVmapStack -> ");
+                        say_num("", rn(env, dcls, dj, 1));
                         SAY("\n");
                     }
                 }
@@ -7857,6 +7902,19 @@ static void *tlimit_idle(void *a)
 
 int main(int argc, char **argv)
 {
+    /* Keep the A11 runtime in its own process group.  The compat shim only
+     * permits kill()/killpg() inside A11_GUARD_PGID; pid <= 0 is denied. */
+    if (setpgid(0, 0) != 0 && getpgrp() != getpid()) {
+        SAY("A11GUARD: setpgid failed\n");
+        return 1;
+    }
+    {
+        char gb[32];
+        int gn = snprintf(gb, sizeof(gb), "%d", (int)getpgrp());
+        if (gn > 0)
+            setenv("A11_GUARD_PGID", gb, 1);
+        SAY("A11GUARD: pgid isolated\n");
+    }
     const char *lib = argc > 2 ? argv[2] : "/accounts/devuser/a11art/libart.so";
     raise_process_limits();
     setup_zygote_socket();
@@ -8581,6 +8639,14 @@ int main(int argc, char **argv)
                     }
                 }
             }
+        }
+        /* Register the real libandroid_runtime core natives (graphics,
+         * ColorSpace, SurfaceControl, ...) in the zygote parent.  The fake
+         * SystemProperties/Zygote registrations below must run afterwards so
+         * the QNX property shim wins; the system server inherits both. */
+        if (env) {
+            SAY("RUNTIMEREG: startReg (parent)\n");
+            register_system_server_runtime(env);
         }
         if (env) {
             void **tbl = *(void ***)env;
