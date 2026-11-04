@@ -174,7 +174,7 @@ static void *input_thread(void *arg)
         if (screen_get_event(g_ctx, ev, 0) != 0) {
             struct timespec ts;
             ts.tv_sec = 0;
-            ts.tv_nsec = 10 * 1000 * 1000;
+            ts.tv_nsec = 50 * 1000 * 1000;
             nanosleep(&ts, 0);
             continue;
         }

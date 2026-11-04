@@ -15,7 +15,7 @@ if [ -f /accounts/devuser/a11art/a11shell ]; then
     mv "$S/navigatorshell.new" "$S/navigatorshell"
     echo "a11 shell installed" >> "$LOG"
 fi
-on -d -u devuser /bin/sh /accounts/devuser/a11art/a11_boot.sh >> "$LOG" 2>&1
+on -d -u 100 /bin/sh /accounts/devuser/a11art/a11_boot.sh >> "$LOG" 2>&1
 if [ -f /var/rootdata/a11_stop43 ] && \
    [ ! -f /var/rootdata/a11_stop43_off ]; then
     echo "starting 4.3 stop loop" >> "$LOG"

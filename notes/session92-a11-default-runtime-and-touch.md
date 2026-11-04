@@ -156,3 +156,65 @@ or powered hub for runtime testing.  The A11 display thread still renders on a
 50 ms cadence and the shell input thread polls on a 10 ms cadence; reduce these
 for idle battery once the boot path is stable.
 
+## Final working launch (Nov 04)
+
+After restoring the 4.3 player/display stack, the green card stayed open.  A11
+was started manually with the card already waiting; the first Home frame then
+drove the handoff:
+
+```text
+shell: frame connected
+shell: launch uri written after first frame
+shell: frame 1 1280x720 posted
+daemon: served frame 1280x720 seq=1/2/3 fd=7
+A11:   INPROC uri=android://com.example.mapprobe?...
+A11:   DIRECTLAUNCH begin com.example.mapprobe/... pid=22327500
+A11:   DIRECTLAUNCH handleLaunchActivity -> com.example.mapprobe.MainActivity
+A11:   DIRECTLAUNCH display view set com.example.mapprobe.MainActivity
+A11:   DISPLAY: sent frame to a11dispd n=2/n=3
+A11:   DISPLAY render view sum=-8672705674403268976
+```
+
+The user saw `Android 11 on QNX`, then `Map Probe on Android 11`.
+
+Important dependency discovered: with the 4.3 player/display stack stopped, the
+custom shell creates the window but stops at `usage rc=0` before
+`screen_create_window_buffers`; the navigator then closes the card.  The 4.3
+player/display layer is required for the BB10 card buffers/visibility.  A11 can
+replace the app execution runtime while that display layer remains.  Fully
+removing 4.3 requires replacing that card/display integration, not just the
+zygote/system_server.
+
+### Boot addon correction
+
+The working addon is now installed and verified:
+
+```sh
+on -d -u 100 /bin/sh /accounts/devuser/a11art/a11_boot.sh
+```
+
+`-u devuser` fails in the boot context with
+`Password and Shadow files on different devices`; numeric UID `100` works.
+`a11_boot.sh` now uses `/dev/shmem/a11_boot.lock` and `pidin` checks to prevent
+duplicate zygotes.  `/var/rootdata/a11_autostart` is set;
+`/var/rootdata/a11_stop43` is absent and `a11_stop43_off` is present, so the
+4.3 player/display stack is left alive for the card.
+
+### Battery/backlight finding
+
+The panel brightness does not change even on the BB10 home screen with A11 not
+running; the slider UI moves, but `navigator/state` still reports
+`backlightTimeoutSeconds:n:0` after setting a 10-second timeout.  The
+`backlight`/`powerman`/`power_brain` processes are alive.  This is independent
+of A11 and points at the BB10 power/backlight service or the panel hardware.
+Raw PPS control writes with `echo` block and must not be used.  Manually turn
+the screen off when not testing and use a higher-current charger.
+
+### Idle polling reduction
+
+- A11 display loop changed from 50 ms to 100 ms.
+- Shell input event poll changed from 10 ms to 50 ms.
+- New `faketest.jar` and `a11shell` are staged on the device; the next A11 start
+  uses them.
+
+
