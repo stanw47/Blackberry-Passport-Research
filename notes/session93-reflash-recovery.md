@@ -87,7 +87,7 @@ and pulled to the host as:
 tools/a11-player/art/out/root_backup.tar
 ```
 
-The exact SHA-256 is recorded after the transfer completes.
+SHA-256: F747FE1DD74195DED45CB5711F994A39D552C56F7AF9EA7B4A8F8FD801356FD2
 
 Top-level device files worth re-pulling after a reflash (most are rebuilt from
 source or present on the host): `a11artprobe`, `a11dispd`, `a11shell`,
