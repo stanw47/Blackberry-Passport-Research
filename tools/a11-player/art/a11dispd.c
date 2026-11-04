@@ -101,6 +101,7 @@ static int post_current(const int *pixels, int w, int h)
 static volatile int g_win_x;
 static volatile int g_win_y;
 static volatile int g_input_logged;
+static volatile int g_zorder = 1000;
 
 static int input_connect(void)
 {
@@ -205,7 +206,7 @@ static void *status_thread(void *arg)
     (void)arg;
     for (;;) {
         int vis = -1, vis2 = -1, idle = -1, keep = -1, z = -1;
-        int one = 1, zorder = 1000;
+        int one = 1, zorder = g_zorder;
         int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
         sleep(1);
         if (!g_win)
@@ -415,18 +416,25 @@ int main(void)
     int fmt = SCREEN_FORMAT_RGBA8888;
     int usage = SCREEN_USAGE_WRITE | SCREEN_USAGE_READ;
     int vis = 1, z = 1000;
+    {
+        const char *zenv = getenv("A11_ZORDER");
+        if (zenv && *zenv)
+            z = atoi(zenv);
+        g_zorder = z;
+    }
     int lfd, one = 1;
     struct sockaddr_in addr;
     int *pixels;
     int i;
     int headless = getenv("A11_HEADLESS") != 0;
+    const char *child_group = getenv("A11_CHILD_GROUP");
     g_headless = headless;
 
     pixels = (int *)malloc((size_t)A11D_W * A11D_H * sizeof(int));
     if (!pixels)
         return 1;
     for (i = 0; i < A11D_W * A11D_H; i++)
-        pixels[i] = (int)0xFF204060u; /* dark blue */
+        pixels[i] = (int)0xFF00FF00u; /* bright green display test */
 
     if (!headless) {
     errno = 0;
@@ -446,17 +454,39 @@ int main(void)
         if (rc != 0)
             return 2;
     }
-    rc = screen_create_window(&g_win, g_ctx);
-    printf("window rc=%d\n", rc);
-    if (rc != 0)
-        return 3;
+    if (child_group && *child_group) {
+        errno = 0;
+        rc = screen_create_window_type(&g_win, g_ctx, SCREEN_CHILD_WINDOW);
+        printf("child window rc=%d errno=%d (%s)\n",
+               rc, errno, strerror(errno));
+        if (rc != 0)
+            return 3;
+    } else {
+        rc = screen_create_window(&g_win, g_ctx);
+        printf("window rc=%d\n", rc);
+        if (rc != 0)
+            return 3;
+    }
     screen_set_window_property_iv(g_win, SCREEN_PROPERTY_SIZE, size);
+    if (child_group && *child_group) {
+        int pos[2] = {0, 0};
+        printf("child position rc=%d\n",
+               screen_set_window_property_iv(g_win, SCREEN_PROPERTY_POSITION,
+                                             pos));
+    }
     screen_set_window_property_iv(g_win, SCREEN_PROPERTY_FORMAT, &fmt);
     screen_set_window_property_iv(g_win, SCREEN_PROPERTY_USAGE, &usage);
+    errno = 0;
     rc = screen_create_window_buffers(g_win, 2);
-    printf("buffers rc=%d\n", rc);
+    printf("buffers rc=%d errno=%d (%s)\n", rc, errno, strerror(errno));
     if (rc != 0)
         return 4;
+    if (child_group && *child_group) {
+        errno = 0;
+        rc = screen_join_window_group(g_win, child_group);
+        printf("join group %s rc=%d errno=%d (%s)\n",
+               child_group, rc, errno, strerror(errno));
+    }
     printf("set visible rc=%d\n",
            screen_set_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis));
     printf("set zorder rc=%d\n",

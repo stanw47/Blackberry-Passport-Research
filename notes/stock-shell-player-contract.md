@@ -129,6 +129,31 @@ surface inside the Android framebuffer group.
 `/dev/android/lowmemorykiller`; it waits for `state`/AP readiness and uses
 `launchAP` if needed. `launchAP` starts the player app, not the Android app.
 
+After the shell has parsed `ANDROID_URI` and created its card window/group,
+`main` builds the exact app-launch message (annotated at 0x2fe4-0x3050) and
+writes it to the Android control fd:
+
+```text
+msg          = launch
+android_uri  = <the shell's ANDROID_URI>
+pid          = getpid()
+angle        = <shell orientation angle>
+group_name   = <shell-pid><app-dname>
+```
+
+The shell then sends a separate `msg=removeBadge` message to the navigator
+control fd. The launch message is the handoff the A11 player must consume.
+
+The shell's Screen window ID is set with `SCREEN_PROPERTY_ID_STRING`
+(property 20) to its own dname:
+
+```text
+sys.android.shell.gYABgCWpLq.7ipa6NFYT0JaLpt8
+```
+
+Proven by the `screen_set_window_property_cv` call at 0x2d54 and the
+`ID_STRING` string at 0x5b6a.
+
 `navigatorReadThread` reads `/pps/services/navigator/control?wait`, parses
 PPS `msg`/`res`, and forwards shell/navigator events toward the Android
 control. `navigatorWriteThread` reads the Android status/control side and
@@ -179,10 +204,37 @@ HWCWindow::find_l(int/String8)
 It imports `screen_get_window_property_cv/pv`,
 `screen_set_window_property_iv`, `screen_flush_context`; it does not create
 the app's Screen group. The shell creates the Screen window/group and the
-player/HWCWindow obtains it by **name** (from `group_name`/`android_uri`)
-and renders HWC layers into it. The shell's `bbutil_init_egl` child window
-and the player's `HWCWindow` share the Android framebuffer group
-(`android.framebuffer`, rodata 0x62f7 in the shell).
+player/HWCWindow obtains it by **name** and renders HWC layers into it. The
+shell's `bbutil_init_egl` child window and the player's `HWCWindow` share
+the Android framebuffer group (`android.framebuffer`, rodata 0x62f7 in the
+shell).
+
+Exact HWCWindow mechanics:
+
+- `HWCWindow::getWindowName` calls `screen_get_window_property_cv` with
+  property 20 (`SCREEN_PROPERTY_ID_STRING`), then `String8::setTo`.
+  The shell sets that ID string to its own dname
+  (`sys.android.shell.gYABgCWpLq.7ipa6NFYT0JaLpt8`).
+- `HWCWindow::screenWindowCreated` calls
+  `screen_get_window_property_pv` with property 95
+  (`SCREEN_PROPERTY_CONTEXT`), then `find_l(name)` and `setWindow_l(window,
+  context)`; if the name is unknown it calls `makeInvisible`.
+- `HWCWindow::getHWCWindow(String8)` finds an existing `HWCWindow` by name
+  or creates one.
+- `HWCWindow::prepare` walks HWC layers, `find_l(id)`, and commits;
+  `commit` calls `commit_l`/`setInvisible_l`.
+
+`libhwcwindow` itself only wraps an existing Screen window/context; it does
+not import `screen_create_window_group` or `screen_join_window_group`. The
+cross-process framebuffer link is therefore created by the Android graphics
+stack around it (`libgralloc_screen.so`, SurfaceFlinger, gralloc/HWC), not by
+`libhwcwindow` alone. The shell's `ID_STRING`/`group_name` and the
+`android.framebuffer` group are the handoff; the exact side that creates and
+joins the group is still to confirm from `libgralloc_screen`/SurfaceFlinger.
+
+A new child window in the group cannot appear because it is not the
+shell/player's designated window. A11 must reproduce the actual
+player-side graphics/group contract, not add a child.
 
 Consequence: adding an arbitrary child window to `android.framebuffer` is
 not the same as the window the shell/player designate. We proved this on
@@ -226,7 +278,49 @@ This is the faithful path: the shell keeps owning the card; A11 replaces the
 player runtime behind it. It does not reimplement the 4.3 Dalvik/binder/
 services stack.
 
-## 6. Open items for live confirmation
+## 6. Visible A11Home: correct child group
+
+The stock player's real framebuffer/window parent is
+`libframebuffer_screen.so`:
+
+```text
+screen_create_window_type(..., SCREEN_CHILD_WINDOW = 1)
+screen_create_window_group(win, "pb-android-player-application-window")
+screen_set_window_property_cv(win, SCREEN_PROPERTY_ID_STRING,
+                              "android.framebuffer")
+```
+
+`android.framebuffer` is the **window ID string**, not the group name. This
+was the missing piece in the earlier overlay attempts. A child window must
+join `pb-android-player-application-window`.
+
+With that group, the visible child worked:
+
+```text
+join group pb-android-player-application-window rc=0
+posted 1280x720 rc=0 vis=1
+win vis=1 pos=0,0 size=1280,720 z=30000
+```
+
+The initial green test frame was visible on the Passport over the stock
+Amazon card. The status thread was then fixed to keep `A11_ZORDER` instead
+of resetting to 1000 every second. A11 was started against this child, and
+A11Home posted:
+
+```text
+client connected fd=7
+posted 1280x720 rc=0 vis=1 sum=3957140455451559
+```
+
+The user confirmed: **A11Home list visible** ("Android 11 on QNX /
+Staged apps / com.example.mapprobe"), with the stock Amazon card behind it.
+The stock shell/player remained `state::running`, `homescreen::ready`.
+
+This is the visible player path: keep the stock shell/card, host A11 in the
+stock player group as a high-z child window. The next checks are physical
+touch → MapProbe, then the full APK installer launch.
+
+## 7. Open items for live confirmation
 
 - Exact `android.framebuffer` window ID/name string exchanged via
   `group_name`/`android_uri`.
