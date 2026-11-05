@@ -225,12 +225,14 @@ Exact HWCWindow mechanics:
   `commit` calls `commit_l`/`setInvisible_l`.
 
 `libhwcwindow` itself only wraps an existing Screen window/context; it does
-not import `screen_create_window_group` or `screen_join_window_group`. The
-cross-process framebuffer link is therefore created by the Android graphics
-stack around it (`libgralloc_screen.so`, SurfaceFlinger, gralloc/HWC), not by
-`libhwcwindow` alone. The shell's `ID_STRING`/`group_name` and the
-`android.framebuffer` group are the handoff; the exact side that creates and
-joins the group is still to confirm from `libgralloc_screen`/SurfaceFlinger.
+not import `screen_create_window_group` or `screen_join_window_group`.
+The player-side join is in `libandroid_servers.so`:
+`register_android_server_SystemServer` exposes `joinWindowGroup` /
+`leaveWindowGroup`, which resolve `fb_get_window()` and call
+`screen_join_window_group(window, group_name)` / `screen_leave_window_group`.
+The shell's `group_name` therefore goes to the player, and the player joins
+its `android.framebuffer` window to the shell card group. `libhwcwindow`
+then wraps the already-joined window/context for HWC.
 
 A new child window in the group cannot appear because it is not the
 shell/player's designated window. A11 must reproduce the actual
@@ -320,7 +322,36 @@ This is the visible player path: keep the stock shell/card, host A11 in the
 stock player group as a high-z child window. The next checks are physical
 touch → MapProbe, then the full APK installer launch.
 
-## 7. Open items for live confirmation
+## 7. Confirmed player-side group join
+
+The stock player does not merely create `pb-android-player-application-window`;
+it also joins its `android.framebuffer` child window to the shell card group.
+The implementation is the Android system-server JNI surface in
+`libandroid_servers.so`:
+
+```text
+register_android_server_SystemServer -> joinWindowGroup / leaveWindowGroup
+joinWindowGroup:
+  fb_lock();
+  ctx = fb_get_context();
+  win = fb_get_window();
+  screen_join_window_group(win, group_name);
+  fb_unlock();
+```
+
+The shell sends `group_name` (its card group, `<shell-pid><dname>`) in the
+`msg=launch` message on `/pps/services/android/control`. The A11 player must
+listen for that message and call `screen_join_window_group` on its own
+framebuffer window. This is the missing handoff that made an A11 child a
+guest in the 4.3 group instead of the active player surface.
+
+Input follows the same ownership boundary: the player whose context owns the
+framebuffer window/group is the one that receives InputReader events.
+`libinput.so` confirms this with `screen_notify(fb_get_context(),
+SCREEN_NOTIFY_EVENT, NULL, sigev)` and `screen_get_event` in
+`getInputEvents()`.
+
+## 8. Open items for live confirmation
 
 - Exact `android.framebuffer` window ID/name string exchanged via
   `group_name`/`android_uri`.
@@ -337,7 +368,7 @@ touch → MapProbe, then the full APK installer launch.
 - `android_resmgr` PPS/control schema (may be needed for
   memory/process reporting but not for first visible A11).
 
-## 7. Evidence / commands used
+## 9. Evidence / commands used
 
 ```text
 readelf/nm/objdump/strings on stock_navigatorshell,

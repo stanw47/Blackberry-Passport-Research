@@ -26,13 +26,16 @@
 #include <time.h>
 #include <unistd.h>
 
-#define A11D_W 1280
-#define A11D_H 720
+#define A11D_W 1440
+#define A11D_H 1440
 #define A11D_PORT 4470
 #define A11D_MAGIC 0x41313144u
+#define A11D_PLAYER_GROUP "pb-android-player-application-window"
+#define A11D_PLAYER_ID "android.framebuffer"
 
 static screen_context_t g_ctx;
 static screen_window_t g_win;
+static screen_session_t g_sess;
 
 static void fill_argb(screen_buffer_t buf, const int *pixels, int w, int h)
 {
@@ -103,6 +106,209 @@ static volatile int g_win_y;
 static volatile int g_input_logged;
 static volatile int g_zorder = 1000;
 
+/* The visible child is also the touch surface.  Attach a Screen multi-touch
+ * session to it instead of relying on the stock 4.3 player's input focus.
+ * The stock player creates its own MTOUCH session (type 100); our session is
+ * raised above it so taps land on the A11 window. */
+static void input_session_init(void)
+{
+    int rc, one = 1;
+    int sens = SCREEN_SENSITIVITY_ALWAYS;
+    int z = g_zorder;
+    int pos[2] = {0, 0};
+    int size[2] = {A11D_W, A11D_H};
+    screen_window_t win = g_win;
+
+    errno = 0;
+    rc = screen_create_session_type(&g_sess, g_ctx,
+                                    SCREEN_EVENT_MTOUCH_TOUCH);
+    printf("input session create rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+    if (rc != 0) {
+        g_sess = 0;
+        fflush(stdout);
+        return;
+    }
+
+    errno = 0;
+    rc = screen_set_session_property_pv(g_sess, SCREEN_PROPERTY_WINDOW,
+                                        (void **)&win);
+    printf("input session window rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+
+    errno = 0;
+    rc = screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_POSITION,
+                                        pos);
+    printf("input session position rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+
+    errno = 0;
+    rc = screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_SIZE, size);
+    printf("input session size rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+
+    errno = 0;
+    rc = screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_SENSITIVITY,
+                                        &sens);
+    printf("input session sensitivity rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+
+    errno = 0;
+    rc = screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_ZORDER, &z);
+    printf("input session zorder=%d rc=%d errno=%d (%s)\n",
+           z, rc, errno, strerror(errno));
+
+    errno = 0;
+    rc = screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_VISIBLE,
+                                        &one);
+    printf("input session visible rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+
+    /* Focus is owned by the stock navigator.  Do not force it: if A11 dies
+     * while it holds focus, the stock card can stop receiving touch.  The
+     * session above is safe and participates in normal Screen routing. */
+    fflush(stdout);
+}
+
+/* The A11 child is the topmost visible window in the stock player group.
+ * Route the group's multi-touch focus to it so Screen delivers touch to this
+ * context instead of the stock player's lower window. */
+static void claim_group_focus(void)
+{
+    screen_group_t grp = 0;
+    void *want = (void *)g_win;
+    int rc;
+
+    errno = 0;
+    rc = screen_get_window_property_pv(g_win, SCREEN_PROPERTY_GROUP,
+                                       (void **)&grp);
+    printf("input group get rc=%d errno=%d (%s) grp=%p\n",
+           rc, errno, strerror(errno), grp);
+    if (rc != 0 || !grp) {
+        fflush(stdout);
+        return;
+    }
+    errno = 0;
+    rc = screen_set_group_property_pv(grp, SCREEN_PROPERTY_MTOUCH_FOCUS,
+                                      &want);
+    printf("input group focus rc=%d errno=%d (%s)\n",
+           rc, errno, strerror(errno));
+    fflush(stdout);
+}
+
+static volatile int g_shell_joined;
+
+static void publish_player_status(void)
+{
+    static const char text[] =
+        "@status\n"
+        "state::running\n"
+        "mode::normal\n"
+        "fullscreen:b:false\n"
+        "wakelock:b:false\n";
+    int fd;
+
+    errno = 0;
+    fd = open("/pps/services/android/status",
+              O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0)
+        fd = open("/pps/services/android/status", O_WRONLY, 0666);
+    if (fd < 0) {
+        printf("player status open rc=-1 errno=%d (%s)\n",
+               errno, strerror(errno));
+        fflush(stdout);
+        return;
+    }
+    errno = 0;
+    {
+        ssize_t n = write(fd, text, sizeof(text) - 1);
+        printf("player status write n=%d errno=%d (%s)\n",
+               (int)n, errno, strerror(errno));
+        fflush(stdout);
+    }
+    close(fd);
+}
+
+static void join_shell_group(const char *name)
+{
+    int rc;
+
+    if (g_shell_joined || !name || !*name)
+        return;
+    errno = 0;
+    rc = screen_join_window_group(g_win, name);
+    printf("player join shell group %s rc=%d errno=%d (%s)\n",
+           name, rc, errno, strerror(errno));
+    fflush(stdout);
+    if (rc == 0) {
+        int vis = 1;
+        int z = g_zorder;
+        g_shell_joined = 1;
+        screen_set_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis);
+        screen_set_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &z);
+        claim_group_focus();
+    }
+}
+
+/* The stock shell sends its card group in the PPS launch message:
+ *   msg=launch, android_uri=..., pid=..., angle=..., group_name=<pid><dname>
+ * The stock player joins android.framebuffer to that group. */
+static void *pps_control_thread(void *arg)
+{
+    char buf[4096];
+    int fd;
+    (void)arg;
+    for (;;) {
+        fd = open("/pps/services/android/control?wait", O_RDONLY);
+        if (fd >= 0)
+            break;
+        printf("player control open retry errno=%d (%s)\n",
+               errno, strerror(errno));
+        fflush(stdout);
+        {
+            struct timespec ts;
+            ts.tv_sec = 1;
+            ts.tv_nsec = 0;
+            nanosleep(&ts, 0);
+        }
+    }
+    printf("player control listener ready\n");
+    fflush(stdout);
+    for (;;) {
+        int n = (int)read(fd, buf, sizeof(buf) - 1);
+        if (n <= 0) {
+            struct timespec ts;
+            ts.tv_sec = 1;
+            ts.tv_nsec = 0;
+            nanosleep(&ts, 0);
+            continue;
+        }
+        buf[n] = '\0';
+        printf("player control: %.*s\n", n, buf);
+        fflush(stdout);
+        if (!g_shell_joined) {
+            char *p = buf;
+            while ((p = strstr(p, "group_name")) != NULL) {
+                char name[160];
+                char *v = p + 10;
+                int j = 0;
+                while (*v == ' ' || *v == '=' || *v == ':')
+                    v++;
+                while (*v && *v != '\n' && *v != '\r' && *v != ' ' &&
+                       j < (int)sizeof(name) - 1)
+                    name[j++] = *v++;
+                name[j] = '\0';
+                if (j > 0) {
+                    join_shell_group(name);
+                    break;
+                }
+                p += 10;
+            }
+        }
+    }
+    return 0;
+}
+
 static int input_connect(void)
 {
     struct sockaddr_in sa;
@@ -151,6 +357,11 @@ static void *input_thread(void *arg)
         }
         if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_TYPE, &type) != 0)
             continue;
+        if (type != SCREEN_EVENT_NONE && g_input_logged < 12) {
+            printf("input: raw screen event type=%d\n", type);
+            fflush(stdout);
+            g_input_logged++;
+        }
         if (type == SCREEN_EVENT_MTOUCH_TOUCH)
             action = 0;
         else if (type == SCREEN_EVENT_MTOUCH_MOVE)
@@ -224,10 +435,18 @@ static void *status_thread(void *arg)
         screen_get_window_property_iv(g_win, SCREEN_PROPERTY_KEEP_AWAKES,
                                       &keep);
         screen_get_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &z);
-        if ((vis != 1) || (z != 1000) || (vis2 != 1)) {
-            printf("status vis=%d vis2=%d z=%d idle=%d keep=%d\n",
-                   vis, vis2, z, idle, keep);
-            fflush(stdout);
+        {
+            static int last_vis = -2, last_vis2 = -2, last_z = -2;
+            if (((vis != 1) || (z != g_zorder) || (vis2 != 1)) &&
+                ((vis != last_vis) || (vis2 != last_vis2) ||
+                 (z != last_z))) {
+                printf("status vis=%d vis2=%d z=%d idle=%d keep=%d\n",
+                       vis, vis2, z, idle, keep);
+                fflush(stdout);
+                last_vis = vis;
+                last_vis2 = vis2;
+                last_z = z;
+            }
         }
     }
     return 0;
@@ -240,21 +459,6 @@ static int *g_latest;
 static int g_latest_w;
 static int g_latest_h;
 static unsigned long g_latest_seq;
-
-static void update_latest(const int *pixels, int w, int h)
-{
-    size_t len = (size_t)w * (size_t)h * 4;
-    pthread_mutex_lock(&g_latest_lock);
-    if (!g_latest)
-        g_latest = (int *)malloc((size_t)A11D_W * A11D_H * 4);
-    if (g_latest) {
-        memcpy(g_latest, pixels, len);
-        g_latest_w = w;
-        g_latest_h = h;
-        g_latest_seq++;
-    }
-    pthread_mutex_unlock(&g_latest_lock);
-}
 
 static int send_all(int fd, const void *buf, size_t len)
 {
@@ -399,7 +603,8 @@ static void *frame_client_thread(void *arg)
             fflush(stdout);
             break;
         }
-        update_latest(pixels, (int)w, (int)h);
+        /* The old 4.3 display mirror is not used by the A11 path.  Keeping a
+         * second 1440x1440 copy costs 8 MB on a memory-constrained device. */
         if (!g_headless)
             post_current(pixels, (int)w, (int)h);
     }
@@ -427,6 +632,7 @@ int main(void)
     int *pixels;
     int i;
     int headless = getenv("A11_HEADLESS") != 0;
+    int player = getenv("A11_PLAYER") != 0;
     const char *child_group = getenv("A11_CHILD_GROUP");
     g_headless = headless;
 
@@ -454,7 +660,7 @@ int main(void)
         if (rc != 0)
             return 2;
     }
-    if (child_group && *child_group) {
+    if (player || (child_group && *child_group)) {
         errno = 0;
         rc = screen_create_window_type(&g_win, g_ctx, SCREEN_CHILD_WINDOW);
         printf("child window rc=%d errno=%d (%s)\n",
@@ -468,7 +674,7 @@ int main(void)
             return 3;
     }
     screen_set_window_property_iv(g_win, SCREEN_PROPERTY_SIZE, size);
-    if (child_group && *child_group) {
+    if (player || (child_group && *child_group)) {
         int pos[2] = {0, 0};
         printf("child position rc=%d\n",
                screen_set_window_property_iv(g_win, SCREEN_PROPERTY_POSITION,
@@ -477,11 +683,25 @@ int main(void)
     screen_set_window_property_iv(g_win, SCREEN_PROPERTY_FORMAT, &fmt);
     screen_set_window_property_iv(g_win, SCREEN_PROPERTY_USAGE, &usage);
     errno = 0;
-    rc = screen_create_window_buffers(g_win, 2);
+    rc = screen_create_window_buffers(g_win, 1);
     printf("buffers rc=%d errno=%d (%s)\n", rc, errno, strerror(errno));
     if (rc != 0)
         return 4;
-    if (child_group && *child_group) {
+    if (player) {
+        errno = 0;
+        rc = screen_create_window_group(g_win, A11D_PLAYER_GROUP);
+        printf("player group %s rc=%d errno=%d (%s)\n",
+               A11D_PLAYER_GROUP, rc, errno, strerror(errno));
+        if (rc == 0) {
+            errno = 0;
+            rc = screen_set_window_property_cv(g_win,
+                                               SCREEN_PROPERTY_ID_STRING,
+                                               (int)strlen(A11D_PLAYER_ID),
+                                               A11D_PLAYER_ID);
+            printf("player id %s rc=%d errno=%d (%s)\n",
+                   A11D_PLAYER_ID, rc, errno, strerror(errno));
+        }
+    } else if (child_group && *child_group) {
         errno = 0;
         rc = screen_join_window_group(g_win, child_group);
         printf("join group %s rc=%d errno=%d (%s)\n",
@@ -503,25 +723,6 @@ int main(void)
                screen_set_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_MODE,
                                              &idle_mode));
     }
-    {
-        screen_group_t grp = 0;
-        int gz = 1000, gz2 = -1;
-        int grc = screen_create_window_group(g_win, "a11disp");
-        printf("group create rc=%d\n", grc);
-        if (grc == 0) {
-            screen_get_window_property_pv(g_win, SCREEN_PROPERTY_GROUP,
-                                          (void **)&grp);
-            printf("group ptr=%p\n", grp);
-            printf("group set z rc=%d\n",
-                   grp ? screen_set_group_property_iv(
-                             grp, SCREEN_PROPERTY_ZORDER, &gz) : -1);
-            if (grp) {
-                screen_get_group_property_iv(grp, SCREEN_PROPERTY_ZORDER,
-                                             &gz2);
-                printf("group z=%d\n", gz2);
-            }
-        }
-    }
     post_current(pixels, A11D_W, A11D_H);
     {
         int v = -1, f = -1, p[2] = {-1, -1}, s[2] = {-1, -1}, zz = -1;
@@ -535,6 +736,18 @@ int main(void)
         fflush(stdout);
         g_win_x = p[0];
         g_win_y = p[1];
+    }
+    /* The green bring-up frame has been posted; release its 8 MB backing
+     * store.  Incoming frames use the per-client buffer. */
+    free(pixels);
+    pixels = NULL;
+    input_session_init();
+    claim_group_focus();
+    if (player) {
+        pthread_t pt;
+        publish_player_status();
+        if (pthread_create(&pt, 0, pps_control_thread, 0) == 0)
+            pthread_detach(pt);
     }
     }
     {

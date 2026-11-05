@@ -5760,6 +5760,9 @@ static int a11bridge_read_touch_native(void *env, void *cls)
     int n = 0;
     (void)env;
     (void)cls;
+    /* Reaching the app input loop means this child completed its Java
+     * startup; do not let the bindApplication watchdog kill it. */
+    g_app_attached = 1;
     a11bridge_ensure_motion_natives(env);
     if (lfd < 0) {
         struct sockaddr_in sa;
@@ -5903,6 +5906,17 @@ static int a11bridge_attach_native(void *env, void *cls, int pid, void *proc)
 
 static int g_bridge_conn = -1;
 static volatile int g_app_conn = -1;
+
+/* Direct-launched app children never receive ActivityThread.bindApplication,
+ * but they are fully alive.  Let A11Bridge mark them so the orphan watchdog
+ * does not kill a visible Home/MapProbe after three minutes. */
+static void a11_app_mark_attached_native(void *env, void *cls)
+{
+    (void)env;
+    (void)cls;
+    g_app_attached = 1;
+    SAY("APPCHILD: direct-launch marked attached\n");
+}
 
 static void *a11_app_watchdog(void *arg)
 {
@@ -6105,8 +6119,8 @@ static void a11bridge_send_frame_native(void *env, void *cls, void *ba)
 
 static screen_context_t g_screen_ctx;
 static screen_window_t g_screen_win;
-static int g_screen_w = 1280;
-static int g_screen_h = 720;
+static int g_screen_w = 1440;
+static int g_screen_h = 1440;
 
 static int a11_display_init_native(void *env, void *cls)
 {
@@ -6150,17 +6164,17 @@ static int a11_display_init_native(void *env, void *cls)
         screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_ZORDER,
                                       &zorder);
     }
-    SAY("DISPLAY: QNX screen window ready 1280x720\n");
+    SAY("DISPLAY: QNX screen window ready 1440x1440\n");
     return 0;
 }
 
 /* Send frames to a11dispd, which owns a visible screen window (the app
  * child's own window is hidden by the BB10 window manager).  The socket send
- * runs on a private thread: a 3.7 MB write from the UI thread can block for
+ * runs on a private thread: a 7.9 MB write from the UI thread can block for
  * seconds and froze the main looper in zy626.  Only changed frames are
  * copied/queued; a static home screen therefore costs one transfer. */
-#define A11_DISP_MAX_W 1280
-#define A11_DISP_MAX_H 720
+#define A11_DISP_MAX_W 1440
+#define A11_DISP_MAX_H 1440
 
 static int g_disp_fd = -1;
 static int g_disp_sends;
@@ -6834,7 +6848,7 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                struct zyg_jni_native bn[6];
+                struct zyg_jni_native bn[7];
                 void *bcls = fc(env, "A11Bridge");
                 bn[0].name = "nativeAttachBridge";
                 bn[0].sig = "(ILjava/lang/String;)I";
@@ -6854,9 +6868,12 @@ static void register_app_binder_natives(void *env)
                 bn[5].name = "nativeReadTouch";
                 bn[5].sig = "()I";
                 bn[5].fn = (void *)a11bridge_read_touch_native;
+                bn[6].name = "nativeMarkAttached";
+                bn[6].sig = "()V";
+                bn[6].fn = (void *)a11_app_mark_attached_native;
                 if (bcls) {
                     SAY("APPCHILD: RegisterNatives A11Bridge -> ");
-                    say_num("", rn(env, bcls, bn, 6));
+                    say_num("", rn(env, bcls, bn, 7));
                     SAY("\n");
                 } else {
                     SAY("APPCHILD: no A11Bridge class\n");

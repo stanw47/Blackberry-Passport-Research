@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Minimal socket bridge for the one cross-process Binder flow that matters for
@@ -421,6 +422,7 @@ public class A11Bridge {
     /* Runs in the Home app child: load the target APK and drive
      * handleLaunchActivity/handleResumeActivity directly, bypassing ATMS. */
     private static void directLaunch(final String pkg, final String act) {
+        nativeMarkAttached();
         final android.os.Handler h =
                 new android.os.Handler(Looper.getMainLooper());
         h.post(new Runnable() {
@@ -518,7 +520,7 @@ public class A11Bridge {
                             .invoke(a);
                     View decor = (View) w.getClass()
                             .getMethod("getDecorView").invoke(w);
-                    setHomeView(decor);
+                    setHomeView(contentOf(decor));
                     say("DIRECTLAUNCH display view set "
                             + a.getClass().getName());
                 } catch (InvocationTargetException e) {
@@ -1277,6 +1279,7 @@ public class A11Bridge {
                     return;
                 }
                 e.recycle();
+                sDisplayDirty = true;
                 say("INPUT dispatched " + x + "," + y + " handled="
                         + handled + " view=" + v);
             }
@@ -1299,7 +1302,13 @@ public class A11Bridge {
      * exception (and its stack) can be observed. */
     private static native void nativeHandleBind(Object at, Object data);
 
+    /* Tell the native app-child watchdog that a direct launch is a valid
+     * app lifecycle even though bindApplication never runs. */
+    private static native void nativeMarkAttached();
+
     private static boolean sDisplayStarted;
+    private static final AtomicBoolean sRenderQueued = new AtomicBoolean();
+    private static volatile boolean sDisplayDirty = true;
     private static int sDisplayPollLog;
     private static String sLastMainTop;
     private static int sMainStuck;
@@ -1375,11 +1384,46 @@ public class A11Bridge {
     private static int sLastPresentNz;
     private static boolean sHavePresented;
 
+    private static View contentOf(View decor) {
+        try {
+            View c = decor.findViewById(android.R.id.content);
+            return c != null ? c : decor;
+        } catch (Throwable t) {
+            return decor;
+        }
+    }
+
+    /* The compact A11 window is not shown by BlackBerry's window manager.  Its
+     * ViewRoot still tries to lay out and draw the same views that we render
+     * offscreen, which keeps the main thread busy and delays touch dispatch.
+     * Hide the framework decor and render the content view directly. */
+    private static void hideFrameworkDecor(View v) {
+        try {
+            final View decor = v.getRootView();
+            if (decor != null && decor != v) {
+                decor.setVisibility(View.GONE);
+                new android.os.Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            decor.setVisibility(View.GONE);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }, 500);
+            }
+        } catch (Throwable t) {
+            say("DISPLAY hide decor: " + t);
+        }
+    }
+
     public static void setHomeView(View v) {
         sHomeView = v;
         sCurrentView = v;
         sHavePresented = false;
-        sFrameDump = 0;
+        sFrameDump = 1; /* debug PPM dump disabled; it costs 6 MB per launch */
+        sDisplayDirty = true;
+        hideFrameworkDecor(v);
         say("DISPLAY home view set " + v);
         startDisplay();
     }
@@ -1518,10 +1562,10 @@ public class A11Bridge {
 
     private static void renderView(View view, int w, int h, int[] pixels) {
         try {
-            View root = view.getRootView();
-            if (root == null) {
-                root = view;
-            }
+            /* Render the content view itself.  The framework decor is hidden;
+             * calling getRootView() here would measure/draw the hidden decor
+             * and reintroduce the duplicate traversal. */
+            View root = view;
             root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
             root.layout(0, 0, w, h);
@@ -1541,7 +1585,7 @@ public class A11Bridge {
                     nz++;
                 }
             }
-            /* A 1280x720 ARGB frame is 3.7 MB.  Sending it every 100 ms
+            /* A 1440x1440 ARGB frame is 7.9 MB.  Sending it every 250 ms
              * overwhelms a11dispd and grows native memory until bad_alloc.
              * Present only when the rendered pixels actually changed. */
             if (sHavePresented && sum == sLastPresentSum
@@ -1590,10 +1634,29 @@ public class A11Bridge {
         try {
             Object window = activity.getClass().getMethod("getWindow").invoke(activity);
             View decor = (View) window.getClass().getMethod("getDecorView").invoke(window);
-            renderView(decor, w, h, pixels);
+            renderView(contentOf(decor), w, h, pixels);
         } catch (Throwable t) {
             say("DISPLAY render activity: " + t);
         }
+    }
+
+    /* Software rendering at 1440x1440 can take longer than the poll interval.
+     * Never queue a second render while one is still running on the UI
+     * thread: the backlog otherwise exhausts native and Java memory. */
+    private static void postDisplayRender(Runnable r) {
+        if (!sRenderQueued.compareAndSet(false, true)) {
+            return;
+        }
+        new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    r.run();
+                } finally {
+                    sRenderQueued.set(false);
+                }
+            }
+        });
     }
 
     private static void startDisplay() {
@@ -1604,8 +1667,8 @@ public class A11Bridge {
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
-                final int w = 1280;
-                final int h = 720;
+                final int w = 1440;
+                final int h = 1440;
                 final int[] pixels = new int[w * h];
                 try {
                     say("DISPLAY init rc=" + nativeDisplayInit());
@@ -1648,12 +1711,15 @@ public class A11Bridge {
                     try {
                         final View hv = sHomeView;
                         if (hv != null) {
-                            new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    renderView(hv, w, h, pixels);
-                                }
-                            });
+                            if (sDisplayDirty) {
+                                postDisplayRender(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        sDisplayDirty = false;
+                                        renderView(hv, w, h, pixels);
+                                    }
+                                });
+                            }
                         } else {
                             Object at = currentActivityThread();
                             Object activity = at == null ? null : findActivity(at);
@@ -1700,11 +1766,12 @@ public class A11Bridge {
                                         + " act=" + (activity != null));
                             }
                             sDisplayPollLog++;
-                            if (activity != null) {
+                            if (activity != null && sDisplayDirty) {
                                 final Object a = activity;
-                                new android.os.Handler(Looper.getMainLooper()).post(new Runnable() {
+                                postDisplayRender(new Runnable() {
                                     @Override
                                     public void run() {
+                                        sDisplayDirty = false;
                                         renderActivity(a, w, h, pixels);
                                     }
                                 });
@@ -1714,7 +1781,7 @@ public class A11Bridge {
                         say("DISPLAY poll: " + t);
                     }
                     try {
-                        Thread.sleep(250);
+                        Thread.sleep(500);
                     } catch (InterruptedException ignored) {
                     }
                 }
@@ -2156,7 +2223,7 @@ public class A11Bridge {
                                         .invoke(a);
                                 View decor = (View) w.getClass()
                                         .getMethod("getDecorView").invoke(w);
-                                setHomeView(decor);
+                                setHomeView(contentOf(decor));
                                 say("LAUNCH display view set "
                                         + a.getClass().getName());
                             } catch (Throwable t) {
@@ -2489,17 +2556,17 @@ public class A11Bridge {
                     Class<?> dic = Class.forName("android.view.DisplayInfo");
                     Object di = dic.newInstance();
                     setInt(dic, di, "displayId", 0);
-                    setInt(dic, di, "logicalWidth", 1280);
-                    setInt(dic, di, "logicalHeight", 720);
-                    setInt(dic, di, "appWidth", 1280);
-                    setInt(dic, di, "appHeight", 720);
+                    setInt(dic, di, "logicalWidth", 1440);
+                    setInt(dic, di, "logicalHeight", 1440);
+                    setInt(dic, di, "appWidth", 1440);
+                    setInt(dic, di, "appHeight", 1440);
                     setInt(dic, di, "logicalDensityDpi", 320);
                     setInt(dic, di, "physicalXDpi", 320);
                     setInt(dic, di, "physicalYDpi", 320);
-                    setInt(dic, di, "smallestNominalAppWidth", 1280);
-                    setInt(dic, di, "smallestNominalAppHeight", 720);
-                    setInt(dic, di, "largestNominalAppWidth", 1280);
-                    setInt(dic, di, "largestNominalAppHeight", 720);
+                    setInt(dic, di, "smallestNominalAppWidth", 1440);
+                    setInt(dic, di, "smallestNominalAppHeight", 1440);
+                    setInt(dic, di, "largestNominalAppWidth", 1440);
+                    setInt(dic, di, "largestNominalAppHeight", 1440);
                     setInt(dic, di, "rotation", 0);
                     try {
                         Field nf = findField(dic, "name");
