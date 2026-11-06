@@ -109,6 +109,10 @@ public class FakeServiceManager {
                 sInstance.addService("netd", new FakeInstalldBinder(), false, 0);
                 sInstance.addService("dnsresolver", new FakeInstalldBinder(),
                                      false, 0);
+                // Do not publish fake vold/storaged/iorapd/camera binders:
+                // zero-reply stubs made StorageManagerService block after
+                // WindowManagerService during boot.  Their absence only causes
+                // retry log lines, which are harmless during bring-up.
             } catch (android.os.RemoteException e) {
                 // local stub; cannot happen
             }

@@ -305,7 +305,9 @@ public class A11Bridge {
 
     private static volatile String sTargetPackage;
     private static volatile boolean sTargetStarted;
+    private static volatile boolean sDirectLaunchDone;
     private static boolean sLaunchWatcherStarted;
+    private static IBinder sPackageBinder;
 
     private static String readLaunchUri() {
         try {
@@ -370,6 +372,15 @@ public class A11Bridge {
             say("A11LAUNCH pkg=" + pkg + " act=" + act);
             if ("a11.home".equals(pkg))
                 return true;
+            /* Staged APKs are invisible to the fork-time PackageManager.  The
+             * AMS startActivity path then starts a second process and trips
+             * the OOM-adjust/UidRecord path in system_server.  Drive the
+             * already-attached Home app child directly instead. */
+            if (stagedApkFor(pkg) != null) {
+                say("A11LAUNCH staged APK; direct launch");
+                sendDirectLaunch(pkg, act);
+                return true;
+            }
             Context ctx = systemContext();
             if (ctx == null) {
                 say("A11LAUNCH no system context; direct launch");
@@ -419,6 +430,73 @@ public class A11Bridge {
         }
     }
 
+    private static void startDirectWatchdog() {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(15000);
+                } catch (InterruptedException ignored) {
+                }
+                if (sDirectLaunchDone)
+                    return;
+                try {
+                    Thread mt = Looper.getMainLooper().getThread();
+                    say("DIRECTLAUNCH STUCK pid=" + Process.myPid()
+                            + " state=" + mt.getState());
+                    StackTraceElement[] st = mt.getStackTrace();
+                    int lim = Math.min(st.length, 24);
+                    for (int i = 0; i < lim; i++)
+                        say("DIRECTLAUNCH   at " + st[i]);
+                } catch (Throwable t) {
+                    say("DIRECTLAUNCH watchdog: " + t);
+                }
+            }
+        }, "a11directwatch");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /* bindApplication calls ServiceManager.initServiceCache() with the
+     * system_server service map, which overwrites the local PackageManager
+     * binder installed by installApp().  Force the caches back to the local
+     * fake before any staged-package lookup so AppCompatDelegate and friends
+     * see our ActivityInfo instead of a dead binder. */
+    private static void forcePackageManager(Context ctx) {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Field sp = findField(at, "sPackageManager");
+            if (sp != null) {
+                sp.setAccessible(true);
+                sp.set(null, null);
+            }
+            Field sx = findField(at, "sPermissionManager");
+            if (sx != null) {
+                sx.setAccessible(true);
+                sx.set(null, null);
+            }
+            if (ctx != null) {
+                Field mp = findField(ctx.getClass(), "mPackageManager");
+                if (mp != null) {
+                    mp.setAccessible(true);
+                    mp.set(ctx, null);
+                }
+            }
+            if (sPackageBinder != null) {
+                Class<?> sm = Class.forName("android.os.ServiceManager");
+                Field sc = sm.getDeclaredField("sCache");
+                sc.setAccessible(true);
+                Object cache = sc.get(null);
+                if (cache instanceof Map) {
+                    ((Map) cache).put("package", sPackageBinder);
+                }
+            }
+            say("FORCE package manager local binder");
+        } catch (Throwable t) {
+            say("FORCE package manager: " + t);
+        }
+    }
+
     /* Runs in the Home app child: load the target APK and drive
      * handleLaunchActivity/handleResumeActivity directly, bypassing ATMS. */
     private static void directLaunch(final String pkg, final String act) {
@@ -446,6 +524,7 @@ public class A11Bridge {
                         say("DIRECTLAUNCH no context");
                         return;
                     }
+                    forcePackageManager(sys);
                     PackageManager pm = sys.getPackageManager();
                     ComponentName cn = new ComponentName(pkg, act);
                     ActivityInfo ai = null;
@@ -453,6 +532,11 @@ public class A11Bridge {
                         ai = pm.getActivityInfo(cn, 0);
                     } catch (Throwable e) {
                         say("DIRECTLAUNCH getActivityInfo: " + e);
+                    }
+                    if (ai != null && (ai.applicationInfo == null
+                            || !pkg.equals(ai.applicationInfo.packageName))) {
+                        say("DIRECTLAUNCH PM returned foreign info; parsing");
+                        ai = null;
                     }
                     if (ai == null) {
                         ai = parseStagedActivityInfo(pkg, act);
@@ -467,6 +551,8 @@ public class A11Bridge {
                         say("DIRECTLAUNCH no ApplicationInfo");
                         return;
                     }
+                    if (!"a11.home".equals(pkg))
+                        prepareStagedAppInfo(appInfo, pkg);
                     say("DIRECTLAUNCH ai=" + ai.name + " app="
                             + appInfo.packageName + " src="
                             + appInfo.sourceDir + " uid=" + appInfo.uid);
@@ -502,6 +588,8 @@ public class A11Bridge {
                         return;
                     }
                     hl.setAccessible(true);
+                    sDirectLaunchDone = false;
+                    startDirectWatchdog();
                     Object a = hl.invoke(at, rec, null, null);
                     say("DIRECTLAUNCH handleLaunchActivity -> " + a);
                     if (a == null) {
@@ -521,13 +609,16 @@ public class A11Bridge {
                     View decor = (View) w.getClass()
                             .getMethod("getDecorView").invoke(w);
                     setHomeView(contentOf(decor));
+                    sDirectLaunchDone = true;
                     say("DIRECTLAUNCH display view set "
                             + a.getClass().getName());
                 } catch (InvocationTargetException e) {
+                    sDirectLaunchDone = true;
                     say("DIRECTLAUNCH threw " + e.getCause());
                     if (e.getCause() != null)
                         e.getCause().printStackTrace();
                 } catch (Throwable t) {
+                    sDirectLaunchDone = true;
                     say("DIRECTLAUNCH failed " + t);
                     t.printStackTrace();
                 }
@@ -535,9 +626,94 @@ public class A11Bridge {
         });
     }
 
+    /* The direct-launch app runs inside the already-attached Home process.
+     * Its AMS ProcessRecord is u0a39 (10039), but the process itself reports
+     * uid 1000 because the direct fork never runs Zygote.setuid.  Using the
+     * Home UID keeps ActivityThread, LoadedApk, and AMS's UidRecord consistent. */
+    private static final int STAGED_APP_UID = 10039;
+
+    private static int hostAppUid() {
+        try {
+            Object at = currentActivityThread();
+            if (at != null) {
+                Object data = getField(at, "mBoundApplication");
+                if (data != null) {
+                    Object ai = getField(data, "appInfo");
+                    if (ai instanceof ApplicationInfo) {
+                        int uid = ((ApplicationInfo) ai).uid;
+                        if (uid >= 10000)
+                            return uid;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return STAGED_APP_UID;
+    }
+
+    private static String stagedDataDir(String pkg) {
+        return "/accounts/devuser/a11art/root/data/data/" + pkg;
+    }
+
+    /* There is no PackageManager install for staged APKs, so the normal
+     * /data/data/<pkg> setup never happens.  The target Application calls
+     * getSharedPreferences()/getFilesDir() in onCreate; without these
+     * directories it dies before drawing anything. */
+    private static void prepareStagedAppInfo(ApplicationInfo app, String pkg) {
+        if (app == null)
+            return;
+        String base = stagedDataDir(pkg);
+        String[] sub = {"", "files", "cache", "databases", "shared_prefs",
+                "no_backup", "code_cache", "app_webview", "lib"};
+        try {
+            for (int i = 0; i < sub.length; i++) {
+                File d = new File(base, sub[i]);
+                if (!d.exists())
+                    d.mkdirs();
+            }
+        } catch (Throwable t) {
+            say("PREPARE dirs " + base + ": " + t);
+        }
+        app.packageName = pkg;
+        app.uid = hostAppUid();
+        app.dataDir = base;
+        setField(app, "credentialProtectedDataDir", base);
+        setField(app, "deviceProtectedDataDir", base);
+        app.nativeLibraryDir = base + "/lib";
+        if (app.processName == null)
+            app.processName = pkg;
+        say("PREPARE pkg=" + pkg + " uid=" + app.uid
+                + " data=" + app.dataDir);
+    }
+
     /* The app child's PackageManager is a fork-time copy and does not see
      * APKs staged after system_server started.  Parse the APK manifest
      * directly to obtain the ActivityInfo and ApplicationInfo. */
+    private static File stagedApkFor(String pkg) {
+        int dot = pkg.lastIndexOf('.');
+        String leaf = dot >= 0 ? pkg.substring(dot + 1) : pkg;
+        File guess = new File("/accounts/devuser/a11art/root/app/"
+                + leaf + "/" + leaf + ".apk");
+        if (guess.exists())
+            return guess;
+        /* The installer names the directory after the last package segment,
+         * but fall back to scanning so renamed APKs still launch. */
+        File appDir = new File("/accounts/devuser/a11art/root/app");
+        File[] dirs = appDir.listFiles();
+        if (dirs != null) {
+            for (int i = 0; i < dirs.length; i++) {
+                File[] fs = dirs[i].isDirectory() ? dirs[i].listFiles() : null;
+                if (fs == null)
+                    continue;
+                for (int j = 0; j < fs.length; j++) {
+                    if (fs[j].getName().endsWith(".apk"))
+                        return fs[j];
+                }
+            }
+        }
+        return null;
+    }
+
     private static ActivityInfo parseStagedActivityInfo(String pkg, String act) {
         try {
             java.util.ArrayList<File> apks = new java.util.ArrayList<File>();
@@ -605,12 +781,7 @@ public class A11Bridge {
                     if (app != null) {
                         app.sourceDir = f.getAbsolutePath();
                         app.publicSourceDir = f.getAbsolutePath();
-                        app.packageName = pkg;
-                        if (app.processName == null)
-                            app.processName = pkg;
-                        app.uid = Process.myUid();
-                        app.dataDir = "/data/data/" + pkg;
-                        app.nativeLibraryDir = "/data/app/" + pkg + "/lib";
+                        prepareStagedAppInfo(app, pkg);
                     }
                     ai.applicationInfo = app;
                     ai.packageName = pkg;
@@ -644,12 +815,27 @@ public class A11Bridge {
         if (sLaunchWatcherStarted)
             return;
         sLaunchWatcherStarted = true;
+        long delayMs = 30000;
+        try {
+            String d = System.getenv("A11_LAUNCH_DELAY");
+            if (d != null && d.length() > 0)
+                delayMs = Long.parseLong(d) * 1000L;
+        } catch (Throwable ignored) {
+        }
+        final long launchAt = System.currentTimeMillis() + delayMs;
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
                 String last = "";
                 long lastTry = 0;
                 for (;;) {
+                    if (System.currentTimeMillis() < launchAt) {
+                        try {
+                            Thread.sleep(500);
+                        } catch (InterruptedException ignored) {
+                        }
+                        continue;
+                    }
                     try {
                         String uri = readLaunchUri();
                         if (uri != null && uri.length() > 0) {
@@ -2467,8 +2653,54 @@ public class A11Bridge {
         @Override
         protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
             try {
+                if (code == 10) { /* getActivityInfo(ComponentName, flags, userId) */
+                    data.readString(); /* interface token */
+                    int afterToken = data.dataPosition();
+                    android.content.ComponentName cn = null;
+                    /* Newer AIDL writes a presence int before the
+                     * ComponentName; some framework paths write it directly.
+                     * Try both layouts instead of trusting one. */
+                    try {
+                        int present = data.readInt();
+                        if (present != 0)
+                            cn = android.content.ComponentName.CREATOR
+                                    .createFromParcel(data);
+                    } catch (Throwable ignored) {
+                    }
+                    if (cn == null || cn.getPackageName() == null) {
+                        try {
+                            data.setDataPosition(afterToken);
+                            cn = android.content.ComponentName.CREATOR
+                                    .createFromParcel(data);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    ActivityInfo ai = cn == null || cn.getPackageName() == null
+                            ? null : parseStagedActivityInfo(
+                                    cn.getPackageName(), cn.getClassName());
+                    if (reply != null) {
+                        reply.writeNoException();
+                        if (ai != null) {
+                            reply.writeInt(1);
+                            ai.writeToParcel(reply, 0);
+                        } else {
+                            reply.writeInt(0);
+                        }
+                    }
+                    say("PM getActivityInfo " + cn + " -> " + (ai != null));
+                    return true;
+                }
                 if (code == 3 || code == 9) { /* getPackageInfo / getApplicationInfo */
-                    android.content.pm.ApplicationInfo ai = appInfo();
+                    data.readString(); /* interface token */
+                    String pkg = data.readString();
+                    data.readInt();    /* flags */
+                    data.readInt();    /* userId */
+                    ActivityInfo parsed = parseStagedActivityInfo(pkg, null);
+                    android.content.pm.ApplicationInfo ai =
+                            parsed != null ? parsed.applicationInfo : null;
+                    if (ai == null) {
+                        ai = appInfo();
+                    }
                     if (ai != null) {
                         if (reply != null) {
                             reply.writeNoException();
@@ -2486,6 +2718,8 @@ public class A11Bridge {
                                 ai.writeToParcel(reply, 0);
                             }
                         }
+                        say("PM " + (code == 3 ? "getPackageInfo" : "getApplicationInfo")
+                                + " " + pkg + " -> " + ai.packageName);
                         return true;
                     }
                 }
@@ -2518,6 +2752,108 @@ public class A11Bridge {
                 return true;
             } catch (Throwable t) {
                 say("zero transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
+    /* ContextImpl.getSharedPreferences() refuses credential-protected
+     * preferences while UserManager says user 0 is locked.  The direct-launch
+     * child has no real UserManagerService, so answer the two unlock queries
+     * used by that check. */
+    private static final class UserManagerBinder extends Binder {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply,
+                                     int flags) {
+            try {
+                if (reply == null)
+                    return true;
+                switch (code) {
+                    case 60:  /* isUserUnlockingOrUnlocked */
+                    case 68:  /* isUserUnlocked */
+                    case 69:  /* isUserRunning */
+                        reply.writeNoException();
+                        reply.writeInt(1);
+                        return true;
+                    case 30:  /* getUserSerialNumber */
+                    case 31:  /* getUserHandle */
+                        reply.writeNoException();
+                        reply.writeInt(0);
+                        return true;
+                    default:
+                        reply.writeNoException();
+                        reply.writeInt(0);
+                        return true;
+                }
+            } catch (Throwable t) {
+                say("user transact " + code + ": " + t);
+                return false;
+            }
+        }
+    }
+
+    /* NotificationManager is a framework singleton.  There is no
+     * NotificationManagerService binder in the direct-launch child, so the
+     * first createNotificationChannels() call dies on a null IBinder.  Reply
+     * with the small set of shapes the app/framework actually reads. */
+    private static final class NotificationManagerBinder extends Binder {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply,
+                                     int flags) {
+            try {
+                if (reply == null)
+                    return true;
+                switch (code) {
+                    case 17:  /* areNotificationsEnabledForPackage */
+                    case 18:  /* areNotificationsEnabled */
+                    case 25:  /* shouldHideSilentStatusIcons */
+                    case 28:  /* areBubblesAllowed */
+                    case 54:  /* onlyHasDefaultChannel */
+                        reply.writeNoException();
+                        reply.writeInt(1);
+                        return true;
+                    case 19:  /* getPackageImportance */
+                        reply.writeNoException();
+                        reply.writeInt(3); /* IMPORTANCE_DEFAULT */
+                        return true;
+                    case 35:  /* getNotificationChannelGroupsForPackage */
+                    case 46:  /* getNotificationChannels */
+                    case 47:  /* getNotificationChannelsForPackage */
+                    case 53:  /* getNotificationChannelGroups */
+                    case 33:  /* getConversations */
+                    case 34:  /* getConversationsForPackage */
+                    case 62:  /* getActiveNotifications */
+                    case 63:  /* getActiveNotificationsWithAttribution */
+                        reply.writeNoException();
+                        reply.writeInt(1); /* non-null ParceledListSlice */
+                        reply.writeInt(0); /* empty list */
+                        return true;
+                    case 36:  /* getNotificationChannelGroupForPackage */
+                    case 37:  /* getPopulatedNotificationChannelGroup... */
+                    case 40:  /* getNotificationChannel */
+                    case 41:  /* getConversationNotificationChannel */
+                    case 43:  /* getNotificationChannelForPackage */
+                    case 52:  /* getNotificationChannelGroup */
+                        reply.writeNoException();
+                        reply.writeInt(0); /* null Parcelable */
+                        return true;
+                    case 48:  /* getNumNotificationChannelsForPackage */
+                    case 49:  /* getDeletedChannelCount */
+                    case 50:  /* getBlockedChannelCount */
+                    case 55:  /* getBlockedAppCount */
+                    case 57:  /* getAppsBypassingDndCount */
+                        reply.writeNoException();
+                        reply.writeInt(0);
+                        return true;
+                    default:
+                        /* create/delete/update channel and group, listener
+                         * registration, enable/disable, toast, and the rest
+                         * are void calls. */
+                        reply.writeNoException();
+                        return true;
+                }
+            } catch (Throwable t) {
+                say("notification transact " + code + ": " + t);
                 return false;
             }
         }
@@ -2656,6 +2992,27 @@ public class A11Bridge {
         } catch (Throwable t) {
             say("ServiceManager reset: " + t);
         }
+        /* ActivityThread caches IPackageManager/IPermissionManager statics
+         * across fork.  If they are left pointing at the unavailable real
+         * binder, AppCompatDelegate.getActivityInfo() still throws
+         * NameNotFoundException even though FakeServiceManager has our
+         * PackageManagerBinder. */
+        try {
+            Class<?> atc = Class.forName("android.app.ActivityThread");
+            Field sp = findField(atc, "sPackageManager");
+            if (sp != null) {
+                sp.setAccessible(true);
+                sp.set(null, null);
+            }
+            Field sx = findField(atc, "sPermissionManager");
+            if (sx != null) {
+                sx.setAccessible(true);
+                sx.set(null, null);
+            }
+            say("cleared ActivityThread package/permission manager caches");
+        } catch (Throwable t) {
+            say("ActivityThread PM reset: " + t);
+        }
         try {
             FakeServiceManager.get();
             try {
@@ -2711,10 +3068,24 @@ public class A11Bridge {
             if (co instanceof Map) {
                 ((Map) co).put("display", dm);
             }
+            IBinder nm = new NotificationManagerBinder();
+            if (o instanceof Map) {
+                ((Map) o).put("notification", nm);
+            }
+            if (co instanceof Map) {
+                ((Map) co).put("notification", nm);
+            }
+            IBinder um = new UserManagerBinder();
+            if (o instanceof Map) {
+                ((Map) o).put("user", um);
+            }
+            if (co instanceof Map) {
+                ((Map) co).put("user", um);
+            }
             IBinder zero = new ZeroBinder();
             String[] zeros = {"network_management", "mount", "connectivity",
                     "permissionmgr", "platform_compat", "window", "permission",
-                    "statusbar", "input", "user", "appops"};
+                    "statusbar", "input", "appops"};
             for (int i = 0; i < zeros.length; i++) {
                 if (o instanceof Map) {
                     ((Map) o).put(zeros[i], zero);
@@ -2724,6 +3095,7 @@ public class A11Bridge {
                 }
             }
             IBinder pm = new PackageManagerBinder();
+            sPackageBinder = pm;
             if (o instanceof Map) {
                 ((Map) o).put("package", pm);
             }
@@ -2768,6 +3140,17 @@ public class A11Bridge {
                 say("cleared ActivityManager singleton");
             } catch (Throwable t) {
                 say("singleton: " + t);
+            }
+            try {
+                Class<?> nms = Class.forName("android.app.NotificationManager");
+                Field sf = findField(nms, "sService");
+                if (sf != null) {
+                    sf.setAccessible(true);
+                    sf.set(null, null);
+                    say("cleared NotificationManager service");
+                }
+            } catch (Throwable t) {
+                say("notification singleton: " + t);
             }
             Thread mainDump = new Thread(new Runnable() {
                 @Override
@@ -2820,7 +3203,10 @@ public class A11Bridge {
                 }
             }, "a11bridge-dump");
             dump.setDaemon(true);
-            dump.start();
+            /* Debug-only full thread dump; enumerating every thread in this
+             * ART/QNX mix has crashed the child and burns CPU while the app is
+             * launching.  Keep it disabled for Gate 2/3. */
+            /* dump.start(); */
             try {
                 Class<?> sg = Class.forName("android.provider.Settings$Global");
                 Field nvc = findField(sg, "sNameValueCache");
@@ -2856,10 +3242,12 @@ public class A11Bridge {
              * Starting it in every app child made each child create its own
              * screen window and sender; only the home child has a view to
              * display, and extra clients monopolised a11dispd. */
-            try {
-                startMainSampler();
-            } catch (Throwable t) {
-                say("startMainSampler: " + t);
+            if ("1".equals(System.getenv("A11_MAIN_SAMPLER"))) {
+                try {
+                    startMainSampler();
+                } catch (Throwable t) {
+                    say("startMainSampler: " + t);
+                }
             }
             say("app installed");
         } catch (Throwable t) {

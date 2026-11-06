@@ -40,6 +40,10 @@ CopyTree "$a\out\deploy3\libs" "$stage\libs"
 CopyTree "$a\out\fixed" "$stage\libs"
 Copy-Item "$a\out\libandroid_servers_stub.so" `
     "$stage\libs\libandroid_servers.so" -Force
+# StatsLog.<clinit> loads this before BatteryStatsService.  The stats stubs
+# alone are not enough; the fixed JNI library must be on LD_LIBRARY_PATH.
+Copy-Item "$a\out\stats\libstats_jni.fixed.so" `
+    "$stage\stubs\libstats_jni.so" -Force
 # libhwui_r.so is BIND_NOW and needs the real FPDF symbol set; the empty
 # stubs/libpdfium.so makes dlopen fail and drops Matrix/graphics back to the
 # no-op stub.
@@ -91,7 +95,7 @@ foreach ($f in @('run_zygote.sh','a11_boot.sh','a11boot_start.sh','a11_incoming.
 # Top-level boot classpath jars.  framework/services are the patched ones.
 $topJars = @(
     @('framework.nosettings.jar','framework.jar'),
-    @('services.noreboot.jar','services.jar'),
+    @('services.oomfix.jar','services.jar'),
     @('ext.jar','ext.jar'),
     @('conscrypt.jar','conscrypt.jar'),
     @('telephony-common.jar','telephony-common.jar'),

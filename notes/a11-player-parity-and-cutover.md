@@ -1,9 +1,32 @@
 # A11 player parity and cutover plan
 
-Status: post-reflash. Stock BB10/4.3 is healthy, AutoRoot/btool root is
-verified, and `/accounts/devuser/a11art` is wiped. **Do not modify the stock
-player init or the AutoRoot start chain.** A11 must be verified in parallel and
-only then replace the 4.3 runtime.
+Status: Gate 2 in progress, not passed. Stock BB10/4.3 and AutoRoot/btool are
+healthy; A11 is staged under `/accounts/devuser/a11art`. **Do not modify the
+stock player init or the AutoRoot start chain, and do not switch yet.**
+
+## Current Gate 2 status (2026-11-06)
+
+- With the 4.3 **runtime core** stopped (reversible lowmemorykiller path) and
+  the stock QNX shell/card intact, A11 boots, starts `system_server`, reaches
+  `A11HOME onCreate`, and posts a 1440x1440 first frame.
+- The best clean headroom measured after Home is about **221 MB free** with the
+  known-good system side: 32 MB ART heap, real `ExtServices`, original
+  `services.jar`, no fake vold/iorapd binders.
+- SkyTube Legacy is staged and direct-launch reaches
+  `MainActivity.onCreate`; data directories, notification channels, and user
+  unlocked now work. `AppCompatDelegate.getActivityInfo()` still follows a
+  stale PackageManager binder in some runs; `forcePackageManager()` plus a
+  two-layout ComponentName parse are in the current `A11Bridge` build.
+- 64 MB heap avoids the 32 MB `system_server` bad_alloc but triggers
+  `libsqlite` stack-smash/address-space pressure. 128 MB is worse.
+- The 3 GB device cannot hold the full A11 `system_server` + Home + a real app
+  with enough headroom. Starting the app at ~220 MB free saturates QNX again.
+  The next work item is a **lighter A11 system_server profile** (skip/halt
+  optional services such as the ExtServices notification assistant,
+  NetworkStack/tethering, camera/storage retries, and unnecessary telephony
+  apps) or a targeted runtime replacement, not more blind app launches.
+- The current tests stop only the 4.3 runtime core; they do not run the full
+  4.3 and A11 runtimes simultaneously.
 
 ## 0. Rule
 
@@ -71,6 +94,55 @@ BB10/QNX seams.
 - Verify minSdk <= 30, 32-bit ARM native ABI, dex load, first run, relaunch,
   data persistence, network/storage, and no A11-only crash.
 - This is the user-visible proof that A11 is usable, not just a screen.
+
+**Gate 2 fixes (direct-launch path).** A staged APK is not installed in the
+A11 `PackageManager`, so a normal `startActivity()` starts a second process and
+enters AMS's OOM-adjust path with a UID that has no `UidRecord`; that produced
+`FATAL EXCEPTION IN SYSTEM PROCESS: android.display` at
+`OomAdjuster.updateUidsLocked`. The direct-launch path now:
+
+- uses the Home app UID (currently `u0a39` / 10039) for the staged
+  `ApplicationInfo`, matching the already-attached Home `ProcessRecord`;
+- creates `data/data/<pkg>/{files,cache,databases,shared_prefs,no_backup,code_cache}`
+  under the A11 root before `LoadedApk` builds the app context;
+- registers an in-process `"notification"` binder that answers
+  `createNotificationChannels` and the common channel/import queries;
+- bypasses `startActivity()` when the package resolves to a staged APK.
+
+The display path still renders the target activity's content view through the
+A11 `1440x1440` software renderer.  `capture_a11_frame.py` tunnels to the
+on-device display client at `127.0.0.1:4471` and saves the latest frame as PNG
+for visual verification.
+
+**Gate 2 bring-up fixes (post-reflash).**
+
+- `services.oomfix.jar` returns early from
+  `OomAdjuster.updateUidsLocked(ActiveUids, long)`.  The A11 framework
+  intermittently gets a null `UidRecord` in the temporary active-UID array and
+  treats the resulting NPE on the `android.display` thread as fatal
+  (`FATAL EXCEPTION IN SYSTEM PROCESS`).  A11 does not rely on AMS OOM
+  bookkeeping because the QNX-side guard owns memory protection.
+- `FakeServiceManager` publishes local zero-reply binders for `iorapd`,
+  `vold`, `storaged`, and `media.camera`, stopping the framework's
+  once-per-second retry/log storms.
+- The A11 runtime is pinned to CPU 0 with `/bin/on -C 0`; the safety guard is
+  pinned to CPU 2.  This keeps QNX/SSH on CPUs 1-3 instead of starving under
+  the Android load.
+- `root/priv-app/ExtServices` is a minimal manifest-only APK with the same
+  package name.  It satisfies `config_servicesExtensionPackage` without
+  spawning the memory-heavy ExtServices process.  The real APK is preserved
+  in `unused_root/priv-app/ExtServices.real.apk`.
+- `PermissionController` must remain installed.  Removing it makes
+  `PackageManagerService.getRequiredPermissionControllerLPr()` abort with
+  `There must be exactly one permissions manager; found []`, which kills
+  system_server before ActivityManager finishes booting.
+- Do not pin the whole A11 runtime to one or two CPUs: system_server stalled
+  in `PackageManagerService` under a restricted affinity.  Run A11 unpinned
+  and pin only the guard/display/frame-capture helpers.
+- The launch watcher waits `A11_LAUNCH_DELAY` seconds (default 30, tested with
+  60) so the app does not compete with the final `onBootPhase_1000` work.
+- `a11_guard_safe.sh` only stops A11 below 40 MB free; it does not kill
+  optional framework processes during an app run.
 
 ### Gate 3 — visible A11 over a light stock card
 - Open a lightweight stock card (Calculator or a blank player card) with stock
