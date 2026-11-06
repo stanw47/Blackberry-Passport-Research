@@ -28,6 +28,29 @@ stock player init or the AutoRoot start chain, and do not switch yet.**
 - The current tests stop only the 4.3 runtime core; they do not run the full
   4.3 and A11 runtimes simultaneously.
 
+### Minimal A11 services profile (in progress)
+
+- Removed `NetworkStack`, `TeleService`, `Telecom`, and `TelephonyProvider`
+  from the staged priv-app set.  QNX owns networking and telephony.
+- Stubbed `android.ext.services` with a manifest-only APK whose package name
+  is exactly `android.ext.services` (the required services-extension check).
+- Patched `NotificationManagerService$NotificationAssistants` so
+  `loadDefaultsFromConfig` and `resetDefaultAssistantsIfNecessary` are no-ops;
+  this prevents the ExtServices notification-assistant process from starting.
+- Kept the real `com.android.permissioncontroller` package because
+  `RoleManagerService` requires its `RoleControllerService` component; a
+  manifest-only stub with the service was not resolved by
+  `RoleControllerResolver` on this framework.  The process can be trimmed
+  after boot.
+- This profile reaches `A11HOME` and the first 1440x1440 frame with about
+  **505 MB free** at the 90-second mark, versus ~221 MB for the full package
+  set.  The remaining drain comes from post-boot framework processes; the
+  guard trims NetworkStack/ExtServices/PermissionController at 75/105/135s.
+- Next run: pre-write the SkyTube launch URI before starting A11, use
+  `A11_LAUNCH_DELAY=120`, and let the fixed trims run before the app launch.
+  The last attempt to write the URI after boot timed out because the device
+  was already saturated.
+
 ## 0. Rule
 
 The 4.3 player is the fallback and the root-provider until the A11 player has

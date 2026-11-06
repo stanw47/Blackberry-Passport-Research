@@ -15,7 +15,7 @@ stop_a11()
 
 trim_optional()
 {
-    slay -f -s 9 com.android.networkstack.process android.ext.services 2>/dev/null
+    slay -f -s 9 com.android.networkstack.process android.ext.services com.android.permissioncontroller 2>/dev/null
     echo "$(date) trim optional" >> "$log"
 }
 
@@ -60,3 +60,4 @@ while true; do
     fi
     sleep 15
 done
+

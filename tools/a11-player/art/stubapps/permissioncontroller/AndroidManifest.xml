@@ -1,0 +1,20 @@
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.android.permissioncontroller"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30" />
+    <application android:label="PermissionController" android:hasCode="false">
+        <activity android:name=".PermissionActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MANAGE_PERMISSIONS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name=".RoleControllerService" android:exported="true"
+            android:permission="android.permission.BIND_ROLE_CONTROLLER">
+            <intent-filter>
+                <action android:name="android.app.role.RoleControllerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
