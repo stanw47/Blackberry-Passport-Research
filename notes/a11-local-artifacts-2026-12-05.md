@@ -48,6 +48,24 @@ The final small binaries are force-added despite the `art/out/**` ignore rule:
 Small boot/index scripts under `a11player_top/` and `device_stage/` are also
 tracked.
 
+## 4.3 player dump
+
+The full Android 4.3 player container is in the repo, split into two parts to
+stay under GitHub's 100 MB/file limit:
+
+- `recon/passport-runtime-4.3/passport_player43.tar.part-00` — 94,371,840 B
+- `recon/passport-runtime-4.3/passport_player43.tar.part-01` — 75,069,440 B
+- `recon/passport-runtime-4.3/player43.manifest.md5` — 1,179 extracted files
+- `recon/passport-runtime-4.3/passport_var_android.tar` and
+  `passport_appdata_android.tar` — `/var/android` and appdata captures
+
+Reassemble with `cat passport_player43.tar.part-* > passport_player43.tar` (or
+`copy /b` on Windows) and extract. The curated analysis tree is
+`analysis/stock-player/stock/`; the small chain backup is
+`backups/stock_player_chain_20261106/` and its `.tar`. The factory-signed BAR
+itself is not in git; it remains on the device at
+`/var/android/sys.android.stock.factory.bar` (168,284,731 B).
+
 ## Still on the Passport
 
 These were backed up on the device and are not in this commit:

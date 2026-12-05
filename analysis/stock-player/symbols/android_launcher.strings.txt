@@ -1,0 +1,312 @@
+﻿/usr/lib/ldqnx.so.2
+_I!BE
+ywT<
+libslog2.so.1
+__cxa_finalize
+__deregister_frame_info
+_Jv_RegisterClasses
+__register_frame_info
+memset
+slog2c
+__stack_chk_fail
+__stack_chk_guard
+_syspage_ptr
+close
+slog2f
+__get_errno_ptr
+strlen
+malloc
+memcpy
+free
+slog2_reset
+strerror
+fprintf
+_Stderr
+slog2_register
+fputs
+slog2_set_verbosity
+slog2_set_default_buffer
+libz.so
+write
+strcpy
+read
+sprintf
+_fini
+_init
+libc.so.3
+main
+snprintf
+setregid
+pathmgr_unlink
+readdir64
+exit
+_preinit_array
+clock
+ThreadCtl
+sigaddset
+errno
+chmod
+lstat64
+rename
+open64
+setsid
+sleep
+system
+_fini_array
+strnicmp
+devctl
+mkdir
+chown
+setreuid
+closedir
+pathmgr_symlink
+execle
+sigemptyset
+getgroups
+strcmp
+sigprocmask
+opendir
+_init_array
+rmdir
+_fork
+setgroups
+_init_libc
+access
+__stackavail
+getenv
+setenv
+dircntl
+waitpid
+libm.so.2
+libcpp-ne.so.4
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+$ORIGIN/../lib
+filenames
+R]{D
+(5{D
+D~D8F
+0yDzD
+`$zD
+H4{D
+aT0zD
+,4{D
+aT0zD
+aT0zD
+aT0zD
+aT0zD
+K F!F
+!|D F
+K(F)F
+IxDyD
+IxDyD
+IzD{D
+K(F#`
+I"F[F
+aF`F
+2ST3
+BST3
+")F=c(F{D
+~H"F~I;FxDyDz
+")F(F{D
+oK{D
+UK{D#
+2ST3
+RK{D$
+BST3
+NK{D%
+$MK!F
+" F&
+IH"FII
+xDyD
+RST3
+L{D|D
+	HxD
+	H	IxDyD
+:K;J-
+ z`6JS
+!hFmF
+ Fzh
+K}Df`
+3K4J-
+	9FHF
+%IHFyD
+"J#FO
+XxD+h
+`A`)F
+	K	H
+!z(h
+`23#a
+3ca@
+3#bO
+zscb
+1F0F
+@F9F
+9F@F
+I@FyD
+@F1F
+Hr@Fb*
+DD6 F
+HqJBB
+!|D F
+0|D!F
+{HxD
+/F FW
+`JF[F
+a@FJF
+ FAF
+jK1F
+cK{D
+2F{D
+[K{D
+DMKZ
+HHxD
+EHxD
+AHxD
+:HxD
+1K{D
+"HiFxD
+ HxD
+3K4J
+{D3H
+XxD3h
+H)FxD
+" F{D
+K F!F
+"!F{D
+<K{D
+zs7M
+ I<" FyD
+|D F
+XxD#h
+restrict_cpu: No memory
+restrict_cpu: Unable to set inherited runmask
+restrict_cpu: Unable to set runmask
+generic
+none
+android_launcher
+android_launcher starting...
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/data/apdata/smp_disable
+restricting android to CPU 0
+LD_LIBRARY_PATH
+GRAPHICS_ROOT
+/system/lib:%s:%s:/system/native/lib
+LD_LIBRARY_PATH=%s
+ANDROID_DATA=/data
+EXTERNAL_STORAGE=/sdcard
+BOOTCLASSPATH=/system/framework/core.jar:/system/framework/bouncycastle.jar:/system/framework/ext.jar:/system/framework/framework.jar:/system/framework/android.policy.jar:/system/framework/services.jar:/system/framework/core-junit.jar
+ANDROID_PLAYER_HOME=/apps/%s/native
+GRAPHICS_ROOT=%s
+ANDROID_PLAYER_ARGS=%s
+ORIENTATION
+ORIENTATION=%s
+LIBC_STRINGS
+LIBC_STRINGS=%s
+DL_DEBUG
+DL_DEBUG=%s
+LD_DEBUG
+LD_DEBUG=%s
+LD_DEBUG_OUTPUT
+LD_DEBUG_OUTPUT=%s
+first boot, delaying startup for %d seconds
+first boot, %d second delay complete
+pathmgr_unlink() of /data failed
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/system
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/system/build.cfg
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/system/build.prop
+ unable to open "/" for vfs hook, errno = %d
+ unable to allocate fs_hookctl_t object.
+ fs_hookctl_t devctl() failed for "%s", err = %d.
+forking daemon launcher script
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/scripts/restart-android-core-wrapper.sh
+waiting for daemon launcher script to complete
+Fatal: daemon launcher script failure, pid=%d, waitPid=%d, status=0x%X
+daemon launcher script completed
+exec init
+/system/bin/init
+%s: %s
+%s/%s
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns
+Could not get GID of install directory, errno=%d
+android_core
+Error registering slogger2 buffer!
+launcher_migrate
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/data
+opendir() failed
+dircntl() failed
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/data/apdata
+could not get stat information for  %s
+chmod() of QNX data dir failed
+resuming migration with existing data directory
+/dev/random
+BADFILE.%u
+deleteOrMoveFile(): rename of "%s" failed, errno = %d
+Unable to remove existing data directory
+deleteOrMoveFile(): failed to delete "%s", renamed it
+Unable to create data directory
+rename(%s, %s) failed with error: %s
+deleting directory "%s"
+removal of directory %s failed
+deleting file "%s"
+unlink(%s) failed with error: %s
+chmod() of data dir failed
+Unable to chown data directory
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/data/apdata/.migrate_complete
+creation of migration marker file failed
+forking android process killer
+/base/bin/echo "shrink:-20" > /dev/android/lowmemorykiller
+/base/bin/slay -fQ init app_process
+/base/bin/slay -fQ binder servicemanager bootanimation android_resmgr
+/base/bin/slay -fQ installd keystore mediaserver adbd dexopt
+/base/bin/slay -fQ lowmemorykiller logd epolld
+/pps/services/android/status
+waiting for android process killer to complete
+android process killer completed
+.meta
+waiting for android_fsys cleaner to complete
+android_fsys cleaner completed
+forking android_fsys cleaner
+forking PPS state initializer
+/pps/services/android/status?nopersist
+[n]state::initializing
+[n]mode::daemon
+[n]fullscreen:b:false
+/pps/services/android/camera
+waiting for PPS state initializer
+PPS state initializer completed
+data migration marker has invalid owner
+unable to create data directory
+GCC: (GNU) 4.6.3
+aeabi
+.shstrtab
+.interp
+.note
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.init_array
+.fini_array
+.jcr
+.data.rel.ro
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes

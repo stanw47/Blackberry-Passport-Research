@@ -2,12 +2,14 @@
 # Never commit secrets / keys / device access material
 id_rsa
 id_rsa.pub
+id_dsa*
+id_ecdsa*
+id_ed25519*
 *.pem
 *.key
 *.csk
 *.pfx
 known_hosts
-*id_*
 .env
 .env.*
 
@@ -112,6 +114,10 @@ tools/stock-player-root-bootstrap/qconn-node/node_modules/
 
 # --- third-party QNX SDK checkout (nested repo; keep local) ---
 tools/qnx-sdk/
+
+# --- small analysis/backup artifacts safe to keep ---
+!analysis/stock-player/bin/*.bin
+!backups/stock_player_chain_20261106.tar
 
 # --- scratch build outputs ---
 $tmp/
