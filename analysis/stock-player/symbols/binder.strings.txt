@@ -1,0 +1,498 @@
+﻿/usr/lib/ldqnx.so.2
+|k	C
+libslog2.so.1
+__cxa_finalize
+__deregister_frame_info
+_Jv_RegisterClasses
+__register_frame_info
+abort
+close
+pthread_mutex_lock
+pthread_mutex_unlock
+slog2f
+__stack_chk_fail
+__stack_chk_guard
+__get_errno_ptr
+strerror
+munmap
+memcpy
+memset
+getpid
+slog2c
+shm_open
+slog2_register
+fputs
+slog2_set_verbosity
+slog2_set_default_buffer
+_Stderr
+pthread_self
+MsgSend
+libcutils.so
+shm_ctl
+strcpy
+exit
+calloc
+shm_unlink
+pthread_setname_np
+mmap64
+open64
+__android_log_print
+_fini
+libbionic.so
+pthread_cond_init
+pthread_cond_wait
+ChannelCreate
+pthread_cond_destroy
+ConnectDetach
+ConnectAttach
+pthread_cond_signal
+iofunc_client_info_ext
+iofunc_client_info_ext_free
+sprintf
+pthread_create
+munmap_peer
+setreuid
+setregid
+geteuid
+isAndroidClient
+setgroups
+getAndroidPlayerGid
+retainBinderSystemCapabilities
+mmap_peer
+libm_android.so
+libm.so.2
+libcpp-ne.so.4
+pthread_cond_broadcast
+libc.so.3
+main
+ClockCycles
+dispatch_block
+_preinit_array
+resmgr_attach
+errno
+iofunc_attr_unlock
+thread_pool_create
+_fini_array
+thread_pool_start
+iofunc_attr_lock
+dispatch_create
+iofunc_devctl_default
+iofunc_attr_init
+iofunc_func_init
+resmgr_msgread
+dispatch_context_alloc
+MsgKeyData
+iofunc_devctl_verify
+MsgReply
+ConnectServerInfo
+_init_array
+basename
+dispatch_context_free
+thread_pool_destroy
+dispatch_handler
+_init_libc
+MsgReceive
+MsgError
+MsgInfo
+dispatch_unblock
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+$ORIGIN/../lib
+binder_transaction_log
+binder_unblock
+binder_transaction_log_failed
+binder_devctl
+YFwa
+}K}D
+{K{D
+xK{D
+tKuH
+zpdL
+zp|D
+WK9F
+"8F{D|
+1FBF 
+c1FD"
+=KAF
+"@F{D
+"IFSF
+|12K
+8F{D
+0zD3F
+#K1F
+"0F{D
+L{D|D
+	HxD
+	H	IxDyD
+`@`pG
+FpG-
+#3asa
+K(F{D
+@4(F!F
+cccbk
+ F)F
++h!Fni F
+ F)F
+D~Db
+,SS>>O
+%K{D
+!K{D
+!bJ-
+ F4F
+@4*iZ`
+p4)F
+ JzD
+dUxD
+H{DC
+|$ F;h
+!F F
+3JzD
+YFGb
+ /&b
+E#F4
+a,a8`
+"}#jaj
+`$(2
+&h#}
+(F1F
+fh3}
+!F(F4F
+(F!F
+*K{D
+#K{D5
+khn`e`
+#h(F)F
+	K{D
+jhk`e`
+	K{D
+8`c kH
+F=K8O{D
+@FYF
+"{D(
+@FYF
+)F8F
+SF[F
++ami
+9F(F
+_K{D
+aZK{D
+ F9F
+#K$H{D
+|K{D
+(FAF
+qK{D
+pK{D
+XFRF
+(FIF
+KIyD
+KIyD
+FK{D
+@N~D
+@N~D
+:K{D
+.K{D
+-K{D
+$K{D
+#K{D
+RFxD
+wK{D
+vK{D
+oK{D
+nK{D
+"k#c
+`(F1F
+(F1F
+X!RF
+PHxD(0
+QFBF$
+IFBF
+@4FBF
+"@FAF
+#K{D
+"K{D
+JzDB
+jCE"
+D7{D
+<7{D
+ 7{D
+"@FAF
+84H 
+03`@
+	8FIF	
+84`FaF
+	8FIF
+8FQ`K
+`4(;
+j1hZia
+1dqd
+K{D1
+(FQF
+QF(F
+vKyJwI
+(FYF
+{K{D
+zK{DD
+\KYJ\I
+0GKT
+UK{D
+TK{D
+HK{D
+GK{D
++KYF
+*hwV*
+84dB
+8$SF
+t4{D
+{hz`w`
+#k'c
+3 +;`;F
+#@FccIF
+\5cjC
+~K{D
+ cjC
+_IyD
+^IyD
+YK{D"
+84XFYF
+SK{D
+RK{D
+FK{D
+`@`{D
+-K{D
+,K{D
+hKER
+ K{D
+CHxD
+6h0h
+.K{D
+-K{D
+K{DS
+#@Kh
+F{DGH
+0CEc
+>HxD
+7K{D
+4HxD
+!*F F
+&+hK
+PFAF"F
+PF!F
+84aF
+cK{D
+:F;F
+xD80
+MK{D83
+#_E,
+xD80
+xD80
+`5#N~D
+kkKE
+`5kj#
+h${DyD83zD
+"AFG
+40sj
+3sb,
+!a:F
+:FXFB
+3k FAFJF
+9!:F
+L5^`3`
+LezK
+@0<6
+k[k(
+qJzD
+80_K
+^!2F
+0F,7
+ F)F
+3K{D
+9F3i8F
+F8FyD
+r8F@
+"0F@
+}K{D
+{HxDP
+^K{D
+THxD
+1 FO
+h4CH[
+PFAF"F
+6HxD
++K{D
+hD`,
+h\h"
+\h%h
+ F&FDF9F
+#h(F9FC
+#`+h#
+`#hC
+#`+h#
+ F&FDF9F
+#h(F9FC
+#`+h#
+hSh&
+`AhQ`
+` F#h#
+h)F#
+`h"h
+`#hC
+#`Ch
+` F)F
+` F#h#
+`#F"h"
+h)F#
+`#hC
+` F)F
+`Bh"
+-K.J-
+{D,N
+~D#h
+&IyD
+<"0h)F
+ yDzD
+" FCF
+!*F<#
+J{DC
+ yDzD
+KKLJ-
+A<%{D
+8F1F
+ yDzD
+5K1F
+ yDzD
+ yDzD
+ yDzD
+binder_thread_write
+copy_from_user
+binder_thread_read
+copy_to_user
+send failed reply for transaction %d to %d:%d
+reply failed, target thread, %d:%d, has error code %d already
+send failed reply for transaction %d, target dead
+binder: undelivered transaction %d
+binder: undelivered TRANSACTION_COMPLETE
+binder: undelivered death notification, %p
+binder: unexpected work type, %d, not freed
+/proc/%d/as
+%d: Failed to alloc binder_ref: %s
+%s: %d: %p not in %x-%x
+invalid inc strong node for %d
+invalid inc weak node for %d
+%d invalid dec strong, ref %d desc %d s %d w %d
+%d invalid dec weak, ref %d desc %d s %d w %d
+transaction release %d bad offset %d, size %d
+transaction release %d bad node %p
+transaction release %d bad handle %ld
+transaction release %d bad object type %lx
+release %d:%d transaction %d %s, still active
+release proc %d, transaction %d, not freed
+BC_INCREFS_DONE
+BC_ACQUIRE_DONE
+BC_REQUEST_DEATH_NOTIFICATION
+BC_CLEAR_DEATH_NOTIFICATION
+%d:%d refcount change on invalid ref %d (cmd %d)
+%d:%d tried to acquire reference to desc 0, got %d instead
+%d:%d refcount change on invalid ref %d
+%d:%d %s u%p no match
+%d:%d %s u%p node %d cookie mismatch %p != %p
+%d:%d BC_ACQUIRE_DONE node %d has no pending acquire request
+%d:%d BC_INCREFS_DONE node %d has no pending increfs request
+BC_ATTEMPT_ACQUIRE not supported
+BC_ACQUIRE_RESULT not supported
+%d:%d BC_FREE_BUFFER u%p no match
+%d:%d BC_FREE_BUFFER u%p matched unreturned buffer
+%d:%d got reply transaction with no transaction stack
+%d:%d got reply transaction with bad transaction stack, transaction %d has target %d:%d
+%d:%d got reply transaction with bad target transaction stack %d, expected %d
+%d:%d got transaction to invalid handle
+got new transaction with bad transaction stack, transaction %d
+%d: got transaction with invalid size %d-%d
+%d: binder_alloc_buf size %d failed, no address space
+%d:%d got transaction with invalid data ptr
+%d:%d got transaction with invalid offsets ptr
+got transaction with invalid offsets size, %d
+%d:%d got transaction with invalid offset, %d
+%d:%d sending u%p node %d, cookie mismatch %p != %p
+%d:%d got transaction with invalid handle, %ld
+%d:%d got reply with fd, %ld, but target does not allow fds
+%d:%d got transaction with fd, %ld, but target does not allow fds
+Failed to dup proc %d, fd %d: %s
+Failed to alloc binder_dup_fd for fd fp->handle %d: %s
+%d:%d got transaction with invalid object type, %lx
+%d:%d transaction failed %d, size %d-%d
+%d:%d ERROR: BC_REGISTER_LOOPER called after BC_ENTER_LOOPER
+%d:%d ERROR: BC_REGISTER_LOOPER called without request
+%d:%d ERROR: BC_ENTER_LOOPER called after BC_REGISTER_LOOPER
+%d:%d %s invalid ref %d
+%d:%d BC_REQUEST_DEATH_NOTIFICATION death notification already set
+%d:%d BC_REQUEST_DEATH_NOTIFICATION failed
+%d:%d BC_CLEAR_DEATH_NOTIFICATION death notification not active
+%d:%d BC_CLEAR_DEATH_NOTIFICATION death notification cookie mismatch %p != %p
+%d:%d BC_DEAD_BINDER_DONE %p not found
+%d:%d unknown command %d
+binder dup fd %d pid %d doesn't match saved pid %d
+ConnectServerInfo failed for fd %d, %s
+iofunc_devctl_verify() failed errno %d
+not enough space in incoming message
+not enough space in outgoing message
+WRITE FAIL %d %d:%d write %ld at %08lx, read %ld at %08lx
+%d:%d ERROR: Thread waiting for process work before calling BC_REGISTER_LOOPER or BC_ENTER_LOOPER (state %x)
+READ FAIL %d %d:%d write %ld at %08lx, read %ld at %08lx
+BINDER_SET_CONTEXT_MGR
+BINDER_SET_CONTEXT_MGR already set
+BINDER_SET_CONTEXT_MGR bad uid %d != %d
+BINDER_SET_CONTEXT_MGR binder_new_node failed
+/dev/shmem/binder_%lld
+couldn't open buffer %s, errno %d
+couldn't allocate buffer, errno %d
+couldn't map buffer, errno %d
+%d:%d ioctl %x %x returned %d
+android_core
+Error registering slogger2 buffer!
+binder starting...
+unable to setgroups %s
+unable to dispatch_create %s
+unable to thread_pool_create: %s
+/dev/binder
+unable to resmgr_attach %s
+dup_server_thread
+Binder
+dup_server_thread MsgReceive failed: %s
+pthread_create failed: %s
+ConnectServerInfo failed: %s
+ConnectAttach(dup_chid) failed: %s
+MsgSend to dup_chid failed: %s
+MsgSend for dup failed: %s
+GCC: (GNU) 4.6.3
+aeabi
+.shstrtab
+.interp
+.note
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.init_array
+.fini_array
+.jcr
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes

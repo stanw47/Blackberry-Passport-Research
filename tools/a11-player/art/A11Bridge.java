@@ -3,10 +3,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.AssetManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,14 +24,21 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.UserHandle;
+import android.util.Base64;
+import android.util.DisplayMetrics;
 import android.view.View;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -34,11 +48,16 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * Minimal socket bridge for the one cross-process Binder flow that matters for
@@ -59,6 +78,12 @@ public class A11Bridge {
     private static final int PORT = 4461;
     private static final String AM_DESCRIPTOR = "android.app.IActivityManager";
     private static final ClassLoader CL = A11Bridge.class.getClassLoader();
+    /* The Passport card is 1440x1440.  Render the Android surface at the
+     * native square size; the whole app must fill the card even if distorted.
+     * Memory pressure is handled by trimming services, not by changing the
+     * app's layout/aspect ratio. */
+    private static final int FRAME_W = 1440;
+    private static final int FRAME_H = 1440;
 
     private static boolean sServerStarted;
     private static boolean sAppInstalled;
@@ -304,24 +329,40 @@ public class A11Bridge {
     private static native void nativeSendFrame(byte[] b);
 
     private static volatile String sTargetPackage;
+    private static volatile String sTargetActivity;
     private static volatile boolean sTargetStarted;
     private static volatile boolean sDirectLaunchDone;
     private static boolean sLaunchWatcherStarted;
     private static IBinder sPackageBinder;
+    /* Single-process app player: no system_server, no zygote fork, no Home.
+     * A11_PLAYER=1 selects local direct launch and suppresses the bridge
+     * attach to a non-existent ActivityManagerService. */
+    private static volatile boolean sPlayerMode;
+    private static volatile boolean sPlayerStarted;
 
     private static String readLaunchUri() {
-        try {
-            FileInputStream in = new FileInputStream(
-                    "/dev/shmem/a11_launch_uri");
-            byte[] b = new byte[4096];
-            int n = in.read(b);
-            in.close();
-            if (n <= 0)
-                return null;
-            return new String(b, 0, n, "UTF-8").trim();
-        } catch (Throwable t) {
-            return null;
+        String data = System.getenv("ANDROID_DATA");
+        String[] paths = new String[] {
+                "/dev/shmem/a11_launch_uri",
+                data != null ? data + "/a11_launch_uri" : null
+        };
+        for (int i = 0; i < paths.length; i++) {
+            if (paths[i] == null)
+                continue;
+            try {
+                FileInputStream in = new FileInputStream(paths[i]);
+                byte[] b = new byte[4096];
+                int n = in.read(b);
+                in.close();
+                if (n > 0) {
+                    String s = new String(b, 0, n, "UTF-8").trim();
+                    if (s.length() > 0)
+                        return s;
+                }
+            } catch (Throwable ignored) {
+            }
         }
+        return null;
     }
 
     private static Context systemContext() {
@@ -335,7 +376,49 @@ public class A11Bridge {
             Object c = gs.invoke(t);
             if (c instanceof Context)
                 return (Context) c;
-        } catch (Throwable ignored) {
+            say("systemContext: getSystemContext null");
+        } catch (InvocationTargetException e) {
+            Throwable c = e.getCause();
+            say("systemContext getSystemContext threw " + c);
+            if (c != null) {
+                c.printStackTrace();
+                if (c.getCause() != null) {
+                    say("systemContext getSystemContext cause "
+                            + c.getCause());
+                    c.getCause().printStackTrace();
+                }
+            }
+        } catch (Throwable t) {
+            say("systemContext getSystemContext: " + t);
+            t.printStackTrace();
+        }
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method cur = at.getDeclaredMethod("currentActivityThread");
+            cur.setAccessible(true);
+            Object t = cur.invoke(null);
+            Class<?> ci = Class.forName("android.app.ContextImpl");
+            Method cs = ci.getDeclaredMethod("createSystemContext", at);
+            cs.setAccessible(true);
+            Object c = cs.invoke(null, t);
+            if (c instanceof Context) {
+                say("systemContext: created ContextImpl");
+                return (Context) c;
+            }
+        } catch (InvocationTargetException e) {
+            Throwable c = e.getCause();
+            say("systemContext createSystemContext threw " + c);
+            if (c != null) {
+                c.printStackTrace();
+                if (c.getCause() != null) {
+                    say("systemContext createSystemContext cause "
+                            + c.getCause());
+                    c.getCause().printStackTrace();
+                }
+            }
+        } catch (Throwable t) {
+            say("systemContext createSystemContext: " + t);
+            t.printStackTrace();
         }
         try {
             Object am = FakeServiceManager.peek("activity");
@@ -351,9 +434,1105 @@ public class A11Bridge {
         return null;
     }
 
+    private static boolean isInstalledPackage(String pkg) {
+        try {
+            Context ctx = systemContext();
+            if (ctx == null)
+                return false;
+            ctx.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void copyFile(File src, File dst) throws IOException {
+        FileInputStream in = new FileInputStream(src);
+        FileOutputStream out = new FileOutputStream(dst);
+        byte[] b = new byte[65536];
+        int n;
+        try {
+            while ((n = in.read(b)) > 0)
+                out.write(b, 0, n);
+        } finally {
+            try {
+                in.close();
+            } catch (Throwable ignored) {
+            }
+            try {
+                out.close();
+            } catch (Throwable ignored) {
+            }
+        }
+        dst.setReadable(true, false);
+    }
+
+    private static void extractNativeLibs(File apk, File libDir) {
+        try {
+            libDir.mkdirs();
+            ZipFile z = new ZipFile(apk);
+            try {
+                Enumeration<? extends ZipEntry> e = z.entries();
+                while (e.hasMoreElements()) {
+                    ZipEntry ze = e.nextElement();
+                    String name = ze.getName();
+                    if (!name.startsWith("lib/armeabi-v7a/")
+                            || ze.isDirectory())
+                        continue;
+                    String base = name.substring("lib/armeabi-v7a/".length());
+                    if (base.indexOf('/') >= 0 || base.length() == 0)
+                        continue;
+                    File out = new File(libDir, base);
+                    InputStream in = z.getInputStream(ze);
+                    FileOutputStream fo = new FileOutputStream(out);
+                    byte[] b = new byte[65536];
+                    int n;
+                    try {
+                        while ((n = in.read(b)) > 0)
+                            fo.write(b, 0, n);
+                    } finally {
+                        try {
+                            in.close();
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            fo.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    out.setReadable(true, false);
+                    out.setExecutable(true, false);
+                }
+            } finally {
+                z.close();
+            }
+        } catch (Throwable t) {
+            say("PMINSTALL libs: " + t);
+        }
+    }
+
+    private static void createAppDataDirs(String dataRoot, String pkg) {
+        File base = new File(dataRoot, "data/" + pkg);
+        String[] sub = {"", "files", "cache", "databases", "shared_prefs",
+                "no_backup", "code_cache", "app_webview", "lib"};
+        for (int i = 0; i < sub.length; i++) {
+            File d = new File(base, sub[i]);
+            d.mkdirs();
+            d.setReadable(true, false);
+            d.setWritable(true, false);
+            d.setExecutable(true, false);
+        }
+    }
+
+    /* A card installed by the stock BB10 installer keeps its APK under
+     * /apps/<dname>/android/<name>.apk, not in the A11 staging index.  Find
+     * it by parsing the APK package name so first launch can install it into
+     * A11's PackageManager. */
+    private static File findCardApk(String pkg) {
+        try {
+            File apps = new File("/apps");
+            File[] dirs = apps.listFiles();
+            if (dirs == null)
+                return null;
+            for (int i = 0; i < dirs.length; i++) {
+                if (!dirs[i].isDirectory())
+                    continue;
+                /* /apps/<dname> starts with the card Package-Name.  Skip the
+                 * huge Amazon/Appstore cards instead of parsing every APK. */
+                String dn = dirs[i].getName();
+                if (!dn.startsWith(pkg + "."))
+                    continue;
+                File android = new File(dirs[i], "android");
+                File[] fs = android.listFiles();
+                if (fs == null)
+                    continue;
+                File candidate = null;
+                for (int j = 0; j < fs.length; j++) {
+                    if (!fs[j].isFile()
+                            || !fs[j].getName().endsWith(".apk"))
+                        continue;
+                    candidate = fs[j];
+                    try {
+                        Object p = parseApkPackage(fs[j]);
+                        if (p != null && pkg.equals(getField(p, "packageName"))) {
+                            say("CARDAPK " + pkg + " -> " + fs[j]);
+                            return fs[j];
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                /* Large/modern APKs (Telegram) can make PackageParser fail
+                 * inside the A11 app child even though the APK is valid.  The
+                 * stock installer names the card directory
+                 * <package>.<application-id>, so the prefix match is
+                 * authoritative enough to hand the APK to LoadedApk. */
+                if (candidate != null) {
+                    say("CARDAPK prefix " + pkg + " -> " + candidate);
+                    return candidate;
+                }
+            }
+        } catch (Throwable t) {
+            say("CARDAPK " + pkg + ": " + t);
+        }
+        return null;
+    }
+
+    /* Keep a launch copy outside /system/app and /data/app.  The app child's
+     * direct launch runs this APK inside the Home process, avoiding the
+     * second A11 app process that exhausts Passport memory. */
+    private static void stageRootApp(String pkg, File apk) {
+        try {
+            String root = System.getenv("ANDROID_ROOT");
+            if (root == null || root.length() == 0)
+                root = "/accounts/devuser/a11art/root";
+            File stagedDir = new File(root, "a11staged/" + pkg);
+            stagedDir.mkdirs();
+            File dst = new File(stagedDir, pkg + ".apk");
+            copyFile(apk, dst);
+            dst.setReadable(true, false);
+            String act = null;
+            try {
+                Object p = parseApkPackage(apk);
+                act = launcherActivity(p, pkg);
+            } catch (Throwable t) {
+                say("STAGEROOT parse " + pkg + ": " + t);
+            }
+            if (act == null || act.length() == 0)
+                act = pkg + ".MainActivity";
+            File idx = new File(root, "app/index.txt");
+            File idxDir = idx.getParentFile();
+            if (idxDir != null)
+                idxDir.mkdirs();
+            boolean found = false;
+            try {
+                java.io.BufferedReader r = new java.io.BufferedReader(
+                        new java.io.FileReader(idx));
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (line.startsWith(pkg + "|")) {
+                        found = true;
+                        break;
+                    }
+                }
+                r.close();
+            } catch (Throwable ignored) {
+            }
+            if (!found) {
+                FileOutputStream fo = new FileOutputStream(idx, true);
+                try {
+                    fo.write((pkg + "|" + act + "|"
+                            + dst.getAbsolutePath() + "\n").getBytes("UTF-8"));
+                } finally {
+                    try {
+                        fo.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                idx.setReadable(true, false);
+            }
+            say("STAGEROOT pkg=" + pkg + " apk=" + dst + " act=" + act);
+        } catch (Throwable t) {
+            say("STAGEROOT " + pkg + ": " + t);
+        }
+    }
+
+    /* 4.3-style install: copy into the A11 package store, extract the native
+     * libs, create the data dirs, and ask PackageManagerService to scan it.
+     * The card URI then launches through ActivityManager, not direct launch. */
+    public static String installStagedPackage(String pkg) {
+        File apk = indexedApkFor(pkg);
+        if (apk == null)
+            apk = findCardApk(pkg);
+        if (isInstalledPackage(pkg)) {
+            say("PMINSTALL already installed pkg=" + pkg
+                    + " apk=" + apk);
+            if (apk != null)
+                stageRootApp(pkg, apk);
+            return "ok";
+        }
+        if (apk == null)
+            return "no-apk";
+        String dataRoot = System.getenv("ANDROID_DATA");
+        if (dataRoot == null || dataRoot.length() == 0)
+            dataRoot = "/data";
+        try {
+            File appDir = new File(dataRoot, "app");
+            appDir.mkdirs();
+            File dst = new File(appDir, pkg + "-1.apk");
+            copyFile(apk, dst);
+            extractNativeLibs(apk, new File(dataRoot, "app-lib/" + pkg));
+            createAppDataDirs(dataRoot, pkg);
+            Object pms = FakeServiceManager.peek("package");
+            if (pms == null) {
+                say("PMINSTALL no package manager");
+                return "no-pm";
+            }
+            say("PMINSTALL pkg=" + pkg + " apk=" + dst);
+            Method[] ms = pms.getClass().getDeclaredMethods();
+            boolean found = false;
+            for (int i = 0; i < ms.length; i++) {
+                Method m = ms[i];
+                String mn = m.getName();
+                if (!"scanPackageTracedLI".equals(mn)
+                        && !"scanPackageLI".equals(mn))
+                    continue;
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length < 2)
+                    continue;
+                found = true;
+                try {
+                    m.setAccessible(true);
+                    Object[] args = new Object[pt.length];
+                    for (int j = 0; j < pt.length; j++) {
+                        Class<?> c = pt[j];
+                        if (c == File.class)
+                            args[j] = dst;
+                        else if (c == int.class)
+                            args[j] = 0;
+                        else if (c == long.class)
+                            args[j] = System.currentTimeMillis();
+                        else if (c == boolean.class)
+                            args[j] = Boolean.FALSE;
+                        else if ("android.os.UserHandle".equals(c.getName()))
+                            args[j] = Process.myUserHandle();
+                        else
+                            args[j] = null;
+                    }
+                    say("PMINSTALL invoke " + m);
+                    Object r = m.invoke(pms, args);
+                    say("PMINSTALL result " + r);
+                    forcePackageManager(systemContext());
+                    if (isInstalledPackage(pkg)) {
+                        stageRootApp(pkg, apk);
+                        return "ok";
+                    }
+                } catch (Throwable t) {
+                    say("PMINSTALL " + m + ": " + t);
+                    if (t instanceof InvocationTargetException) {
+                        Throwable cause = ((InvocationTargetException) t)
+                                .getCause();
+                        if (cause != null)
+                            say("PMINSTALL cause: " + cause);
+                    }
+                }
+            }
+            if (!found) {
+                for (int i = 0; i < ms.length; i++) {
+                    String mn = ms[i].getName().toLowerCase();
+                    if (mn.contains("scan") || mn.contains("install"))
+                        say("PMM " + ms[i]);
+                }
+            }
+            return "failed";
+        } catch (Throwable t) {
+            say("PMINSTALL failed: " + t);
+            return "error:" + t;
+        }
+    }
+
+    /* ---------------- QNX installer manifest registrar ----------------
+     *
+     * The stock BB10 install handler creates an unpacked BAR directory under
+     * /var/android/<name> with the APK at android/<apk>, then writes
+     *   apk::create_manifest
+     *   uri::file:///var/android/<name>
+     * to /pps/system/android/upd/current/apk_manifest_<id> and waits for
+     *   apk::done_manifest
+     *   result::success
+     *   uri::...
+     * The old 4.3 framework implemented this with Apk2Bar.  A11 has no such
+     * service, so the bridge generates the same MANIFEST.MF and icons. */
+
+    private static final String MANIFEST_REQUEST = "/dev/shmem/a11_manifest_request";
+    private static final String MANIFEST_RESPONSE = "/dev/shmem/a11_manifest_response";
+    /* 48x48 and 144x144 solid blue PNGs, used when the APK has no launcher PNG. */
+    private static final String SOLID_PNG =
+            "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAaElEQVR4nNXOURUAEADAwFkNmRRTmhA+vF2CG3PtQ5jESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZzESZy/A68uLJQCUWy7Hl0AAAAASUVORK5CYII=";
+    private static final String SOLID_PNG_144 =
+            "iVBORw0KGgoAAAANSUhEUgAAAJAAAACQCAYAAADnRuK4AAABeUlEQVR4nO3UMREAIQADQXgbaMIYph8PXLvbp7vJXPv8Ax59r0MQEJkHIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgRnEBGoMDER1xyu4AAAAASUVORK5CYII=";
+    private static volatile boolean sManifestWatcherStarted;
+
+    private static Context appContext() {
+        try {
+            View v = sHomeView;
+            if (v != null) {
+                Context c = v.getContext();
+                if (c != null)
+                    return c;
+            }
+        } catch (Throwable ignored) {
+        }
+        return systemContext();
+    }
+
+    /* /dev/shmem is not readable from the A11 namespace.  The launch-URI
+     * handoff already writes both locations; the manifest handoff uses
+     * $ANDROID_DATA as the primary path and /dev/shmem only as a fallback. */
+    /* Debug/validation switch: force the normal ActivityManager launch and
+     * keep the app child's INPROC watcher out of the way.  The eventual
+     * target is to remove the in-process Home fallback when memory allows. */
+    private static boolean forceAms() {
+        /* Opt-in only.  The old A11_FORCE_AMS name is intentionally ignored:
+         * the lean on-demand path must use the in-process direct launch. */
+        return "1".equals(System.getenv("A11_USE_AMS"));
+    }
+
+    private static String dataPath(String name) {
+        String data = System.getenv("ANDROID_DATA");
+        if (data == null || data.length() == 0)
+            data = "/data";
+        return data + "/" + name;
+    }
+
+    private static String readTextFile(File f) {
+        try {
+            FileInputStream in = new FileInputStream(f);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0)
+                out.write(b, 0, n);
+            in.close();
+            return new String(out.toByteArray(), "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void writeTextFile(File f, String text) throws IOException {
+        File tmp = new File(f.getAbsolutePath() + ".tmp");
+        FileOutputStream out = new FileOutputStream(tmp);
+        try {
+            out.write(text.getBytes("UTF-8"));
+        } finally {
+            try {
+                out.close();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (f.exists() && !f.delete()) {
+            copyFile(tmp, f);
+            tmp.delete();
+        } else if (!tmp.renameTo(f)) {
+            copyFile(tmp, f);
+            tmp.delete();
+        }
+        f.setReadable(true, false);
+    }
+
+    private static String requestField(String text, String key) {
+        if (text == null)
+            return null;
+        String[] lines = text.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            String s = lines[i].trim();
+            if (s.startsWith(key + "="))
+                return s.substring(key.length() + 1).trim();
+        }
+        return null;
+    }
+
+    private static void startManifestWatcher() {
+        if (sManifestWatcherStarted)
+            return;
+        sManifestWatcherStarted = true;
+        try {
+            File lock = new File(dataPath("a11_manifest.lock"));
+            if (lock.exists()) {
+                long age = System.currentTimeMillis() - lock.lastModified();
+                String pid = readTextFile(lock);
+                if (age < 120000L
+                        && pid != null && pid.trim().length() > 0
+                        && new File("/proc/" + pid.trim()).exists()) {
+                    say("MANIFEST watcher already owned by pid " + pid.trim());
+                    return;
+                }
+                lock.delete();
+            }
+            if (!lock.createNewFile()) {
+                say("MANIFEST watcher lock busy");
+                return;
+            }
+            writeTextFile(lock, "" + Process.myPid());
+        } catch (Throwable t) {
+            say("MANIFEST lock: " + t);
+        }
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String last = "";
+                say("MANIFEST watcher started pid=" + Process.myPid());
+                for (;;) {
+                    try {
+                        File req = new File(dataPath("a11_manifest_request"));
+                        if (!req.exists())
+                            req = new File(MANIFEST_REQUEST);
+                        if (req.exists()) {
+                            String text = readTextFile(req);
+                            String id = requestField(text, "id");
+                            String dir = requestField(text, "dir");
+                            if (id != null && dir != null && !id.equals(last)) {
+                                last = id;
+                                String result;
+                                try {
+                                    result = generateManifestForDir(dir);
+                                } catch (Throwable e) {
+                                    result = "failure 4";
+                                    say("MANIFEST exception: " + e);
+                                }
+                                String resp = "id=" + id + "\nresult="
+                                        + result + "\n";
+                                writeTextFile(new File(dataPath(
+                                        "a11_manifest_response")), resp);
+                                try {
+                                    writeTextFile(new File(MANIFEST_RESPONSE),
+                                            resp);
+                                } catch (Throwable ignored) {
+                                }
+                                say("MANIFEST id=" + id + " dir=" + dir
+                                        + " -> " + result);
+                            }
+                        }
+                    } catch (Throwable e) {
+                        say("MANIFEST watcher: " + e);
+                    }
+                    try {
+                        Thread.sleep(400);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }, "a11-manifest-watcher");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static Object parseApkPackage(File apk) throws Exception {
+        Class<?> ppCls = Class.forName("android.content.pm.PackageParser");
+        Object pp = ppCls.getDeclaredConstructor().newInstance();
+        try {
+            Method parse = ppCls.getMethod("parsePackage",
+                    File.class, int.class, boolean.class);
+            parse.setAccessible(true);
+            return parse.invoke(pp, apk, 0, Boolean.FALSE);
+        } catch (NoSuchMethodException e) {
+            Method parse = ppCls.getMethod("parsePackage", File.class, int.class);
+            parse.setAccessible(true);
+            return parse.invoke(pp, apk, 0);
+        }
+    }
+
+    private static String launcherActivity(Object pkg, String pkgName) {
+        try {
+            List<?> acts = (List<?>) getField(pkg, "activities");
+            if (acts == null)
+                return null;
+            String first = null;
+            for (int i = 0; i < acts.size(); i++) {
+                Object a = acts.get(i);
+                Object ai = getField(a, "info");
+                if (ai == null)
+                    ai = a;
+                Object en = getField(ai, "enabled");
+                if (en instanceof Boolean && !((Boolean) en).booleanValue())
+                    continue;
+                String cn = (String) getField(a, "className");
+                if (cn == null)
+                    cn = (String) getField(ai, "name");
+                if (cn != null && cn.startsWith("."))
+                    cn = pkgName + cn;
+                /* <activity-alias> entries carry the real launch target in
+                 * ActivityInfo.targetActivity (Telegram uses org.telegram.
+                 * messenger.DefaultIcon -> org.telegram.ui.LaunchActivity).
+                 * The card URI must name the real activity so
+                 * ActivityManager can resolve it. */
+                Object tgt = getField(ai, "targetActivity");
+                String target = tgt instanceof String
+                        && ((String) tgt).length() > 0
+                        ? (String) tgt : null;
+                if (first == null && target == null)
+                    first = cn;
+                List<?> intents = (List<?>) getField(a, "intents");
+                if (intents == null)
+                    continue;
+                for (int j = 0; j < intents.size(); j++) {
+                    Object ii = intents.get(j);
+                    if (!(ii instanceof android.content.IntentFilter))
+                        continue;
+                    android.content.IntentFilter f =
+                            (android.content.IntentFilter) ii;
+                    if (f.hasAction(Intent.ACTION_MAIN)
+                            && f.hasCategory(Intent.CATEGORY_LAUNCHER))
+                        return target != null ? target : cn;
+                }
+            }
+            return first;
+        } catch (Throwable t) {
+            say("MANIFEST activity: " + t);
+            return null;
+        }
+    }
+
+    private static String userActions(Object pkg) {
+        StringBuilder b = new StringBuilder(
+                "access_shared,access_internet,play_audio,post_notification");
+        try {
+            List<?> perms = (List<?>) getField(pkg, "requestedPermissions");
+            if (perms != null) {
+                for (int i = 0; i < perms.size(); i++) {
+                    String p = String.valueOf(perms.get(i));
+                    String add = null;
+                    if ("android.permission.CAMERA".equals(p))
+                        add = "use_camera";
+                    else if ("android.permission.RECORD_AUDIO".equals(p))
+                        add = "record_audio";
+                    else if (p.indexOf("LOCATION") >= 0)
+                        add = "access_location_services";
+                    else if (p.indexOf("CONTACTS") >= 0)
+                        add = "access_pimdomain_contacts";
+                    if (add != null && b.indexOf(add) < 0) {
+                        b.append(',');
+                        b.append(add);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return b.toString();
+    }
+
+    private static Bitmap drawableToBitmap(Drawable d) {
+        if (d == null)
+            return null;
+        try {
+            if (d instanceof android.graphics.drawable.BitmapDrawable) {
+                Bitmap b = ((android.graphics.drawable.BitmapDrawable) d)
+                        .getBitmap();
+                if (b != null)
+                    return scaleIcon(b, 144);
+            }
+            Bitmap b = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            /* Modern adaptive icons are best rendered as their two layers:
+             * drawing AdaptiveIconDrawable directly applies the launcher mask
+             * and can leave the card icon mostly empty. */
+            if (d instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+                android.graphics.drawable.AdaptiveIconDrawable ai =
+                        (android.graphics.drawable.AdaptiveIconDrawable) d;
+                c.drawColor(Color.rgb(255, 255, 255));
+                Drawable bg = ai.getBackground();
+                Drawable fg = ai.getForeground();
+                if (bg != null) {
+                    bg.setBounds(0, 0, 144, 144);
+                    bg.draw(c);
+                }
+                if (fg != null) {
+                    fg.setBounds(0, 0, 144, 144);
+                    fg.draw(c);
+                }
+            } else {
+                c.drawColor(Color.WHITE);
+                d.setBounds(0, 0, 144, 144);
+                d.draw(c);
+            }
+            if (bitmapBlank(b)) {
+                /* Some adaptive icons have transparent layer bounds; try the
+                 * generic draw path before giving up. */
+                Bitmap b2 = Bitmap.createBitmap(144, 144,
+                        Bitmap.Config.ARGB_8888);
+                Canvas c2 = new Canvas(b2);
+                c2.drawColor(Color.WHITE);
+                d.setBounds(0, 0, 144, 144);
+                d.draw(c2);
+                if (!bitmapBlank(b2))
+                    return b2;
+                say("MANIFEST icon drawable blank " + d.getClass().getName());
+                return null;
+            }
+            return b;
+        } catch (Throwable t) {
+            say("MANIFEST icon: " + t);
+            return null;
+        }
+    }
+
+    private static Bitmap scaleIcon(Bitmap src, int size) {
+        if (src == null || size <= 0)
+            return src;
+        if (src.getWidth() == size && src.getHeight() == size)
+            return src;
+        try {
+            return Bitmap.createScaledBitmap(src, size, size, true);
+        } catch (Throwable t) {
+            return src;
+        }
+    }
+
+    private static boolean bitmapBlank(Bitmap b) {
+        if (b == null || b.getWidth() <= 0 || b.getHeight() <= 0)
+            return true;
+        int w = b.getWidth();
+        int h = b.getHeight();
+        int first = 0;
+        int diff = 0;
+        boolean have = false;
+        int stepX = Math.max(1, w / 16);
+        int stepY = Math.max(1, h / 16);
+        for (int y = 0; y < h; y += stepY) {
+            for (int x = 0; x < w; x += stepX) {
+                int c = b.getPixel(x, y);
+                if (!have) {
+                    first = c;
+                    have = true;
+                } else if (c != first) {
+                    diff++;
+                }
+            }
+        }
+        return diff < 2;
+    }
+
+    private static Bitmap letterIcon(String label) {
+        Bitmap b = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(Color.rgb(27, 77, 138));
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.WHITE);
+        p.setTextSize(88);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        String ch = (label == null || label.length() == 0)
+                ? "?" : label.substring(0, 1).toUpperCase(Locale.US);
+        c.drawText(ch, 72, 104, p);
+        return b;
+    }
+
+    private static String formatId(String prefix, String value) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] h = md.digest(value.getBytes("UTF-8"));
+            String b = Base64.encodeToString(h,
+                    Base64.URL_SAFE | Base64.NO_WRAP).replace("=", "");
+            b = b.replace('-', '.');
+            String s = prefix + b;
+            if (s.length() > 27)
+                s = s.substring(0, 27);
+            while (s.length() < 27)
+                s = s + "0";
+            return s;
+        } catch (Throwable t) {
+            return (prefix + "00000000000000000000000").substring(0, 27);
+        }
+    }
+
+    private static String sha512(File f) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-512");
+        FileInputStream in = new FileInputStream(f);
+        byte[] b = new byte[65536];
+        int n;
+        try {
+            while ((n = in.read(b)) > 0)
+                md.update(b, 0, n);
+        } finally {
+            try {
+                in.close();
+            } catch (Throwable ignored) {
+            }
+        }
+        return Base64.encodeToString(md.digest(),
+                Base64.URL_SAFE | Base64.NO_WRAP);
+    }
+
+    /* Pull a launcher PNG directly out of the APK.  This avoids Android's
+     * Bitmap/Canvas/AssetManager path, which can hang or crash inside the
+     * A11 app child.  The same PNG is used for all four card sizes; BB10
+     * scales the icon in the drawer. */
+    private static byte[] findIconBytes(File apk) {
+        try {
+            ZipFile z = new ZipFile(apk);
+            try {
+                byte[] best = null;
+                Enumeration<? extends ZipEntry> e = z.entries();
+                while (e.hasMoreElements()) {
+                    ZipEntry ze = e.nextElement();
+                    if (ze.isDirectory())
+                        continue;
+                    String n = ze.getName().toLowerCase(Locale.US);
+                    if (!n.endsWith(".png"))
+                        continue;
+                    boolean named = n.indexOf("ic_launcher") >= 0
+                            || n.indexOf("app_icon") >= 0
+                            || n.indexOf("launcher") >= 0
+                            || n.indexOf("icon") >= 0;
+                    InputStream in = z.getInputStream(ze);
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    byte[] b = new byte[16384];
+                    int r;
+                    try {
+                        while ((r = in.read(b)) > 0)
+                            out.write(b, 0, r);
+                    } finally {
+                        try {
+                            in.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    byte[] data = out.toByteArray();
+                    if (data.length < 32 || data.length > 4 * 1024 * 1024)
+                        continue;
+                    if (!named && best != null)
+                        continue;
+                    if (best == null || data.length > best.length)
+                        best = data;
+                }
+                return best;
+            } finally {
+                z.close();
+            }
+        } catch (Throwable t) {
+            say("MANIFEST icon zip: " + t);
+            return null;
+        }
+    }
+
+    private static int[] pngSize(byte[] png) {
+        int[] r = {0, 0};
+        if (png == null || png.length < 24)
+            return r;
+        if ((png[0] & 0xff) != 0x89 || png[1] != 0x50
+                || png[2] != 0x4e || png[3] != 0x47)
+            return r;
+        r[0] = ((png[16] & 0xff) << 24) | ((png[17] & 0xff) << 16)
+                | ((png[18] & 0xff) << 8) | (png[19] & 0xff);
+        r[1] = ((png[20] & 0xff) << 24) | ((png[21] & 0xff) << 16)
+                | ((png[22] & 0xff) << 8) | (png[23] & 0xff);
+        if (r[0] <= 0 || r[1] <= 0 || r[0] > 4096 || r[1] > 4096) {
+            r[0] = 0;
+            r[1] = 0;
+        }
+        return r;
+    }
+
+    private static String generateManifestForDir(String dir) {
+        File target = new File(dir);
+        File android = new File(target, "android");
+        File apk = null;
+        File[] fs = android.listFiles();
+        if (fs != null) {
+            for (int i = 0; i < fs.length; i++) {
+                if (fs[i].isFile() && fs[i].getName().endsWith(".apk")) {
+                    apk = fs[i];
+                    break;
+                }
+            }
+        }
+        if (apk == null) {
+            say("MANIFEST no apk under " + android);
+            return "failure 2";
+        }
+        say("MANIFEST begin dir=" + dir + " apk=" + apk);
+        try {
+            Object pkg = parseApkPackage(apk);
+            if (pkg == null)
+                return "failure 3";
+            String pkgName = (String) getField(pkg, "packageName");
+            if (pkgName == null || pkgName.length() == 0)
+                return "failure 3";
+            Object av = getField(pkg, "mVersionCode");
+            int versionCode = av instanceof Integer ? ((Integer) av).intValue() : 0;
+            Object nv = getField(pkg, "mVersionName");
+            String versionName = nv == null ? "1.0" : String.valueOf(nv);
+            Object appObj = getField(pkg, "applicationInfo");
+            ApplicationInfo app = appObj instanceof ApplicationInfo
+                    ? (ApplicationInfo) appObj : null;
+            if (app != null) {
+                app.sourceDir = apk.getAbsolutePath();
+                app.publicSourceDir = apk.getAbsolutePath();
+            }
+            /* Do not call PackageManager.loadLabel/loadIcon here.  In the
+             * app child those paths can enter the AssetManager/PM resource
+             * loader and crash inside libart.  Use the manifest's
+             * non-localized label or the APK filename, and a generated icon;
+             * a later pass can extract a real launcher PNG from the ZIP. */
+            String label = null;
+            Bitmap iconBitmap = null;
+            /* Resolve label/icon resources from the APK itself.  The old
+             * path used nonLocalizedLabel/filename and a ZIP PNG search, which
+             * gives "skytube.apk"/a random PNG for modern resource/adaptive
+             * icons.  Create a target-APK Resources object directly instead of
+             * PackageManager.loadLabel/loadIcon (which crashed in the app
+             * child). */
+            try {
+                AssetManager am = AssetManager.class
+                        .getDeclaredConstructor().newInstance();
+                Method addAssetPath = AssetManager.class
+                        .getMethod("addAssetPath", String.class);
+                addAssetPath.setAccessible(true);
+                /* Adaptive/vector icons inflate framework attributes, so the
+                 * target APK cannot be the only asset path. */
+                File fw = new File("/accounts/devuser/a11art/root/framework/"
+                        + "framework-res.apk");
+                if (fw.exists())
+                    addAssetPath.invoke(am, fw.getAbsolutePath());
+                addAssetPath.invoke(am, apk.getAbsolutePath());
+                DisplayMetrics dm = new DisplayMetrics();
+                dm.setToDefaults();
+                /* Resolve PNG fallbacks at xxhdpi; adaptive/vector drawables
+                 * are density independent but a 160dpi default made modern
+                 * APKs pick tiny mipmap assets. */
+                dm.densityDpi = 480;
+                dm.density = 3.0f;
+                dm.scaledDensity = 3.0f;
+                dm.widthPixels = 1440;
+                dm.heightPixels = 1440;
+                Configuration cfg = new Configuration();
+                cfg.setToDefaults();
+                cfg.densityDpi = 480;
+                Constructor<Resources> rc = Resources.class
+                        .getDeclaredConstructor(AssetManager.class,
+                                DisplayMetrics.class, Configuration.class);
+                rc.setAccessible(true);
+                Resources res = rc.newInstance(am, dm, cfg);
+                if (app != null) {
+                    if (app.labelRes != 0) {
+                        CharSequence cs = res.getText(app.labelRes);
+                        if (cs != null)
+                            label = cs.toString();
+                    }
+                    int iconRes = app.icon;
+                    if (iconRes == 0) {
+                        try {
+                            Field rf = ApplicationInfo.class
+                                    .getDeclaredField("roundIcon");
+                            rf.setAccessible(true);
+                            Object rv = rf.get(app);
+                            if (rv instanceof Integer
+                                    && ((Integer) rv).intValue() != 0)
+                                iconRes = ((Integer) rv).intValue();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (iconRes != 0) {
+                        Drawable d = res.getDrawable(iconRes, null);
+                        iconBitmap = drawableToBitmap(d);
+                    }
+                }
+            } catch (Throwable t) {
+                say("MANIFEST resources: " + t);
+            }
+            if (label == null && app != null
+                    && app.nonLocalizedLabel != null)
+                label = app.nonLocalizedLabel.toString();
+            if (label == null || label.length() == 0) {
+                String n = apk.getName();
+                if (n.endsWith(".apk"))
+                    n = n.substring(0, n.length() - 4);
+                label = n.length() > 0 ? n : pkgName;
+            }
+
+            String activity = launcherActivity(pkg, pkgName);
+            if (activity == null || activity.length() == 0)
+                activity = pkgName + ".MainActivity";
+            say("MANIFEST parsed pkg=" + pkgName + " act=" + activity
+                    + " label=" + label);
+
+            int[] sizes = {48, 72, 96, 144};
+            String[] dpi = {"160", "240", "320", "480"};
+            String[] rels = new String[4];
+            byte[] icon = null;
+            byte[][] resIcons = new byte[4][];
+            int iconW = 144;
+            int iconH = 144;
+            /* Prefer the resource-resolved adaptive/vector/PNG icon.  The old
+             * code always overwrote it with a raw ZIP PNG, which is why
+             * modern apps got a small, unrelated icon. */
+            if (iconBitmap != null) {
+                try {
+                    iconBitmap = scaleIcon(iconBitmap, 144);
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    iconBitmap.compress(Bitmap.CompressFormat.PNG, 100, bos);
+                    icon = bos.toByteArray();
+                    iconW = iconBitmap.getWidth();
+                    iconH = iconBitmap.getHeight();
+                    for (int si = 0; si < sizes.length; si++) {
+                        Bitmap sb = scaleIcon(iconBitmap, sizes[si]);
+                        ByteArrayOutputStream sbos = new ByteArrayOutputStream();
+                        sb.compress(Bitmap.CompressFormat.PNG, 100, sbos);
+                        resIcons[si] = sbos.toByteArray();
+                    }
+                    say("MANIFEST icon bitmap " + iconW + "x" + iconH
+                            + " bytes=" + icon.length);
+                } catch (Throwable t) {
+                    say("MANIFEST icon encode: " + t);
+                }
+            }
+            if (icon == null) {
+                icon = findIconBytes(apk);
+                if (icon == null) {
+                    icon = Base64.decode(SOLID_PNG_144, Base64.DEFAULT);
+                } else {
+                    int[] sz = pngSize(icon);
+                    if (sz[0] > 0) {
+                        iconW = sz[0];
+                        iconH = sz[1];
+                    }
+                }
+                for (int si = 0; si < sizes.length; si++)
+                    resIcons[si] = icon;
+                say("MANIFEST icon fallback " + iconW + "x" + iconH
+                        + " bytes=" + icon.length);
+            }
+            for (int i = 0; i < 4; i++) {
+                File out = new File(android, "res/" + dpi[i]
+                        + "/ic_launcher.png");
+                File parent = out.getParentFile();
+                if (parent != null)
+                    parent.mkdirs();
+                FileOutputStream fo = new FileOutputStream(out);
+                try {
+                    fo.write(resIcons[i] != null ? resIcons[i] : icon);
+                } finally {
+                    try {
+                        fo.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                out.setReadable(true, false);
+                rels[i] = "android/res/" + dpi[i] + "/ic_launcher.png";
+            }
+            String nativeRel = "native/icon.png";
+            File nativeDir = new File(target, "native");
+            nativeDir.mkdirs();
+            File nativeIcon = new File(nativeDir, "icon.png");
+            FileOutputStream nfo = new FileOutputStream(nativeIcon);
+            try {
+                nfo.write(icon);
+            } finally {
+                try {
+                    nfo.close();
+                } catch (Throwable ignored) {
+                }
+            }
+            nativeIcon.setReadable(true, false);
+
+            String apkRel = "android/" + apk.getName();
+            /* BB10 package versions are four numeric components and the
+             * catalog rejects five-digit parts (Telegram versionCode 72809).
+             * Prefer the APK's dotted versionName, then fall back to a capped
+             * versionCode. */
+            String ver = null;
+            try {
+                if (versionName != null
+                        && versionName.matches("[0-9]+(\\.[0-9]+){0,3}")) {
+                    String[] vp = versionName.split("\\.");
+                    int[] vv = new int[4];
+                    boolean vok = true;
+                    for (int vi = 0; vi < vp.length; vi++) {
+                        int x = Integer.parseInt(vp[vi]);
+                        if (x < 0 || x > 9999) {
+                            vok = false;
+                            break;
+                        }
+                        vv[vi] = x;
+                    }
+                    if (vok)
+                        ver = vv[0] + "." + vv[1] + "." + vv[2] + "."
+                                + vv[3];
+                }
+            } catch (Throwable ignored) {
+            }
+            if (ver == null) {
+                int vc = versionCode > 0 ? versionCode : 0;
+                if (vc > 9999)
+                    vc = 9999;
+                ver = "1.0.0." + vc;
+            }
+            StringBuilder b = new StringBuilder();
+            b.append("Archive-Manifest-Version: 1.5\n");
+            b.append("Archive-Created-By: Embedded Apk2Bar version 1.0\n\n");
+            b.append("Package-Author: ").append(label).append('\n');
+            b.append("Package-Author-Id: ")
+                    .append(formatId("andrA", label)).append('\n');
+            b.append("Package-Name: ").append(pkgName).append('\n');
+            b.append("Package-Description: ").append(pkgName).append('\n');
+            b.append("Package-Id: ")
+                    .append(formatId("andrB", pkgName)).append('\n');
+            b.append("Package-Version: ").append(ver).append('\n');
+            b.append("Package-Version-Id: ")
+                    .append(formatId("andrC", pkgName + ":" + versionCode))
+                    .append('\n');
+            b.append("Package-Type: application\n");
+            b.append("Package-Architecture: armle-v7\n\n");
+            b.append("Application-Name: ").append(label).append('\n');
+            b.append("Application-Description: ").append(label)
+                    .append(' ').append(versionName).append('\n');
+            b.append("Application-Id: ")
+                    .append(formatId("andrD", pkgName)).append('\n');
+            b.append("Application-Version: ").append(ver).append('\n');
+            b.append("Application-Version-Id: ")
+                    .append(formatId("andrE", pkgName + ":" + versionCode))
+                    .append('\n');
+            b.append('\n');
+            b.append("Entry-Point-Name: ").append(label).append('\n');
+            b.append("Entry-Point-Icon: {").append(iconW).append('x')
+                    .append(iconH).append('}').append(nativeRel)
+                    .append('\n');
+            b.append("Entry-Point-Type: Qnx/Android\n");
+            b.append("Entry-Point: android://").append(pkgName)
+                    .append("?activity-name=").append(activity).append('\n');
+            b.append("Entry-Point-User-Actions: ")
+                    .append(userActions(pkg)).append('\n');
+            /* Intentionally no Entry-Point-System-Actions for a user app. */
+            String[] assets = {rels[0], rels[1], rels[2], rels[3],
+                    nativeRel, apkRel};
+            for (int i = 0; i < assets.length; i++) {
+                File f = new File(target, assets[i]);
+                b.append('\n');
+                b.append("Archive-Asset-Name: ").append(assets[i]).append('\n');
+                b.append("Archive-Asset-SHA-512-Digest: ")
+                        .append(sha512(f)).append('\n');
+            }
+            say("MANIFEST writing " + target);
+            File meta = new File(target, "META-INF");
+            meta.mkdirs();
+            File mf = new File(meta, "MANIFEST.MF");
+            writeTextFile(mf, b.toString());
+            mf.setReadable(true, false);
+            say("MANIFEST wrote " + mf + " pkg=" + pkgName
+                    + " act=" + activity + " label=" + label);
+            return "success";
+        } catch (Throwable t) {
+            say("MANIFEST generate " + dir + ": " + t);
+            return "failure 3";
+        }
+    }
+
+    private static void ensureUidRecordForPackage(String pkg) {
+        try {
+            Context ctx = systemContext();
+            if (ctx == null)
+                return;
+            PackageInfo pi = ctx.getPackageManager()
+                    .getPackageInfo(pkg, 0);
+            if (pi != null && pi.applicationInfo != null) {
+                Object am = FakeServiceManager.peek("activity");
+                if (am != null)
+                    ensureUidRecord(am, pi.applicationInfo.uid, -1);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static boolean handleLaunchUri(String uri) {
         try {
             String decoded = URLDecoder.decode(uri, "UTF-8");
+            if (decoded.startsWith("a11-install://")) {
+                String ipkg = decoded.substring("a11-install://".length());
+                say("A11INSTALL pkg=" + ipkg);
+                String r = installStagedPackage(ipkg);
+                say("A11INSTALL result=" + r);
+                return true;
+            }
             String rest = decoded.startsWith("android://")
                     ? decoded.substring("android://".length()) : decoded;
             int q = rest.indexOf('?');
@@ -369,18 +1548,34 @@ public class A11Bridge {
             if (pkg.length() == 0)
                 return false;
             sTargetPackage = pkg;
+            sTargetActivity = act;
             say("A11LAUNCH pkg=" + pkg + " act=" + act);
             if ("a11.home".equals(pkg))
                 return true;
-            /* Staged APKs are invisible to the fork-time PackageManager.  The
-             * AMS startActivity path then starts a second process and trips
-             * the OOM-adjust/UidRecord path in system_server.  Drive the
-             * already-attached Home app child directly instead. */
-            if (stagedApkFor(pkg) != null) {
-                say("A11LAUNCH staged APK; direct launch");
-                sendDirectLaunch(pkg, act);
+            /* Prefer the staged in-process launch: a second A11 app process
+             * started by ActivityManager exhausts Passport memory. */
+            if (stagedApkFor(pkg) == null) {
+                File card = findCardApk(pkg);
+                if (card != null) {
+                    say("A11LAUNCH card APK; install/stage");
+                    String r = installStagedPackage(pkg);
+                    say("A11LAUNCH card install " + r);
+                }
+            }
+            if (!forceAms() && stagedApkFor(pkg) != null) {
+                if (sPlayerMode) {
+                    String playerAct = resolveActivity(pkg, act);
+                    say("A11LAUNCH staged APK; player local direct launch "
+                            + pkg + "/" + playerAct);
+                    directLaunch(pkg, playerAct);
+                } else {
+                    say("A11LAUNCH staged APK; direct launch");
+                    sendDirectLaunch(pkg, act);
+                }
                 return true;
             }
+            if (isInstalledPackage(pkg))
+                say("A11LAUNCH installed package; ActivityManager");
             Context ctx = systemContext();
             if (ctx == null) {
                 say("A11LAUNCH no system context; direct launch");
@@ -394,6 +1589,7 @@ public class A11Bridge {
                 in.setPackage(pkg);
             in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try {
+                ensureUidRecordForPackage(pkg);
                 ctx.startActivity(in);
                 say("A11LAUNCH startActivity sent");
                 return true;
@@ -417,8 +1613,10 @@ public class A11Bridge {
             Parcel p = Parcel.obtain();
             p.writeString("directLaunch");
             p.writeInt(2);
-            p.writeString(pkg);
-            p.writeString(act == null ? "" : act);
+            /* deliverFrame decodes every argument with readValue(CL), so the
+             * payload must be written as typed values, not raw strings. */
+            p.writeValue(pkg);
+            p.writeValue(act == null ? "" : act);
             byte[] b = p.marshall();
             p.recycle();
             nativeSendFrame(b);
@@ -500,6 +1698,8 @@ public class A11Bridge {
     /* Runs in the Home app child: load the target APK and drive
      * handleLaunchActivity/handleResumeActivity directly, bypassing ATMS. */
     private static void directLaunch(final String pkg, final String act) {
+        sTargetPackage = pkg;
+        sTargetActivity = act;
         nativeMarkAttached();
         final android.os.Handler h =
                 new android.os.Handler(Looper.getMainLooper());
@@ -553,8 +1753,11 @@ public class A11Bridge {
                     }
                     if (!"a11.home".equals(pkg))
                         prepareStagedAppInfo(appInfo, pkg);
+                    if (sPlayerMode)
+                        preparePlayerBind(at, appInfo);
                     say("DIRECTLAUNCH ai=" + ai.name + " app="
-                            + appInfo.packageName + " src="
+                            + appInfo.packageName + " cls="
+                            + appInfo.className + " src="
                             + appInfo.sourceDir + " uid=" + appInfo.uid);
                     Class<?> ciClass = Class.forName(
                             "android.content.res.CompatibilityInfo");
@@ -567,6 +1770,81 @@ public class A11Bridge {
                     gpc.setAccessible(true);
                     Object loaded = gpc.invoke(at, appInfo, compat);
                     say("DIRECTLAUNCH LoadedApk " + loaded);
+                    /* Preload app JNI libraries and run JNI_OnLoad before
+                     * ApplicationLoaderImpl needs their natives. */
+                    if (sPlayerMode) {
+                        nativeSetSourceDir(appInfo.sourceDir);
+                        try {
+                            ClassLoader cl = (ClassLoader) loaded.getClass()
+                                    .getMethod("getClassLoader").invoke(loaded);
+                            Method glp = cl.getClass()
+                                    .getMethod("getLdLibraryPath");
+                            Object lp = glp.invoke(cl);
+                            nativeSetLibraryPath(lp == null ? "" : lp.toString());
+                        } catch (Throwable lt) {
+                            say("DIRECTLAUNCH ldLibraryPath: " + lt);
+                            nativeSetLibraryPath(appInfo.nativeLibraryDir == null
+                                    ? "" : appInfo.nativeLibraryDir);
+                        }
+                        runAppJniHelper(appInfo, loaded);
+                    }
+                    try {
+                        Object instr = getField(at, "mInstrumentation");
+                        Method ma = findMethod(loaded.getClass(),
+                                "makeApplication", 2);
+                        if (ma != null) {
+                            ma.setAccessible(true);
+                            Object appObj = ma.invoke(loaded,
+                                    Boolean.FALSE, instr);
+                            say("DIRECTLAUNCH makeApplication -> " + appObj
+                                    + " cls=" + (appObj == null ? "null"
+                                            : appObj.getClass().getName()));
+                            if (sPlayerMode && appObj != null)
+                                setField(at, "mInitialApplication", appObj);
+                        } else {
+                            say("DIRECTLAUNCH no makeApplication");
+                        }
+                    } catch (Throwable t) {
+                        say("DIRECTLAUNCH makeApplication: " + t);
+                        t.printStackTrace();
+                        if (sPlayerMode) {
+                            runAppJniHelper(appInfo, loaded);
+                            try {
+                                Field mf = findField(loaded.getClass(),
+                                        "mApplication");
+                                if (mf != null) {
+                                    mf.setAccessible(true);
+                                    mf.set(loaded, null);
+                                }
+                                Object instr2 = getField(at,
+                                        "mInstrumentation");
+                                if (instr2 == null) {
+                                    instr2 = Class.forName(
+                                            "android.app.Instrumentation")
+                                            .getDeclaredConstructor()
+                                            .newInstance();
+                                    setField(instr2, "mThread", at);
+                                    setField(at, "mInstrumentation", instr2);
+                                }
+                                Method ma2 = findMethod(loaded.getClass(),
+                                        "makeApplication", 2);
+                                if (ma2 != null) {
+                                    ma2.setAccessible(true);
+                                    Object appObj2 = ma2.invoke(loaded,
+                                            Boolean.FALSE, instr2);
+                                    say("DIRECTLAUNCH makeApplication retry -> "
+                                            + appObj2);
+                                    if (appObj2 != null)
+                                        setField(at, "mInitialApplication",
+                                                appObj2);
+                                }
+                            } catch (Throwable t2) {
+                                say("DIRECTLAUNCH makeApplication retry: "
+                                        + t2);
+                                t2.printStackTrace();
+                            }
+                        }
+                    }
                     Intent in = new Intent(Intent.ACTION_MAIN);
                     in.setClassName(pkg, act);
                     in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -596,13 +1874,31 @@ public class A11Bridge {
                         say("DIRECTLAUNCH null activity");
                         return;
                     }
-                    Method hr = findMethod(at.getClass(),
-                            "handleResumeActivity", 4);
-                    if (hr != null) {
-                        hr.setAccessible(true);
-                        hr.invoke(at, token, Boolean.FALSE,
-                                Boolean.FALSE, "a11");
-                        say("DIRECTLAUNCH handleResumeActivity ok");
+                    /* In the single-process player there is no real
+                     * WindowManagerService.  A failed resume must not prevent
+                     * us from rendering the decor view offscreen. */
+                    try {
+                        Method hr = findMethod(at.getClass(),
+                                "handleResumeActivity", 4);
+                        if (hr != null) {
+                            hr.setAccessible(true);
+                            hr.invoke(at, token, Boolean.FALSE,
+                                    Boolean.FALSE, "a11");
+                            say("DIRECTLAUNCH handleResumeActivity ok");
+                            scheduleIdleGc();
+                        }
+                    } catch (Throwable rt) {
+                        say("DIRECTLAUNCH resume non-fatal: " + rt);
+                        Throwable c = rt.getCause();
+                        int depth = 0;
+                        while (c != null && depth < 6) {
+                            say("DIRECTLAUNCH resume cause[" + depth + "]: "
+                                    + c);
+                            c = c.getCause();
+                            depth++;
+                        }
+                        if (rt.getCause() != null)
+                            rt.getCause().printStackTrace();
                     }
                     Object w = a.getClass().getMethod("getWindow")
                             .invoke(a);
@@ -652,7 +1948,14 @@ public class A11Bridge {
     }
 
     private static String stagedDataDir(String pkg) {
-        return "/accounts/devuser/a11art/root/data/data/" + pkg;
+        /* Use the container data root ($ANDROID_DATA) instead of the QNX
+         * root /data.  The BB10 player's data partition already exists and
+         * is writable; /data is only created by android_launcher, which is
+         * not part of the manual/on-demand A11 path. */
+        String root = System.getenv("ANDROID_DATA");
+        if (root == null || root.length() == 0)
+            root = "/data";
+        return root + "/data/" + pkg;
     }
 
     /* There is no PackageManager install for staged APKs, so the normal
@@ -670,6 +1973,12 @@ public class A11Bridge {
                 File d = new File(base, sub[i]);
                 if (!d.exists())
                     d.mkdirs();
+                /* The app child runs as a different uid than this probe.
+                 * The player data root is owned by 'apps'; make the staged
+                 * app dirs writable by the app uid. */
+                d.setReadable(true, false);
+                d.setWritable(true, false);
+                d.setExecutable(true, false);
             }
         } catch (Throwable t) {
             say("PREPARE dirs " + base + ": " + t);
@@ -679,7 +1988,29 @@ public class A11Bridge {
         app.dataDir = base;
         setField(app, "credentialProtectedDataDir", base);
         setField(app, "deviceProtectedDataDir", base);
-        app.nativeLibraryDir = base + "/lib";
+        /* installStagedPackage extracts native libraries into
+         * $ANDROID_DATA/app-lib/<pkg>, not data/<pkg>/lib.  Telegram's
+         * libtmessages.49.so must be discoverable by System.loadLibrary. */
+        String dataRoot = System.getenv("ANDROID_DATA");
+        if (dataRoot == null || dataRoot.length() == 0)
+            dataRoot = "/data";
+        File appLibRoot = new File(dataRoot, "app-lib");
+        if (!appLibRoot.exists())
+            appLibRoot.mkdirs();
+        appLibRoot.setReadable(true, false);
+        appLibRoot.setWritable(true, false);
+        appLibRoot.setExecutable(true, false);
+        File appLib = new File(dataRoot, "app-lib/" + pkg);
+        if (!appLib.exists())
+            appLib.mkdirs();
+        appLib.setReadable(true, false);
+        appLib.setWritable(true, false);
+        appLib.setExecutable(true, false);
+        if (appLib.isDirectory())
+            app.nativeLibraryDir = appLib.getAbsolutePath();
+        else
+            app.nativeLibraryDir = base + "/lib";
+        setField(app, "primaryCpuAbi", "armeabi-v7a");
         if (app.processName == null)
             app.processName = pkg;
         say("PREPARE pkg=" + pkg + " uid=" + app.uid
@@ -689,38 +2020,47 @@ public class A11Bridge {
     /* The app child's PackageManager is a fork-time copy and does not see
      * APKs staged after system_server started.  Parse the APK manifest
      * directly to obtain the ActivityInfo and ApplicationInfo. */
+    private static File indexedApkFor(String pkg) {
+        try {
+            java.io.BufferedReader r = new java.io.BufferedReader(
+                    new java.io.FileReader(
+                            "/accounts/devuser/a11art/root/app/index.txt"));
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] p = line.split("\\|");
+                if (p.length >= 3 && pkg.equals(p[0])) {
+                    File f = new File(p[2]);
+                    if (f.exists()) {
+                        r.close();
+                        return f;
+                    }
+                }
+            }
+            r.close();
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static File stagedApkFor(String pkg) {
+        File indexed = indexedApkFor(pkg);
+        if (indexed != null)
+            return indexed;
         int dot = pkg.lastIndexOf('.');
         String leaf = dot >= 0 ? pkg.substring(dot + 1) : pkg;
         File guess = new File("/accounts/devuser/a11art/root/app/"
                 + leaf + "/" + leaf + ".apk");
         if (guess.exists())
             return guess;
-        /* The installer names the directory after the last package segment,
-         * but fall back to scanning so renamed APKs still launch. */
-        File appDir = new File("/accounts/devuser/a11art/root/app");
-        File[] dirs = appDir.listFiles();
-        if (dirs != null) {
-            for (int i = 0; i < dirs.length; i++) {
-                File[] fs = dirs[i].isDirectory() ? dirs[i].listFiles() : null;
-                if (fs == null)
-                    continue;
-                for (int j = 0; j < fs.length; j++) {
-                    if (fs[j].getName().endsWith(".apk"))
-                        return fs[j];
-                }
-            }
-        }
         return null;
     }
 
     private static ActivityInfo parseStagedActivityInfo(String pkg, String act) {
         try {
             java.util.ArrayList<File> apks = new java.util.ArrayList<File>();
-            File fixed = new File(
-                    "/accounts/devuser/a11art/root/app/MapProbe/MapProbe.apk");
-            if (fixed.exists())
-                apks.add(fixed);
+            File indexed = indexedApkFor(pkg);
+            if (indexed != null)
+                apks.add(indexed);
             int dot = pkg.lastIndexOf('.');
             String leaf = dot >= 0 ? pkg.substring(dot + 1) : pkg;
             File guess = new File("/accounts/devuser/a11art/root/app/"
@@ -748,12 +2088,18 @@ public class A11Bridge {
             for (int i = 0; i < apks.size(); i++) {
                 File f = apks.get(i);
                 try {
+                    say("PARSE try " + f.getAbsolutePath()
+                            + " size=" + f.length());
                     Object p = parse.invoke(pp, f, 0);
-                    if (p == null)
+                    if (p == null) {
+                        say("PARSE null " + f.getName());
                         continue;
+                    }
                     String pn = (String) getField(p, "packageName");
-                    if (!pkg.equals(pn))
+                    if (!pkg.equals(pn)) {
+                        say("PARSE pkg " + f.getName() + " -> " + pn);
                         continue;
+                    }
                     ApplicationInfo app =
                             (ApplicationInfo) getField(p, "applicationInfo");
                     List<?> acts = (List<?>) getField(p, "activities");
@@ -776,8 +2122,10 @@ public class A11Bridge {
                         }
                         break;
                     }
-                    if (ai == null)
+                    if (ai == null) {
+                        say("PARSE no activity in " + f.getName());
                         continue;
+                    }
                     if (app != null) {
                         app.sourceDir = f.getAbsolutePath();
                         app.publicSourceDir = f.getAbsolutePath();
@@ -795,6 +2143,34 @@ public class A11Bridge {
             }
         } catch (Throwable t) {
             say("PARSE staged: " + t);
+        }
+        /* The official Telegram APK has a ZIP layout that PackageParser's
+         * AssetManager rejects even though the payload is valid.  Build the
+         * ActivityInfo from the staged index; LoadedApk reads the APK itself.
+         * The Application class still comes from the APK when PackageParser
+         * succeeds; this path is only for large/oddly-packed APKs. */
+        try {
+            File indexed = indexedApkFor(pkg);
+            if (indexed != null && act != null && act.length() > 0) {
+                ApplicationInfo app = new ApplicationInfo();
+                app.packageName = pkg;
+                app.sourceDir = indexed.getAbsolutePath();
+                app.publicSourceDir = app.sourceDir;
+                app.processName = pkg;
+                app.targetSdkVersion = 30;
+                app.minSdkVersion = 23;
+                prepareStagedAppInfo(app, pkg);
+                ActivityInfo ai = new ActivityInfo();
+                ai.name = act;
+                ai.packageName = pkg;
+                ai.applicationInfo = app;
+                ai.exported = true;
+                ai.enabled = true;
+                say("PARSE synthetic apk=" + app.sourceDir + " act=" + act);
+                return ai;
+            }
+        } catch (Throwable t) {
+            say("PARSE synthetic: " + t);
         }
         return null;
     }
@@ -863,9 +2239,28 @@ public class A11Bridge {
         t.start();
     }
 
+    private static void setDexoptProperties() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Method set = sp.getMethod("set", String.class, String.class);
+            String[] keys = {
+                    "pm.dexopt.install",
+                    "pm.dexopt.first-boot",
+                    "pm.dexopt.boot",
+                    "pm.dexopt.bg-dexopt"
+            };
+            for (int i = 0; i < keys.length; i++)
+                set.invoke(null, keys[i], "verify");
+            say("DEXOPT properties set verify");
+        } catch (Throwable t) {
+            say("DEXOPT properties: " + t);
+        }
+    }
+
     public static synchronized void startServer() {
         if (sServerStarted) return;
         sServerStarted = true;
+        setDexoptProperties();
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -886,6 +2281,14 @@ public class A11Bridge {
             startLaunchWatcher();
         } catch (Throwable t2) {
             say("launch watcher start: " + t2);
+        }
+        /* The manifest watcher runs in the a11.home app child, not here:
+         * PackageParser/PM can block on the system_server's PM lock while
+         * Home is starting.  The app child has a normal Context/PM. */
+        try {
+            startUidRecordPrecreate();
+        } catch (Throwable t2) {
+            say("uidrec precreate start: " + t2);
         }
     }
 
@@ -998,6 +2401,158 @@ public class A11Bridge {
         }
     }
 
+    /* The Home/app processes are forked directly by the probe, so AMS never
+     * creates a UidRecord for them.  ProcessList.incrementProcStateSeq...
+     * dereferences that record when the first activity starts; without this
+     * pre-create the system_server dies in android.display. */
+    private static int homeUid() {
+        try {
+            Context ctx = systemContext();
+            if (ctx != null) {
+                PackageInfo pi = ctx.getPackageManager()
+                        .getPackageInfo("a11.home", 0);
+                if (pi != null && pi.applicationInfo != null)
+                    return pi.applicationInfo.uid;
+            }
+        } catch (Throwable ignored) {
+        }
+        /* a11.home is the sixth app in the lean image (u0a6). */
+        return 10006;
+    }
+
+    private static Object processRecordForPid(Object am, int pid) {
+        try {
+            Field f = findField(am.getClass(), "mPidsSelfLocked");
+            if (f == null)
+                return null;
+            f.setAccessible(true);
+            Object map = f.get(am);
+            if (map == null)
+                return null;
+            try {
+                Method g = map.getClass().getDeclaredMethod("get", int.class);
+                g.setAccessible(true);
+                return g.invoke(map, pid);
+            } catch (NoSuchMethodException e) {
+                Method g = map.getClass().getDeclaredMethod("get",
+                        Object.class);
+                g.setAccessible(true);
+                return g.invoke(map, pid);
+            }
+        } catch (Throwable t) {
+            say("UIDREC process pid=" + pid + ": " + t);
+            return null;
+        }
+    }
+
+    private static void ensureUidRecord(Object am, int uid) {
+        ensureUidRecord(am, uid, -1);
+    }
+
+    private static Object ensureUidRecord(Object am, int uid, int pid) {
+        if (am == null || uid <= 0)
+            return null;
+        try {
+            Object pl = getField(am, "mProcessList");
+            if (pl == null) {
+                say("UIDREC no mProcessList");
+                return null;
+            }
+            Object active = getField(pl, "mActiveUids");
+            if (active == null) {
+                say("UIDREC no ActiveUids");
+                return null;
+            }
+            Method get = active.getClass().getDeclaredMethod("get",
+                    int.class);
+            get.setAccessible(true);
+            Object rec = get.invoke(active, uid);
+            if (rec == null) {
+                ClassLoader cl = am.getClass().getClassLoader();
+                Class<?> ur = Class.forName("com.android.server.am.UidRecord",
+                        false, cl);
+                Constructor<?> ctor = ur.getDeclaredConstructor(int.class);
+                ctor.setAccessible(true);
+                rec = ctor.newInstance(uid);
+                setField(rec, "uid", Integer.valueOf(uid));
+                setField(rec, "numProcs", Integer.valueOf(1));
+                setField(rec, "idle", Boolean.FALSE);
+                setField(rec, "hasInternetPermission", Boolean.TRUE);
+                Method put = active.getClass().getDeclaredMethod("put",
+                        int.class, ur);
+                put.setAccessible(true);
+                put.invoke(active, uid, rec);
+                say("UIDREC created uid=" + uid);
+            } else {
+                setField(rec, "uid", Integer.valueOf(uid));
+            }
+            setUidRecordOnProcesses(am, uid, rec);
+            if (pid > 0) {
+                Object app = processRecordForPid(am, pid);
+                if (app != null)
+                    setField(app, "uidRecord", rec);
+            }
+            return rec;
+        } catch (Throwable t) {
+            say("UIDREC uid=" + uid + ": " + t);
+            return null;
+        }
+    }
+
+    private static void setUidRecordOnProcesses(Object am, int uid,
+            Object rec) {
+        try {
+            Object pl = getField(am, "mProcessList");
+            Object lru = getField(pl, "mLruProcesses");
+            if (!(lru instanceof List))
+                return;
+            List<?> list = (List<?>) lru;
+            for (int i = 0; i < list.size(); i++) {
+                Object p = list.get(i);
+                Object u = getField(p, "uid");
+                if (u instanceof Integer
+                        && ((Integer) u).intValue() == uid) {
+                    setField(p, "uidRecord", rec);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void startUidRecordPrecreate() {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < 1800; i++) {
+                    try {
+                        Object am = FakeServiceManager.peek("activity");
+                        if (am != null
+                                && am instanceof Binder
+                                && !am.getClass().getName().endsWith(
+                                        "DeferredBinder")) {
+                            ensureUidRecord(am, 10006);
+                            int u = homeUid();
+                            if (u > 0 && u != 10006)
+                                ensureUidRecord(am, u);
+                        } else if (i % 40 == 0) {
+                            say("UIDREC wait "
+                                    + (am == null ? "null"
+                                            : am.getClass().getName()));
+                        }
+                    } catch (Throwable e) {
+                        say("UIDREC precreate: " + e);
+                    }
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        }, "a11-uidrec");
+        t.setDaemon(true);
+        t.start();
+    }
+
     /* Called by the native server reader after it parses "ATTACH <pid>".
      * Returns 1 when the connection should be kept for later app-side
      * commands (e.g. directLaunch), 0 when it can be closed. */
@@ -1039,6 +2594,7 @@ public class A11Bridge {
             }
             m.setAccessible(true);
             long startSeq = processStartSeq(am, pid);
+            ensureUidRecord(am, sRecordUid, pid);
             for (int attempt = 0; attempt < 60; attempt++) {
                 try {
                     Object r = m.invoke(am, thread, pid, sRecordUid, startSeq);
@@ -1331,6 +2887,10 @@ public class A11Bridge {
                         }
                     }
                     say("startAttach appThread=" + sAppThread);
+                    if (sPlayerMode) {
+                        say("startAttach player: local AMS, no system_server bridge");
+                        return;
+                    }
                     int rc = nativeAttachBridge(Process.myPid(), currentProcessName());
                     say("nativeAttachBridge rc=" + rc);
                 } catch (Throwable t) {
@@ -1357,13 +2917,27 @@ public class A11Bridge {
             say("INPROC skip proc=" + proc);
             return;
         }
+        try {
+            startManifestWatcher();
+        } catch (Throwable t2) {
+            say("MANIFEST watcher start: " + t2);
+        }
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
                 String last = "";
                 int poll = 0;
-                say("INPROC watcher started pid=" + Process.myPid());
+                boolean ams = forceAms();
+                say("INPROC watcher started pid=" + Process.myPid()
+                        + " ams=" + ams);
                 for (;;) {
+                    if (ams) {
+                        try {
+                            Thread.sleep(500);
+                        } catch (InterruptedException ignored) {
+                        }
+                        continue;
+                    }
                     try {
                         String uri = readLaunchUri();
                         if ((poll++ % 20) == 0) {
@@ -1375,6 +2949,10 @@ public class A11Bridge {
                             last = uri;
                             say("INPROC uri=" + uri);
                             String decoded = URLDecoder.decode(uri, "UTF-8");
+                            if (decoded.startsWith("a11-install://")) {
+                                say("INPROC skip install request");
+                                continue;
+                            }
                             String rest = decoded.startsWith("android://")
                                     ? decoded.substring("android://".length())
                                     : decoded;
@@ -1409,6 +2987,34 @@ public class A11Bridge {
     }
 
     private static boolean sInputStarted;
+
+    private static volatile boolean sGcScheduled;
+
+    /* The first touch allocates MotionEvents and can trigger a GC while the
+     * main thread is inside dispatchTouchEvent.  ART's suspend-all then times
+     * out on QNX ("Thread suspension timed out: main") and aborts the app.
+     * Run one GC while the app is idle right after resume, so a later tap has
+     * free heap and does not need a collection mid-dispatch. */
+    private static void scheduleIdleGc() {
+        if (sGcScheduled)
+            return;
+        sGcScheduled = true;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(8000);
+                    say("IDLEGC begin");
+                    System.gc();
+                    say("IDLEGC done");
+                } catch (Throwable e) {
+                    say("IDLEGC " + e);
+                }
+            }
+        }, "a11-idle-gc");
+        t.setDaemon(true);
+        t.start();
+    }
 
     private static void startInput() {
         if (sInputStarted)
@@ -1491,6 +3097,95 @@ public class A11Bridge {
     /* Tell the native app-child watchdog that a direct launch is a valid
      * app lifecycle even though bindApplication never runs. */
     private static native void nativeMarkAttached();
+
+    /* Explicitly run JNI_OnLoad for an app native library.  The reserved-
+     * address loader used by this runtime does not always invoke it. */
+    private static native void nativeJniOnLoad(String path);
+
+    private static native void nativeRegisterJniHelper(Class<?> helper);
+
+    private static native long nativeOpenNativeLibrary(String path,
+            ClassLoader loader, String searchPath);
+
+    private static native void nativeSetSourceDir(String dir);
+
+    private static native void nativeSetLibraryPath(String path);
+
+    private static void runAppJniHelper(ApplicationInfo ai, Object loaded) {
+        if (!sPlayerMode || ai == null || loaded == null)
+            return;
+        try {
+            File jar = new File("/accounts/devuser/a11art/a11helper.jar");
+            if (!jar.exists()) {
+                say("JNIHELPER jar missing");
+                return;
+            }
+            ClassLoader parent = (ClassLoader) loaded.getClass()
+                    .getMethod("getClassLoader").invoke(loaded);
+            dalvik.system.DexClassLoader dcl =
+                    new dalvik.system.DexClassLoader(
+                            jar.getAbsolutePath(),
+                            ai.dataDir + "/code_cache",
+                            ai.nativeLibraryDir, parent);
+            Class<?> hc = Class.forName("a11.JniHelper", true, dcl);
+            nativeRegisterJniHelper(hc);
+            Method run = hc.getMethod("run", String.class);
+            String[] dirs = new String[] {
+                    ai.nativeLibraryDir,
+                    ai.dataDir == null ? null : ai.dataDir + "/files/lib"
+            };
+            for (int i = 0; i < dirs.length; i++) {
+                if (dirs[i] == null)
+                    continue;
+                File[] fs = new File(dirs[i]).listFiles();
+                if (fs == null)
+                    continue;
+                for (int j = 0; j < fs.length; j++) {
+                    if (!fs[j].getName().endsWith(".so"))
+                        continue;
+                    String fname = fs[j].getName();
+                    try {
+                        Object r = run.invoke(null,
+                                fs[j].getAbsolutePath());
+                        say("JNIHELPER run " + fname + " -> " + r);
+                    } catch (InvocationTargetException e) {
+                        say("JNIHELPER run " + fname + ": "
+                                + e.getCause());
+                    }
+                }
+            }
+            say("JNIHELPER done");
+        } catch (Throwable t) {
+            say("JNIHELPER: " + t);
+            t.printStackTrace();
+        }
+    }
+
+    private static void jniOnLoadNativeLibraries(ApplicationInfo ai) {
+        if (!sPlayerMode || ai == null)
+            return;
+        String[] dirs = new String[] {
+                ai.nativeLibraryDir,
+                ai.dataDir == null ? null : ai.dataDir + "/files/lib"
+        };
+        for (int i = 0; i < dirs.length; i++) {
+            if (dirs[i] == null)
+                continue;
+            File[] fs = new File(dirs[i]).listFiles();
+            if (fs == null)
+                continue;
+            for (int j = 0; j < fs.length; j++) {
+                if (!fs[j].getName().endsWith(".so"))
+                    continue;
+                try {
+                    say("JNI_ONLOAD call " + fs[j].getAbsolutePath());
+                    nativeJniOnLoad(fs[j].getAbsolutePath());
+                } catch (Throwable t) {
+                    say("JNI_ONLOAD " + fs[j].getName() + ": " + t);
+                }
+            }
+        }
+    }
 
     private static boolean sDisplayStarted;
     private static final AtomicBoolean sRenderQueued = new AtomicBoolean();
@@ -1853,8 +3548,8 @@ public class A11Bridge {
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
-                final int w = 1440;
-                final int h = 1440;
+                final int w = FRAME_W;
+                final int h = FRAME_H;
                 final int[] pixels = new int[w * h];
                 try {
                     say("DISPLAY init rc=" + nativeDisplayInit());
@@ -2528,7 +4223,188 @@ public class A11Bridge {
         }
     }
 
+    private static String resolveActivity(String pkg, String act) {
+        if (act != null && act.length() > 0)
+            return act;
+        try {
+            ActivityInfo ai = parseStagedActivityInfo(pkg, null);
+            if (ai != null && ai.name != null && ai.name.length() > 0)
+                return ai.name;
+        } catch (Throwable t) {
+            say("PLAYER resolveActivity: " + t);
+        }
+        return act;
+    }
+
+    /* Seed the ActivityThread state that handleBindApplication normally
+     * creates, without booting system_server. */
+    private static void preparePlayerBind(Object at, ApplicationInfo appInfo) {
+        try {
+            Class<?> dc = Class.forName("android.app.ActivityThread$AppBindData");
+            Constructor<?> ctor = dc.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            Object data = ctor.newInstance();
+            setField(data, "processName", appInfo.processName != null
+                    ? appInfo.processName : appInfo.packageName);
+            setField(data, "appInfo", appInfo);
+            Object cfg = Class.forName("android.content.res.Configuration")
+                    .getDeclaredConstructor().newInstance();
+            setField(data, "config", cfg);
+            Object compat = Class.forName(
+                    "android.content.res.CompatibilityInfo")
+                    .getField("DEFAULT_COMPATIBILITY_INFO").get(null);
+            setField(data, "compatInfo", compat);
+            setField(data, "debugMode", Boolean.FALSE);
+            setField(data, "enableBinderTracking", Boolean.FALSE);
+            setField(data, "trackAllocation", Boolean.FALSE);
+            setField(data, "restrictedBackupMode", Boolean.FALSE);
+            setField(data, "persistent", Boolean.FALSE);
+            setField(at, "mBoundApplication", data);
+            setField(at, "mConfiguration", cfg);
+            setField(at, "mCompatConfiguration", cfg);
+            say("PLAYERBIND app=" + appInfo.packageName
+                    + " cls=" + appInfo.className);
+        } catch (Throwable t) {
+            say("PLAYERBIND: " + t);
+        }
+    }
+
+    /* Start the single-process app player.  There is no system_server and no
+     * zygote: ActivityThread.main() attaches to the local fake AMBinder, and
+     * the launch watcher drives the target Activity directly. */
+    public static synchronized void startPlayer() {
+        if (sPlayerStarted)
+            return;
+        sPlayerStarted = true;
+        sPlayerMode = true;
+        say("PLAYER start pid=" + Process.myPid());
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object at = null;
+                    for (int i = 0; i < 900; i++) {
+                        at = currentActivityThread();
+                        if (at != null && Looper.getMainLooper() != null)
+                            break;
+                        try {
+                            Thread.sleep(100);
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
+                    say("PLAYER thread at=" + at + " looper="
+                            + Looper.getMainLooper());
+                    if (at == null)
+                        return;
+                    Object instr = Class.forName("android.app.Instrumentation")
+                            .getDeclaredConstructor().newInstance();
+                    setField(instr, "mThread", at);
+                    setField(at, "mInstrumentation", instr);
+                    Object cfg = Class.forName(
+                            "android.content.res.Configuration")
+                            .getDeclaredConstructor().newInstance();
+                    setField(at, "mConfiguration", cfg);
+                    setField(at, "mCompatConfiguration", cfg);
+                    Field pf = findField(at.getClass(), "mProfiler");
+                    if (pf != null) {
+                        pf.setAccessible(true);
+                        if (pf.get(at) == null) {
+                            Class<?> pcls = Class.forName(
+                                    "android.app.ActivityThread$Profiler");
+                            Constructor<?> pc = pcls.getDeclaredConstructor();
+                            pc.setAccessible(true);
+                            pf.set(at, pc.newInstance());
+                        }
+                    }
+                    startInput();
+                    startLaunchWatcher();
+                    if ("1".equals(System.getenv("A11_TRACE_MAIN"))) {
+                        Thread ts = new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                while (true) {
+                                    try {
+                                        Thread mt = Looper.getMainLooper()
+                                                .getThread();
+                                        StackTraceElement[] st =
+                                                mt.getStackTrace();
+                                        StringBuilder sb = new StringBuilder();
+                                        int n = Math.min(st.length, 7);
+                                        for (int i = 0; i < n; i++)
+                                            sb.append(st[i].toString())
+                                                    .append(" <- ");
+                                        say("MAINTOP " + sb);
+                                    } catch (Throwable ignored) {
+                                    }
+                                    try {
+                                        Thread.sleep(250);
+                                    } catch (InterruptedException ignored) {
+                                    }
+                                }
+                            }
+                        }, "a11-main-trace");
+                        ts.setDaemon(true);
+                        ts.start();
+                    }
+                    say("PLAYER ready");
+                } catch (Throwable t) {
+                    say("PLAYER start: " + t);
+                    t.printStackTrace();
+                }
+            }
+        }, "a11-player-start");
+        t.setDaemon(true);
+        t.start();
+    }
+
     public static void runMain() {
+        if (sPlayerMode) {
+            say("PLAYER runMain direct");
+            try {
+                A11FakeKeyStore.install();
+            } catch (Throwable t) {
+                say("PLAYER keystore install threw " + t);
+            }
+            try {
+                String md = System.getenv("A11_MANIFEST_DIR");
+                if (md != null && md.length() > 0) {
+                    String mid = System.getenv("A11_MANIFEST_ID");
+                    say("MANIFEST TEST dir=" + md);
+                    String mres = generateManifestForDir(md);
+                    say("MANIFEST TEST result=" + mres);
+                    if (mid != null && mid.length() > 0) {
+                        writeTextFile(new File(
+                                "/dev/shmem/a11_manifest_response"),
+                                "id=" + mid + "\nresult=" + mres + "\n");
+                    }
+                    if ("1".equals(System.getenv("A11_MANIFEST_ONLY"))) {
+                        say("MANIFEST ONLY exit");
+                        System.exit(0);
+                    }
+                }
+            } catch (Throwable t) {
+                say("MANIFEST TEST threw " + t);
+            }
+            try {
+                Class<?> at = Class.forName("android.app.ActivityThread");
+                Method m = at.getMethod("main", String[].class);
+                m.invoke(null, (Object) new String[0]);
+                say("PLAYER MAIN returned");
+            } catch (InvocationTargetException e) {
+                say("PLAYER MAIN threw " + e.getCause());
+                if (e.getCause() != null)
+                    e.getCause().printStackTrace();
+            } catch (Throwable t) {
+                say("PLAYER MAIN failed " + t);
+                t.printStackTrace();
+            }
+            while (true) {
+                try {
+                    Thread.sleep(60000);
+                } catch (InterruptedException ignored) {
+                }
+            }
+        }
         try {
             Class.forName("android.view.View");
             say("VIEW init ok pid=" + Process.myPid());
@@ -2675,9 +4551,34 @@ public class A11Bridge {
                         } catch (Throwable ignored) {
                         }
                     }
+                    if ((cn == null || cn.getPackageName() == null)
+                            && sTargetPackage != null) {
+                        cn = new ComponentName(sTargetPackage,
+                                sTargetActivity == null ? "" : sTargetActivity);
+                        say("PM fallback target " + cn);
+                    }
                     ActivityInfo ai = cn == null || cn.getPackageName() == null
                             ? null : parseStagedActivityInfo(
                                     cn.getPackageName(), cn.getClassName());
+                    if (ai == null && cn != null
+                            && cn.getPackageName() != null
+                            && cn.getClassName() != null) {
+                        /* PackageParser can reject some modern APK manifests
+                         * (SkyTube hits a null lastIndexOf).  ActivityThread
+                         * only needs the activity/application identity and
+                         * config flags, so synthesize it from the index. */
+                        ai = new ActivityInfo();
+                        ai.name = cn.getClassName();
+                        ai.packageName = cn.getPackageName();
+                        /* Do not ship ApplicationInfo through this binder:
+                         * AppCompat only reads ActivityInfo flags, and the
+                         * nested ApplicationInfo parcel is what crashes the
+                         * native Parcel reader on this runtime. */
+                        ai.applicationInfo = null;
+                        ai.exported = true;
+                        ai.enabled = true;
+                        say("PM synthetic ActivityInfo " + ai.name);
+                    }
                     if (reply != null) {
                         reply.writeNoException();
                         if (ai != null) {
@@ -2892,17 +4793,17 @@ public class A11Bridge {
                     Class<?> dic = Class.forName("android.view.DisplayInfo");
                     Object di = dic.newInstance();
                     setInt(dic, di, "displayId", 0);
-                    setInt(dic, di, "logicalWidth", 1440);
-                    setInt(dic, di, "logicalHeight", 1440);
-                    setInt(dic, di, "appWidth", 1440);
-                    setInt(dic, di, "appHeight", 1440);
+                    setInt(dic, di, "logicalWidth", FRAME_W);
+                    setInt(dic, di, "logicalHeight", FRAME_H);
+                    setInt(dic, di, "appWidth", FRAME_W);
+                    setInt(dic, di, "appHeight", FRAME_H);
                     setInt(dic, di, "logicalDensityDpi", 320);
                     setInt(dic, di, "physicalXDpi", 320);
                     setInt(dic, di, "physicalYDpi", 320);
-                    setInt(dic, di, "smallestNominalAppWidth", 1440);
-                    setInt(dic, di, "smallestNominalAppHeight", 1440);
-                    setInt(dic, di, "largestNominalAppWidth", 1440);
-                    setInt(dic, di, "largestNominalAppHeight", 1440);
+                    setInt(dic, di, "smallestNominalAppWidth", FRAME_W);
+                    setInt(dic, di, "smallestNominalAppHeight", FRAME_H);
+                    setInt(dic, di, "largestNominalAppWidth", FRAME_W);
+                    setInt(dic, di, "largestNominalAppHeight", FRAME_H);
                     setInt(dic, di, "rotation", 0);
                     try {
                         Field nf = findField(dic, "name");
@@ -2962,6 +4863,8 @@ public class A11Bridge {
     public static synchronized void installApp() {
         if (sAppInstalled) return;
         sAppInstalled = true;
+        sPlayerMode = "1".equals(System.getenv("A11_PLAYER"));
+        say("INSTALLAPP player=" + sPlayerMode);
         installUncaughtHandler();
         /* The app child inherits the zygote/system_server ServiceManager
          * singleton and cache across fork().  That singleton is a real
@@ -3085,7 +4988,7 @@ public class A11Bridge {
             IBinder zero = new ZeroBinder();
             String[] zeros = {"network_management", "mount", "connectivity",
                     "permissionmgr", "platform_compat", "window", "permission",
-                    "statusbar", "input", "appops"};
+                    "statusbar", "input", "appops", "trust", "fingerprint"};
             for (int i = 0; i < zeros.length; i++) {
                 if (o instanceof Map) {
                     ((Map) o).put(zeros[i], zero);
@@ -3169,12 +5072,20 @@ public class A11Bridge {
                     } catch (InterruptedException ignored) {
                     }
                     try {
-                        Thread mt = Looper.getMainLooper().getThread();
-                        say("A11MAIN pid=" + Process.myPid() + " state="
-                                + mt.getState());
-                        StackTraceElement[] st = mt.getStackTrace();
-                        for (int i = 0; i < st.length; i++) {
-                            say("A11MAIN   at " + st[i]);
+                        java.util.Map<Thread, StackTraceElement[]> all =
+                                Thread.getAllStackTraces();
+                        for (java.util.Map.Entry<Thread, StackTraceElement[]> e
+                                : all.entrySet()) {
+                            if (!"main".equals(e.getKey().getName()))
+                                continue;
+                            Thread mt = e.getKey();
+                            say("A11MAIN pid=" + Process.myPid()
+                                    + " state=" + mt.getState()
+                                    + " looper=" + Looper.getMainLooper());
+                            StackTraceElement[] st = e.getValue();
+                            for (int i = 0; i < st.length; i++) {
+                                say("A11MAIN   at " + st[i]);
+                            }
                         }
                     } catch (Throwable t) {
                         say("A11MAIN dump: " + t);
@@ -3226,6 +5137,81 @@ public class A11Bridge {
                 }
             } catch (Throwable t) {
                 say("SETTINGS prime: " + t);
+            }
+            /* Settings$NameValueCache normally queries the "settings"
+             * ContentProvider.  There is no provider process in the player,
+             * and the fabricated ContentProviderHolder path leaves the
+             * provider null.  Install an in-process IContentProvider proxy
+             * that returns an empty Bundle for every call, so Settings and
+             * DeviceConfig see empty/default values instead of throwing. */
+            try {
+                Class<?> ipc = Class.forName("android.content.IContentProvider");
+                Object provider = Proxy.newProxyInstance(
+                        ipc.getClassLoader(), new Class<?>[] { ipc },
+                        new InvocationHandler() {
+                            @Override
+                            public Object invoke(Object proxy, Method method,
+                                                 Object[] args) {
+                                if ("call".equals(method.getName())) {
+                                    Bundle b = new Bundle();
+                                    b.putSerializable("value",
+                                            new HashMap<String, String>());
+                                    return b;
+                                }
+                                Class<?> rt = method.getReturnType();
+                                if (rt == boolean.class)
+                                    return Boolean.FALSE;
+                                if (rt == int.class)
+                                    return Integer.valueOf(0);
+                                if (rt == long.class)
+                                    return Long.valueOf(0);
+                                return null;
+                            }
+                        });
+                String[] snames = {
+                    "android.provider.Settings$Global",
+                    "android.provider.Settings$System",
+                    "android.provider.Settings$Secure",
+                    "android.provider.Settings$Config"
+                };
+                int sn = 0;
+                for (int si = 0; si < snames.length; si++) {
+                    try {
+                        Class<?> sc = Class.forName(snames[si]);
+                        Field[] sfs = sc.getDeclaredFields();
+                        for (int sj = 0; sj < sfs.length; sj++) {
+                            Field sf = sfs[sj];
+                            if (!java.lang.reflect.Modifier.isStatic(
+                                    sf.getModifiers()))
+                                continue;
+                            sf.setAccessible(true);
+                            Object nvc = sf.get(null);
+                            if (nvc == null ||
+                                !nvc.getClass().getName().equals(
+                                    "android.provider.Settings$NameValueCache"))
+                                continue;
+                            Field ph = findField(nvc.getClass(),
+                                    "mProviderHolder");
+                            if (ph == null)
+                                continue;
+                            ph.setAccessible(true);
+                            Object holder = ph.get(nvc);
+                            if (holder == null)
+                                continue;
+                            Field cp = findField(holder.getClass(),
+                                    "mContentProvider");
+                            if (cp == null)
+                                continue;
+                            cp.setAccessible(true);
+                            cp.set(holder, provider);
+                            sn++;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                say("SETTINGS provider proxy n=" + sn);
+            } catch (Throwable t) {
+                say("SETTINGS provider proxy: " + t);
             }
             try {
                 Field rf = findField(Class.forName("android.view.ThreadedRenderer"),

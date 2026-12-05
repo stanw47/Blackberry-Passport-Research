@@ -1,0 +1,12 @@
+﻿arm-none-eabi-gcc.exe : c:/program files (x86)/arm gnu toolchain arm-none-eabi/12.2 
+mpacbti-rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/bin/ld.exe: cannot open linker script file 
+C:\Users\Stanley Williamson\Desktop\Blackberry-Classic-Research\ws1\hide_slots.map -LC:\Users\Stanley 
+Williamson\Desktop\Blackberry-Classic-Research\ws1\build -LC:\Users\Stanley 
+Williamson\Desktop\Blackberry-Classic-Research\sysroot\target\lib -Wl: No such file or directory
+At line:1 char:1691
++ ... +"$lgdir",'-lgcc'); & "$bin\arm-none-eabi-gcc.exe" @args 2>&1 | Out-F ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (c:/program file...le or directory:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+collect2.exe: error: ld returned 1 exit status

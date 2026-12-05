@@ -1,0 +1,11 @@
+﻿arm-none-eabi-gcc.exe : C:\Users\Stanley 
+Williamson\Desktop\Blackberry-Passport-Research\tools\a11-player\binder-resmgr\client_test.c:15:13: warning: 'out' 
+defined but not used [-Wunused-function]
+At line:1 char:757
++ ... t -First 4; & "$bin\arm-none-eabi-gcc.exe" @cflags -I $q -I $d "$d\cl ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Stanle...nused-function]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   15 | static void out(const char *s)
+      |             ^~~

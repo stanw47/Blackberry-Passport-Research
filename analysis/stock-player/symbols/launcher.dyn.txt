@@ -1,0 +1,27 @@
+﻿
+Dynamic section at offset 0x994ec contains 24 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libpps.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libtp.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x00000019 (INIT_ARRAY)                 0x98b68
+ 0x0000001b (INIT_ARRAYSZ)               4 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0x98b6c
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x180
+ 0x00000005 (STRTAB)                     0x530c
+ 0x00000006 (SYMTAB)                     0x172c
+ 0x0000000a (STRSZ)                      16234 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0x995cc
+ 0x00000002 (PLTRELSZ)                   1696 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0xad48
+ 0x00000011 (REL)                        0x9278
+ 0x00000012 (RELSZ)                      6864 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x00000018 (BIND_NOW)                   
+ 0x6ffffffb (FLAGS_1)                    Flags: NOW
+ 0x6ffffffa (RELCOUNT)                   846
+ 0x00000000 (NULL)                       0x0

@@ -37,24 +37,33 @@ static screen_context_t g_ctx;
 static screen_window_t g_win;
 static screen_session_t g_sess;
 
-static void fill_argb(screen_buffer_t buf, const int *pixels, int w, int h)
+static void fill_argb(screen_buffer_t buf, const int *pixels,
+                      int sw, int sh, int dw, int dh)
 {
     char *ptr = NULL;
     int stride = 0;
     int x, y;
+    if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0)
+        return;
     if (screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER,
                                       (void **)&ptr) != 0 || !ptr)
         return;
     if (screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
                                       &stride) != 0 || stride <= 0)
         return;
-    for (y = 0; y < h; y++) {
+    for (y = 0; y < dh; y++) {
+        int sy = (int)((long long)y * sh / dh);
         uint32_t *dst = (uint32_t *)(ptr + (size_t)y * (size_t)stride);
-        const int *src = pixels + (size_t)y * (size_t)w;
-        for (x = 0; x < w; x++) {
-            uint32_t v = (uint32_t)src[x];
-            dst[x] = (v & 0xFF00FF00u) |
+        const int *src = pixels + (size_t)sy * (size_t)sw;
+        for (x = 0; x < dw; x++) {
+            int sx = (int)((long long)x * sw / dw);
+            uint32_t v = (uint32_t)src[sx];
+            /* Always post an opaque card frame.  The A11 hwui surface can
+             * carry alpha=0 in the high byte; preserving it makes the whole
+             * card transparent/black even though the RGB frame is valid. */
+            dst[x] = 0xFF000000u |
                      ((v & 0x00FF0000u) >> 16) |
+                     (v & 0x0000FF00u) |
                      ((v & 0x000000FFu) << 16);
         }
     }
@@ -74,11 +83,11 @@ static int post_current(const int *pixels, int w, int h)
     if (screen_get_window_property_pv(g_win, SCREEN_PROPERTY_RENDER_BUFFERS,
                                       (void **)&buf) != 0 || !buf)
         return -2;
-    fill_argb(buf, pixels, w, h);
+    fill_argb(buf, pixels, w, h, A11D_W, A11D_H);
     rect[0] = 0;
     rect[1] = 0;
-    rect[2] = w;
-    rect[3] = h;
+    rect[2] = A11D_W;
+    rect[3] = A11D_H;
     rc = screen_post_window(g_win, buf, 1, rect, 0);
     {
         int vis = -1, vis2 = -1, idle = -1;
@@ -94,8 +103,8 @@ static int post_current(const int *pixels, int w, int h)
         }
         screen_set_window_property_iv(g_win, SCREEN_PROPERTY_IDLE_MODE,
                                       &idle_mode);
-        printf("posted %dx%d rc=%d vis=%d vis2=%d idle=%d sum=%llu\n",
-               w, h, rc, vis, vis2, idle, psum);
+        printf("posted %dx%d -> %dx%d rc=%d vis=%d vis2=%d idle=%d sum=%llu\n",
+               w, h, A11D_W, A11D_H, rc, vis, vis2, idle, psum);
         fflush(stdout);
     }
     return rc;
@@ -104,7 +113,12 @@ static int post_current(const int *pixels, int w, int h)
 static volatile int g_win_x;
 static volatile int g_win_y;
 static volatile int g_input_logged;
-static volatile int g_zorder = 1000;
+static volatile int g_zorder = 30000;
+/* Frame-ingest port.  Stock player daemon owns 4470/4471; a new unsigned
+ * player app gets its own base port so both can coexist. */
+static int g_port = A11D_PORT;
+static volatile int g_frame_w = A11D_W;
+static volatile int g_frame_h = A11D_H;
 
 /* The visible child is also the touch surface.  Attach a Screen multi-touch
  * session to it instead of relying on the stock 4.3 player's input focus.
@@ -197,18 +211,64 @@ static void claim_group_focus(void)
 }
 
 static volatile int g_shell_joined;
+static char g_shell_group[160];
+static int g_player_mode;
+
+static void make_world_writable(const char *path)
+{
+    /* The stock shell runs as a different app uid (100121000) than the
+     * player (apps/100111000).  The 4.3 core created control/status 0666;
+     * without that the shell's launch write fails and the card sits at 80%. */
+    if (chmod(path, 0666) != 0) {
+        printf("player chmod %s rc=-1 errno=%d (%s)\n",
+               path, errno, strerror(errno));
+        fflush(stdout);
+    }
+}
+
+/* The stock shell writes msg::launch/android_uri/group_name to this object.
+ * Create it, publish the @header, then close the fd: the 4.3 core did the
+ * same and the shell's own O_RDWR open is what delivers the message.  Keeping
+ * a server fd open here hides later attributes from this process's reader. */
+static void publish_player_control(void)
+{
+    int fd;
+    static const char hdr[] = "@control\n";
+
+    errno = 0;
+    mkdir("/pps/services/android", 0777);
+    fd = open("/pps/services/android/control",
+              O_WRONLY | O_CREAT, 0666);
+    if (fd < 0) {
+        printf("player control create rc=-1 errno=%d (%s)\n",
+               errno, strerror(errno));
+        fflush(stdout);
+        return;
+    }
+    if (write(fd, hdr, sizeof(hdr) - 1) < 0) {
+        printf("player control header rc=-1 errno=%d (%s)\n",
+               errno, strerror(errno));
+        fflush(stdout);
+    }
+    close(fd);
+    printf("player control created\n");
+    fflush(stdout);
+    make_world_writable("/pps/services/android/control");
+}
 
 static void publish_player_status(void)
 {
     static const char text[] =
         "@status\n"
         "state::running\n"
+        "initializing:b:false\n"
         "mode::normal\n"
         "fullscreen:b:false\n"
         "wakelock:b:false\n";
     int fd;
 
     errno = 0;
+    mkdir("/pps/services/android", 0777);
     fd = open("/pps/services/android/status",
               O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd < 0)
@@ -227,14 +287,25 @@ static void publish_player_status(void)
         fflush(stdout);
     }
     close(fd);
+    make_world_writable("/pps/services/android/status");
 }
 
 static void join_shell_group(const char *name)
 {
     int rc;
 
-    if (g_shell_joined || !name || !*name)
+    if (!name || !*name)
         return;
+    if (g_shell_joined && strcmp(name, g_shell_group) == 0)
+        return;
+    if (g_shell_joined && g_shell_group[0]) {
+        /* The navigator moved to another card.  Leave the old shell group
+         * first, otherwise the new card has no player window and is black. */
+        screen_leave_window_group(g_win);
+        g_shell_joined = 0;
+        printf("player leave shell group %s\n", g_shell_group);
+        fflush(stdout);
+    }
     errno = 0;
     rc = screen_join_window_group(g_win, name);
     printf("player join shell group %s rc=%d errno=%d (%s)\n",
@@ -244,49 +315,157 @@ static void join_shell_group(const char *name)
         int vis = 1;
         int z = g_zorder;
         g_shell_joined = 1;
+        strncpy(g_shell_group, name, sizeof(g_shell_group) - 1);
+        g_shell_group[sizeof(g_shell_group) - 1] = '\0';
         screen_set_window_property_iv(g_win, SCREEN_PROPERTY_VISIBLE, &vis);
         screen_set_window_property_iv(g_win, SCREEN_PROPERTY_ZORDER, &z);
         claim_group_focus();
     }
 }
 
-/* The stock shell sends its card group in the PPS launch message:
- *   msg=launch, android_uri=..., pid=..., angle=..., group_name=<pid><dname>
- * The stock player joins android.framebuffer to that group. */
-static void *pps_control_thread(void *arg)
+static int read_control_file(const char *path, char *buf, int len)
 {
-    char buf[4096];
-    int fd;
+    int fd = open(path, O_RDONLY);
+    int n;
+    if (fd < 0)
+        return -1;
+    n = (int)read(fd, buf, len - 1);
+    close(fd);
+    if (n <= 0)
+        return -1;
+    buf[n] = '\0';
+    while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r' ||
+                     buf[n - 1] == ' '))
+        buf[--n] = '\0';
+    return n;
+}
+
+/* The stock player control object is owned by the Android player credentials,
+ * which devuser does not have.  A root-side relay mirrors group_name into
+ * /dev/shmem/a11_group_name; join the shell card group from there.  The URI
+ * itself is read by A11Bridge from /dev/shmem/a11_launch_uri. */
+static void *control_file_thread(void *arg)
+{
+    char last[160];
+    last[0] = '\0';
     (void)arg;
     for (;;) {
-        fd = open("/pps/services/android/control?wait", O_RDONLY);
-        if (fd >= 0)
-            break;
-        printf("player control open retry errno=%d (%s)\n",
-               errno, strerror(errno));
-        fflush(stdout);
+        char name[160];
+        if (read_control_file("/dev/shmem/a11_group_name",
+                              name, sizeof(name)) > 0) {
+            if (name[0] && strcmp(name, last) != 0) {
+                strncpy(last, name, sizeof(last) - 1);
+                last[sizeof(last) - 1] = '\0';
+                printf("control file group=%s\n", name);
+                fflush(stdout);
+                join_shell_group(name);
+            }
+        }
         {
             struct timespec ts;
-            ts.tv_sec = 1;
-            ts.tv_nsec = 0;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 500 * 1000 * 1000;
             nanosleep(&ts, 0);
         }
     }
-    printf("player control listener ready\n");
+    return 0;
+}
+
+/* Hand the shell's android:// URI to the A11 launch watcher.  This is the
+ * same handoff the stock player performs with its `android_uri` key; A11
+ * reads it from /dev/shmem and drives ActivityThread directly. */
+static void write_uri_file(const char *path, const char *uri)
+{
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0) {
+        printf("player control: %s write failed errno=%d (%s)\n",
+               path, errno, strerror(errno));
+        fflush(stdout);
+        return;
+    }
+    if (write(fd, uri, strlen(uri)) < 0)
+        printf("player control: %s write short errno=%d (%s)\n",
+               path, errno, strerror(errno));
+    close(fd);
+}
+
+static void write_launch_uri(const char *uri)
+{
+    if (!uri || !*uri)
+        return;
+    write_uri_file("/dev/shmem/a11_launch_uri", uri);
+    printf("player control: android_uri=%s\n", uri);
     fflush(stdout);
+}
+
+/* The stock shell sends its card group in the PPS launch message:
+ *   msg::launch, android_uri::..., pid::..., angle::..., group_name::<pid><dname>
+ * The 4.3 relay read the object with a fresh `cat ?wait` each time, so do the
+ * same here: a long-lived fd sees only the @header and misses later attributes. */
+static void *pps_control_thread(void *arg)
+{
+    char buf[4096];
+    char last_buf[4096];
+    char last_uri[1024];
+    int fd;
+    (void)arg;
+    last_uri[0] = '\0';
+    last_buf[0] = '\0';
     for (;;) {
-        int n = (int)read(fd, buf, sizeof(buf) - 1);
-        if (n <= 0) {
+        int n;
+        fd = open("/pps/services/android/control?wait,delta", O_RDONLY);
+        if (fd < 0) {
             struct timespec ts;
+            printf("player control open retry errno=%d (%s)\n",
+                   errno, strerror(errno));
+            fflush(stdout);
             ts.tv_sec = 1;
             ts.tv_nsec = 0;
             nanosleep(&ts, 0);
             continue;
         }
+        n = (int)read(fd, buf, sizeof(buf) - 1);
+        close(fd);
+        if (n <= 0) {
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 400 * 1000 * 1000;
+            nanosleep(&ts, 0);
+            continue;
+        }
         buf[n] = '\0';
+        if (strcmp(buf, last_buf) == 0) {
+            struct timespec ts;
+            ts.tv_sec = 0;
+            ts.tv_nsec = 400 * 1000 * 1000;
+            nanosleep(&ts, 0);
+            continue;
+        }
+        strncpy(last_buf, buf, sizeof(last_buf) - 1);
+        last_buf[sizeof(last_buf) - 1] = '\0';
         printf("player control: %.*s\n", n, buf);
         fflush(stdout);
-        if (!g_shell_joined) {
+        {
+            char *p = buf;
+            while ((p = strstr(p, "android_uri")) != NULL) {
+                char uri[1024];
+                char *v = p + 11;
+                int j = 0;
+                while (*v == ' ' || *v == '=' || *v == ':')
+                    v++;
+                while (*v && *v != '\n' && *v != '\r' &&
+                       j < (int)sizeof(uri) - 1)
+                    uri[j++] = *v++;
+                uri[j] = '\0';
+                if (j > 0 && strcmp(uri, last_uri) != 0) {
+                    strncpy(last_uri, uri, sizeof(last_uri) - 1);
+                    last_uri[sizeof(last_uri) - 1] = '\0';
+                    write_launch_uri(uri);
+                }
+                p += 11;
+            }
+        }
+        {
             char *p = buf;
             while ((p = strstr(p, "group_name")) != NULL) {
                 char name[160];
@@ -335,6 +514,7 @@ static void *input_thread(void *arg)
     screen_event_t ev = 0;
     int fd = -1;
     int last_buttons = 0;
+    int touch_logged = 0;
     (void)arg;
     if (screen_create_event(&ev) != 0) {
         printf("input: screen_create_event failed errno=%d\n", errno);
@@ -385,27 +565,36 @@ static void *input_thread(void *arg)
             continue;
         screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos);
         {
-            int rx = pos[0] - g_win_x;
-            int ry = pos[1] - g_win_y;
+            int fw = g_frame_w > 0 ? g_frame_w : A11D_W;
+            int fh = g_frame_h > 0 ? g_frame_h : A11D_H;
+            int rx = (pos[0] - g_win_x) * fw / A11D_W;
+            int ry = (pos[1] - g_win_y) * fh / A11D_H;
             char b[64];
             int n;
-            if (rx < 0 || rx >= A11D_W || ry < 0 || ry >= A11D_H)
+            if (rx < 0 || rx >= fw || ry < 0 || ry >= fh)
                 continue;
             if (fd < 0)
                 fd = input_connect();
-            if (fd < 0)
+            if (fd < 0) {
+                static int conn_logged;
+                if (!conn_logged) {
+                    printf("input: connect 4462 failed errno=%d\n", errno);
+                    fflush(stdout);
+                    conn_logged = 1;
+                }
                 continue;
+            }
             n = snprintf(b, sizeof(b), "T %d %d %d\n", rx, ry, action);
             if (n <= 0 || write(fd, b, (size_t)n) != n) {
                 close(fd);
                 fd = -1;
                 continue;
             }
-            if (g_input_logged < 8) {
-                printf("input: type=%d pos=%d,%d -> %d,%d action=%d\n",
+            if (touch_logged < 40) {
+                printf("TOUCHIN type=%d pos=%d,%d -> %d,%d action=%d\n",
                        type, pos[0], pos[1], rx, ry, action);
                 fflush(stdout);
-                g_input_logged++;
+                touch_logged++;
             }
         }
     }
@@ -421,6 +610,11 @@ static void *status_thread(void *arg)
         int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
         sleep(1);
         if (!g_win)
+            continue;
+        /* Player mode must stay invisible until the stock shell card group
+         * has been joined; otherwise this thread would re-create the overlay
+         * we removed from the startup path. */
+        if (g_player_mode && !g_shell_joined)
             continue;
         /* Re-assert the properties the BB10 WM may clear when its own
          * navigator window wins the stacking order. */
@@ -540,14 +734,14 @@ static void *display_thread(void *arg)
     setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
     memset(&a, 0, sizeof(a));
     a.sin_family = AF_INET;
-    a.sin_port = htons(A11D_PORT + 1);
+    a.sin_port = htons(g_port + 1);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (bind(lfd, (struct sockaddr *)&a, sizeof(a)) != 0 ||
         listen(lfd, 8) != 0) {
         perror("display bind");
         return 0;
     }
-    printf("display server on 127.0.0.1:%d\n", A11D_PORT + 1);
+    printf("display server on 127.0.0.1:%d\n", g_port + 1);
     fflush(stdout);
     for (;;) {
         int fd = accept(lfd, NULL, NULL);
@@ -603,8 +797,23 @@ static void *frame_client_thread(void *arg)
             fflush(stdout);
             break;
         }
-        /* The old 4.3 display mirror is not used by the A11 path.  Keeping a
-         * second 1440x1440 copy costs 8 MB on a memory-constrained device. */
+        /* Track the app-side frame size so touch coordinates can be mapped
+         * back into the 720x720 (or 1440x1440) app surface. */
+        g_frame_w = (int)w;
+        g_frame_h = (int)h;
+        /* Keep one latest frame for the shell card's 4471 display client.
+         * Without this the client connects but never receives a frame. */
+        pthread_mutex_lock(&g_latest_lock);
+        if (!g_latest)
+            g_latest = (int *)malloc((size_t)A11D_W * A11D_H * 4);
+        if (g_latest) {
+            memcpy(g_latest, pixels, len);
+            g_latest_w = (int)w;
+            g_latest_h = (int)h;
+            g_latest_seq++;
+        }
+        pthread_mutex_unlock(&g_latest_lock);
+        /* The old 4.3 display mirror is not used by the A11 path. */
         if (!g_headless)
             post_current(pixels, (int)w, (int)h);
     }
@@ -620,7 +829,7 @@ int main(void)
     int rc, size[2] = {A11D_W, A11D_H};
     int fmt = SCREEN_FORMAT_RGBA8888;
     int usage = SCREEN_USAGE_WRITE | SCREEN_USAGE_READ;
-    int vis = 1, z = 1000;
+    int vis = 1, z = 30000;
     {
         const char *zenv = getenv("A11_ZORDER");
         if (zenv && *zenv)
@@ -631,10 +840,24 @@ int main(void)
     struct sockaddr_in addr;
     int *pixels;
     int i;
-    int headless = getenv("A11_HEADLESS") != 0;
+    const char *hv = getenv("A11_HEADLESS");
+    int headless = (hv && hv[0] && strcmp(hv, "0") != 0);
     int player = getenv("A11_PLAYER") != 0;
+    int app_mode = getenv("A11_APP") != 0;
     const char *child_group = getenv("A11_CHILD_GROUP");
+    {
+        const char *pv = getenv("A11_PORT");
+        if (pv && *pv)
+            g_port = atoi(pv);
+    }
     g_headless = headless;
+    g_player_mode = player;
+    if (!player && !headless && !app_mode && !(child_group && *child_group)) {
+        printf("a11dispd: overlay mode disabled; use A11_PLAYER=1 (stock card), "
+               "A11_APP=1 (normal app card) or A11_HEADLESS=1\n");
+        fflush(stdout);
+        return 1;
+    }
 
     pixels = (int *)malloc((size_t)A11D_W * A11D_H * sizeof(int));
     if (!pixels)
@@ -643,6 +866,14 @@ int main(void)
         pixels[i] = (int)0xFF00FF00u; /* bright green display test */
 
     if (!headless) {
+    if (app_mode) {
+        errno = 0;
+        rc = screen_create_context(&g_ctx, SCREEN_APPLICATION_CONTEXT);
+        printf("app context rc=%d errno=%d (%s)\n", rc, errno,
+               strerror(errno));
+        if (rc != 0)
+            return 2;
+    } else {
     errno = 0;
     rc = screen_create_context(&g_ctx, SCREEN_WINDOW_MANAGER_CONTEXT);
     printf("wm context rc=%d errno=%d (%s)\n", rc, errno, strerror(errno));
@@ -659,6 +890,7 @@ int main(void)
                strerror(errno));
         if (rc != 0)
             return 2;
+    }
     }
     if (player || (child_group && *child_group)) {
         errno = 0;
@@ -688,19 +920,23 @@ int main(void)
     if (rc != 0)
         return 4;
     if (player) {
+        /* Replace the stock player window, not an overlay: create the same
+         * player window group the 4.3 libframebuffer_screen uses and keep the
+         * surface hidden until the shell's card group_name arrives.  The
+         * window only becomes visible after screen_join_window_group() to the
+         * stock shell card group. */
         errno = 0;
         rc = screen_create_window_group(g_win, A11D_PLAYER_GROUP);
         printf("player group %s rc=%d errno=%d (%s)\n",
                A11D_PLAYER_GROUP, rc, errno, strerror(errno));
-        if (rc == 0) {
-            errno = 0;
-            rc = screen_set_window_property_cv(g_win,
-                                               SCREEN_PROPERTY_ID_STRING,
-                                               (int)strlen(A11D_PLAYER_ID),
-                                               A11D_PLAYER_ID);
-            printf("player id %s rc=%d errno=%d (%s)\n",
-                   A11D_PLAYER_ID, rc, errno, strerror(errno));
-        }
+        errno = 0;
+        rc = screen_set_window_property_cv(g_win,
+                                           SCREEN_PROPERTY_ID_STRING,
+                                           (int)strlen(A11D_PLAYER_ID),
+                                           A11D_PLAYER_ID);
+        printf("player id %s rc=%d errno=%d (%s)\n",
+               A11D_PLAYER_ID, rc, errno, strerror(errno));
+        vis = 0;
     } else if (child_group && *child_group) {
         errno = 0;
         rc = screen_join_window_group(g_win, child_group);
@@ -744,10 +980,13 @@ int main(void)
     input_session_init();
     claim_group_focus();
     if (player) {
-        pthread_t pt;
+        pthread_t pt, ct;
+        publish_player_control();
         publish_player_status();
         if (pthread_create(&pt, 0, pps_control_thread, 0) == 0)
             pthread_detach(pt);
+        if (pthread_create(&ct, 0, control_file_thread, 0) == 0)
+            pthread_detach(ct);
     }
     }
     {
@@ -768,14 +1007,22 @@ int main(void)
     setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(A11D_PORT);
+    addr.sin_port = htons(g_port);
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (bind(lfd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
         perror("bind");
-        return 6;
+        if (!app_mode)
+            return 6;
+        /* Another A11 daemon owns this base port.  The window is the point of
+         * this mode; keep the card alive instead of force-quitting it. */
+        printf("frame port %d busy; app window stays up without frame ingest\n",
+               g_port);
+        fflush(stdout);
+        for (;;)
+            pause();
     }
     listen(lfd, 4);
-    printf("listening on 127.0.0.1:%d\n", A11D_PORT);
+    printf("listening on 127.0.0.1:%d\n", g_port);
     fflush(stdout);
 
     for (;;) {

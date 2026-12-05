@@ -5,10 +5,14 @@
 - **OS/build:** BB10 / QNX (`QNX BLACKBERRY-603C`, WINDERMEREEMEA)
 - **Repo:** https://github.com/stanw47/Blackberry-Passport-Research
 - **Visibility:** private
-- **Status:** current board (`BLACKBERRY-E538`) bootable + rooted; old board
-  parked (red-blink); Android prototype (`oslo`, AAA787) preserved
-- **Headline:** the **Android 11 native chain runs on the Passport**
-  (`tb_a11` → libutils+libbinder loaded, `ProcessState::self`, `operator new`)
+- **Status:** current board (`BLACKBERRY-E538`, BB10 10.3.3.3216) bootable +
+  rooted via **AutoRoot v4** (AppWorld DL hijack + C `btool`); old board parked
+  (red-blink); Android prototype (`oslo`, AAA787) preserved
+- **Headline:** **v4 is the persistent boot trigger for the QNX→Linux handoff.**
+  `btool` runs `/var/addons/<name>/init/start.sh` as root at boot; the
+  session-59 ring0 targets are byte-identical on the v4 kernel (dispatch
+  `0xE792F10C` @ `0xfe1aab5c`, table `0xfe211378`, slot #105 → `0xfe1e057c`).
+  New plan: `notes/session75-autoroot-v4-kexec-replan.md`.
 
 ## Headlines
 - Full BB10 4.3 Android runtime dumped from the Passport (container + var +
@@ -31,4 +35,4 @@
 - boot-partition WP power-on (temporary) — re-applied each boot.
 
 ## Last updated
-2026-10-08
+2026-10-25

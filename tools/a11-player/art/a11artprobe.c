@@ -26,9 +26,415 @@
 #include <poll.h>
 #include <screen/screen.h>
 #include <sys/resource.h>
+#include <sys/neutrino.h>
 #include <errno.h>
+#include <pthread.h>
 #include "jni_extra.h"
 #include "scjni_patch.h"
+
+/* Runtime root resolution.  Read-only runtime files live under A11_HOME
+ * (native/system/a11 in the installed container); sockets and handoff files
+ * live under A11_RUN (ANDROID_DATA in the container). */
+static const char *a11_home(void)
+{
+    const char *h = getenv("A11_HOME");
+    return (h && *h) ? h : "/accounts/devuser/a11art";
+}
+
+static const char *a11_run(void)
+{
+    const char *r = getenv("A11_RUN");
+    if (r && *r)
+        return r;
+    r = getenv("ANDROID_DATA");
+    return (r && *r) ? r : a11_home();
+}
+
+static const char *a11_join(const char *base, const char *rel)
+{
+    static char bufs[8][512];
+    static unsigned slot;
+    char *b = bufs[slot++ & 7u];
+    snprintf(b, sizeof(bufs[0]), "%s/%s", base, rel);
+    return b;
+}
+
+#define A11_HOME_PATH(rel) a11_join(a11_home(), rel)
+#define A11_RUN_PATH(rel) a11_join(a11_run(), rel)
+
+/* ---- Bionic pthread ABI interposition ---------------------------------
+ * The WS1 shim exports Bionic-ABI pthread functions, but QNX's global
+ * symbol scope (ldqnx.so.2 / libc.so.3) precedes the shim, so late-loaded
+ * app libraries (libtmessages, etc.) bind pthread_mutex_lock@LIBC to QNX's
+ * 8-byte mutex implementation.  A Bionic pthread_mutex_t is a 4-byte word;
+ * QNX's lock then interprets adjacent bytes as an owner and blocks forever.
+ *
+ * Export the Bionic entry points from this executable (first in the global
+ * scope) and dispatch by object format:
+ *   first word 0/1/2 -> Bionic futex mutex, use the shim's glue
+ *   anything else    -> QNX mutex, use the real QNX implementation
+ * The APK and its libraries are not modified. */
+typedef int (*a11_mutex_fn)(void *);
+typedef int (*a11_init_fn)(void *, const void *);
+extern int a11_pthread_mutex_lock(void *);
+extern int a11_pthread_mutex_unlock(void *);
+extern int a11_pthread_mutex_trylock(void *);
+extern int a11_pthread_mutex_init(void *, const void *);
+extern int a11_pthread_mutex_destroy(void *);
+extern int a11_pthread_once(volatile int *, void (*)(void));
+extern int a11_pthread_create(unsigned *, const void *, void *(*)(void *),
+                              void *);
+extern void a11_set_raw_pthread_create(void *fn);
+extern void *a11_qnx_pthread(const char *name);
+
+/* The QNX libc (`/usr/lib/ldqnx.so.2` -> `/proc/boot/libc.so.3`) exports the
+ * pthread entry points, but its name lookup now resolves back to this
+ * executable because we interpose them.  Resolve the real implementations by
+ * their fixed offsets in the device libc instead; these were read from the
+ * device's own ELF dynamic symbol table:
+ *   pthread_mutex_lock    0x2770c   unlock   0x27940
+ *   pthread_mutex_trylock 0x2786c   init     0x276e8
+ *   pthread_mutex_destroy 0x276e4 */
+extern unsigned long a11_map_base(const char *needle);
+extern int a11_maps_lookup(unsigned long addr, char *out, unsigned n);
+static void *a11_patch_thumb_entry(unsigned long entry, void *target);
+
+void *a11_qnx_real(const char *name)
+{
+    static unsigned long base;
+    static int tried;
+    if (!base && !tried) {
+        tried = 1;
+        base = a11_map_base("libc.so.3");
+        if (!base)
+            base = a11_map_base("ldqnx");
+        if (base) {
+            /* The mapping start is normally the ELF base.  If the magic is
+             * not there, scan nearby pages for the real ELF header. */
+            unsigned char *bp = (unsigned char *)base;
+            unsigned long b2;
+            int k;
+            if (!(bp[0] == 0x7f && bp[1] == 'E' && bp[2] == 'L' &&
+                  bp[3] == 'F')) {
+                for (k = 1; k <= 0x20; k++) {
+                    b2 = base - (unsigned long)k * 0x1000UL;
+                    bp = (unsigned char *)b2;
+                    if (bp[0] == 0x7f && bp[1] == 'E' &&
+                        bp[2] == 'L' && bp[3] == 'F') {
+                        base = b2;
+                        break;
+                    }
+                    b2 = base + (unsigned long)k * 0x1000UL;
+                    bp = (unsigned char *)b2;
+                    if (bp[0] == 0x7f && bp[1] == 'E' &&
+                        bp[2] == 'L' && bp[3] == 'F') {
+                        base = b2;
+                        break;
+                    }
+                }
+            }
+        }
+        {
+            char b[128];
+            int n = snprintf(b, sizeof(b),
+                             "QNXREAL base=%lx magic=%02x%02x%02x%02x\n",
+                             base,
+                             base ? ((unsigned char *)base)[0] : 0,
+                             base ? ((unsigned char *)base)[1] : 0,
+                             base ? ((unsigned char *)base)[2] : 0,
+                             base ? ((unsigned char *)base)[3] : 0);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+    }
+    if (!base)
+        return 0;
+    if (!strcmp(name, "pthread_mutex_lock"))
+        return (void *)(base + 0x2770cUL);
+    if (!strcmp(name, "pthread_mutex_unlock"))
+        return (void *)(base + 0x27940UL);
+    if (!strcmp(name, "pthread_mutex_trylock"))
+        return (void *)(base + 0x2786cUL);
+    if (!strcmp(name, "pthread_mutex_init"))
+        return (void *)(base + 0x276e8UL);
+    if (!strcmp(name, "pthread_mutex_destroy"))
+        return (void *)(base + 0x276e4UL);
+    if (!strcmp(name, "pthread_mutexattr_init"))
+        return (void *)(base + 0x2755cUL);
+    if (!strcmp(name, "pthread_mutexattr_settype"))
+        return (void *)(base + 0x27654UL);
+    if (!strcmp(name, "pthread_mutexattr_destroy"))
+        return (void *)(base + 0x274c0UL);
+    if (!strcmp(name, "pthread_cond_wait"))
+        return (void *)(base + 0x26f10UL);
+    if (!strcmp(name, "pthread_cond_timedwait"))
+        return (void *)(base + 0x26e14UL);
+    if (!strcmp(name, "pthread_cond_signal"))
+        return (void *)(base + 0x26e0cUL);
+    if (!strcmp(name, "pthread_cond_broadcast"))
+        return (void *)(base + 0x26ddcUL);
+    if (!strcmp(name, "pthread_cond_init"))
+        return (void *)(base + 0x26de8UL);
+    if (!strcmp(name, "pthread_cond_destroy"))
+        return (void *)(base + 0x26de4UL);
+    if (!strcmp(name, "pthread_rwlock_init"))
+        return (void *)(base + 0x27f44UL);
+    if (!strcmp(name, "pthread_rwlock_rdlock"))
+        return (void *)(base + 0x28278UL);
+    if (!strcmp(name, "pthread_rwlock_wrlock"))
+        return (void *)(base + 0x27f2cUL);
+    if (!strcmp(name, "pthread_rwlock_unlock"))
+        return (void *)(base + 0x28290UL);
+    if (!strcmp(name, "pthread_rwlock_destroy"))
+        return (void *)(base + 0x27cb4UL);
+    if (!strcmp(name, "pthread_once"))
+        return (void *)(base + 0x27c48UL);
+    if (!strcmp(name, "pthread_create"))
+        return (void *)(base + 0x26f60UL);
+    if (!strcmp(name, "open"))
+        return (void *)(base + 0x1ee04UL);
+    if (!strcmp(name, "open64"))
+        return (void *)(base + 0x837e0UL);
+    if (!strcmp(name, "read"))
+        return (void *)(base + 0x20850UL);
+    if (!strcmp(name, "close"))
+        return (void *)(base + 0x1cb40UL);
+    if (!strcmp(name, "devctl"))
+        return (void *)(base + 0x542ecUL);
+    if (!strcmp(name, "ioctl"))
+        return (void *)(base + 0x81128UL);
+    if (!strcmp(name, "mmap"))
+        return (void *)(base + 0x24ff4UL);
+    if (!strcmp(name, "mmap64"))
+        return (void *)(base + 0x25074UL);
+    if (!strcmp(name, "shm_open"))
+        return (void *)(base + 0x26444UL);
+    if (!strcmp(name, "shm_ctl"))
+        return (void *)(base + 0x56b38UL);
+    if (!strcmp(name, "ftruncate"))
+        return (void *)(base + 0x247e0UL);
+    return 0;
+}
+
+static unsigned g_qnull_logged;
+static volatile int g_interpose_ready;   /* set once QNX startup is complete */
+static volatile int g_in_qnx_real;
+
+/* Diagnostic interposer for C++ throws: log the type_info name and the caller
+ * library/offset, then forward to libc++'s real __cxa_throw. */
+void __cxa_throw(void *obj, void *tinfo, void (*dest)(void *))
+{
+    static void (*real_fn)(void *, void *, void (*)(void *));
+    const char *nm = tinfo ? *(const char **)((char *)tinfo + 4) : 0;
+    unsigned long ra = (unsigned long)__builtin_return_address(0);
+    char fn[192];
+    char b[320];
+    int n;
+    fn[0] = 0;
+    a11_maps_lookup(ra, fn, sizeof(fn));
+    n = snprintf(b, sizeof(b), "CXATHROW2 type=%s ra=%p %s\n",
+                 nm ? nm : "(none)", (void *)ra, fn);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    if (!real_fn) {
+        void *h = dlopen("libc++.so", RTLD_NOW | RTLD_GLOBAL);
+        if (h)
+            real_fn = (void (*)(void *, void *, void (*)(void *)))
+                dlsym(h, "__cxa_throw");
+        if (real_fn && (void *)real_fn == (void *)__cxa_throw)
+            real_fn = 0;
+    }
+    if (real_fn)
+        real_fn(obj, tinfo, dest);
+    abort();
+}
+
+static int a11_qnx_lock(void *p, int idx, const char *name, int op)
+{
+    a11_mutex_fn fn = (a11_mutex_fn)a11_qnx_real(name);
+    (void)idx;
+    (void)op;
+    if (fn)
+        return fn(p);
+    if (g_qnull_logged < 8) {
+        char b[128];
+        int n;
+        g_qnull_logged++;
+        n = snprintf(b, sizeof(b), "PTHREADQNXNULL %s m=%p\n", name, p);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    return 0;
+}
+
+/* Mutex format cannot be inferred from the first word: QNX recursive mutexes
+ * can also have a zero count.  Classify the *caller* instead.  App/Android
+ * libraries live under /accounts/devuser/a11art (except the shim and this
+ * executable); everything else (loader, QNX libc, QNX libraries) is QNX. */
+static __thread int g_in_classify;
+
+static int a11_lib_is_bionic(void *ra)
+{
+    Dl_info di;
+    const char *fn;
+    int b;
+    if (!ra)
+        return 0;
+    /* dladdr can take a loader lock; if that re-enters the mutex interposer,
+     * treat the inner call as QNX (the loader's own mutexes are QNX). */
+    if (g_in_classify)
+        return 0;
+    g_in_classify = 1;
+    if (!dladdr(ra, &di) || !di.dli_fname) {
+        g_in_classify = 0;
+        return 0;
+    }
+    fn = di.dli_fname;
+    if (strstr(fn, "a11compat") ||
+        strstr(fn, "a11artprobe") ||
+        strstr(fn, "/a11art/shim/"))
+        b = 0;
+    else if (strstr(fn, "/a11art/"))
+        b = 1;
+    else
+        b = 0;
+    {
+        static int cn;
+        if (cn < 24) {
+            char cb[320];
+            int cm;
+            cn++;
+            cm = snprintf(cb, sizeof(cb), "CLASS ra=%p name=%s b=%d\n",
+                          ra, fn ? fn : "(null)", b);
+            if (cm > 0)
+                write(2, cb, (size_t)cm);
+        }
+    }
+    g_in_classify = 0;
+    return b;
+}
+
+struct a11_cls_cache {
+    unsigned long page;
+    signed char bionic;
+};
+static struct a11_cls_cache g_cls[512];
+
+static int a11_classify_ra(unsigned long ra)
+{
+    unsigned long page = ra >> 12;
+    unsigned h = (unsigned)((page * 2654435761u) >> 23) & 511;
+    int i;
+    for (i = 0; i < 8; i++) {
+        unsigned idx = (h + i) & 511;
+        if (g_cls[idx].page == page)
+            return g_cls[idx].bionic;
+        if (!g_cls[idx].page) {
+            int b = a11_lib_is_bionic((void *)ra);
+            g_cls[idx].page = page;
+            g_cls[idx].bionic = (signed char)b;
+            return b;
+        }
+    }
+    return a11_lib_is_bionic((void *)ra);
+}
+
+static int a11_caller_bionic(void)
+{
+    return a11_classify_ra((unsigned long)__builtin_return_address(0));
+}
+
+static void a11_ptrace_note(const char *tag, void *m, int bionic)
+{
+    static int n;
+    char b[160];
+    int k;
+    unsigned v;
+    if (n >= 12)
+        return;
+    n++;
+    v = *(volatile unsigned *)m;
+    k = snprintf(b, sizeof(b), "PTHREAD %s m=%p %s v=%u\n", tag, m,
+                 bionic ? "bionic" : "qnx", v);
+    if (k > 0)
+        write(2, b, (size_t)k);
+}
+
+int pthread_mutex_lock(pthread_mutex_t *m)
+{
+    void *p = (void *)m;
+    int bionic;
+    if (!g_interpose_ready)
+        return a11_qnx_lock(p, 387, "pthread_mutex_lock", 0);
+    bionic = a11_caller_bionic();
+    a11_ptrace_note("lock", p, bionic);
+    if (bionic)
+        return a11_pthread_mutex_lock(p);
+    return a11_qnx_lock(p, 387, "pthread_mutex_lock", 0);
+}
+
+int pthread_mutex_unlock(pthread_mutex_t *m)
+{
+    void *p = (void *)m;
+    int bionic;
+    if (!g_interpose_ready)
+        return a11_qnx_lock(p, 390, "pthread_mutex_unlock", 1);
+    bionic = a11_caller_bionic();
+    a11_ptrace_note("unlock", p, bionic);
+    if (bionic)
+        return a11_pthread_mutex_unlock(p);
+    return a11_qnx_lock(p, 390, "pthread_mutex_unlock", 1);
+}
+
+int pthread_mutex_trylock(pthread_mutex_t *m)
+{
+    void *p = (void *)m;
+    if (!g_interpose_ready)
+        return a11_qnx_lock(p, 389, "pthread_mutex_trylock", 2);
+    if (a11_caller_bionic())
+        return a11_pthread_mutex_trylock(p);
+    return a11_qnx_lock(p, 389, "pthread_mutex_trylock", 2);
+}
+
+int pthread_mutex_init(pthread_mutex_t *m, const pthread_mutexattr_t *a)
+{
+    static int logged;
+    int bionic = g_interpose_ready ? a11_caller_bionic() : 0;
+    int r;
+    if (bionic)
+        r = a11_pthread_mutex_init((void *)m, a);
+    else {
+        a11_init_fn fn = (a11_init_fn)a11_qnx_real("pthread_mutex_init");
+        r = fn ? fn((void *)m, 0) : 0;
+    }
+    if (logged < 8) {
+        unsigned long ra = (unsigned long)__builtin_return_address(0);
+        char fn[192];
+        char b[320];
+        int n;
+        logged++;
+        fn[0] = 0;
+        a11_maps_lookup(ra, fn, sizeof(fn));
+        n = snprintf(b, sizeof(b),
+                     "PINIT m=%p attr=%p bionic=%d rc=%d ra=%p %s\n",
+                     (void *)m, (const void *)a, bionic, r, (void *)ra, fn);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    return r;
+}
+
+int pthread_mutex_destroy(pthread_mutex_t *m)
+{
+    void *p = (void *)m;
+    if (g_interpose_ready && a11_caller_bionic())
+        return a11_pthread_mutex_destroy(p);
+    {
+        a11_mutex_fn fn = (a11_mutex_fn)a11_qnx_real(
+                "pthread_mutex_destroy");
+        return fn ? fn(p) : 0;
+    }
+}
 
 /* QNX caps the number of threads per process; the default was low enough
  * that Android's system_server hit EAGAIN in pthread_create at phase 550
@@ -155,6 +561,224 @@ static void load_maps(void)
     }
 }
 
+static int map_name_wanted(const char *n)
+{
+    static const char *keys[] = {
+        "libandroid_runtime", "libhwui", "libutils", "libbinder",
+        "libsqlite", "libjavacore", "libopenjdk", "libnativehelper",
+        "libart.so", "libc++.so", "libbase.so", "libcutils.so",
+        "libziparchive", "libandroid.so", "libnativebridge",
+        "libnativeloader", "libsigchain", "libui.so", "libgui.so",
+    };
+    unsigned i;
+    if (!n || !*n)
+        return 0;
+    for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+        if (strstr(n, keys[i]))
+            return 1;
+    return 0;
+}
+
+/* Load only the high-value modules by streaming /proc/self/mappings.  The
+ * normal load_maps() buffer is 20 MB while the file is ~29 MB, so
+ * libandroid_runtime (loaded late, high address) is missing from g_maps and
+ * its GOT never gets the bionic pthread interposition.  That corrupts
+ * JavaBBinderHolder's 4-byte android::Mutex and crashes runMain in
+ * RefBase::attemptIncStrong. */
+static void load_maps_key(void)
+{
+    static char buf[1048576];
+    char line[1024];
+    int ll = 0;
+    int fd = open("/proc/self/mappings", O_RDONLY);
+    if (fd < 0)
+        return;
+    g_nmaps = 0;
+    for (;;) {
+        int r = (int)read(fd, buf, sizeof(buf));
+        int i;
+        if (r <= 0)
+            break;
+        for (i = 0; i < r; i++) {
+            char c = buf[i];
+            if (c != '\n') {
+                if (ll < (int)sizeof(line) - 1)
+                    line[ll++] = c;
+                continue;
+            }
+            line[ll] = 0;
+            if (line[0] == '0' && line[1] == 'x') {
+                char *comma = strrchr(line, ',');
+                if (comma && comma[1] && map_name_wanted(comma + 1)) {
+                    unsigned long long moff = 0;
+                    int ci = 0;
+                    char *q;
+                    for (q = line; *q; q++) {
+                        if (*q != ',')
+                            continue;
+                        ci++;
+                        if (ci == 13) {
+                            moff = strtoull(q + 1, 0, 16);
+                            break;
+                        }
+                    }
+                    add_map(strtoul(line + 2, 0, 16), comma + 1, moff);
+                }
+            }
+            ll = 0;
+        }
+    }
+    close(fd);
+}
+
+static volatile int g_maps_lock;
+static __thread int g_in_maps;
+
+/* One-shot, streaming mapping lookup for crash reporting.  The regular
+ * load_maps() buffer is capped at 20 MB but /proc/self/mappings can be ~29 MB
+ * (page-per-line), so high-address libraries can be missing. */
+void a11_symbolize_addr(unsigned long addr, char *out, unsigned n)
+{
+    int fd;
+    static char buf[65536];
+    char cur_name[192];
+    unsigned long cur_start = 0, target = addr & ~0xfffUL;
+    char line[512];
+    int ll = 0;
+    int eof = 0;
+    if (!out || n == 0)
+        return;
+    out[0] = 0;
+    cur_name[0] = 0;
+    fd = open("/proc/self/mappings", O_RDONLY);
+    if (fd < 0)
+        return;
+    while (!eof) {
+        int r = (int)read(fd, buf, sizeof(buf));
+        int i;
+        if (r <= 0)
+            break;
+        for (i = 0; i < r; i++) {
+            char c = buf[i];
+            if (c != '\n') {
+                if (ll < (int)sizeof(line) - 1)
+                    line[ll++] = c;
+                continue;
+            }
+            line[ll] = 0;
+            ll = 0;
+            {
+                unsigned long va = 0;
+                char *p = line;
+                if (p[0] == '0' && p[1] == 'x')
+                    va = strtoul(p + 2, 0, 16);
+                {
+                    char *comma = strrchr(line, ',');
+                    if (!comma || !comma[1])
+                        continue;
+                    {
+                        char *name = comma + 1;
+                        if (strcmp(name, cur_name) != 0) {
+                            strncpy(cur_name, name, sizeof(cur_name) - 1);
+                            cur_name[sizeof(cur_name) - 1] = 0;
+                            cur_start = va;
+                        }
+                        if (va == target) {
+                            snprintf(out, n, "%s+%lx base=%lx",
+                                     cur_name, addr - cur_start, cur_start);
+                            close(fd);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    close(fd);
+}
+
+/* Crash-path stack scan used by liba11compat's abort hook.  Uses the cached
+ * mapping table (no dladdr, no allocation). */
+void a11_dump_stack(const char *tag, void *spv)
+{
+    unsigned long *sp = (unsigned long *)spv;
+    int i, j, shown = 0;
+    if (!tag)
+        tag = "STK";
+    load_maps();
+    for (i = 0; i < 256 && shown < 40; i++) {
+        unsigned long v = sp[i];
+        const char *name = 0;
+        unsigned long base = 0;
+        if (v < 0x1000)
+            continue;
+        for (j = 0; j < g_nmaps; j++) {
+            if (v >= g_maps[j].start && v < g_maps[j].end) {
+                name = g_maps[j].name;
+                base = g_maps[j].base;
+                break;
+            }
+        }
+        if (!name)
+            continue;
+        {
+            char b[224];
+            int n = snprintf(b, sizeof(b), "%s %02d %08lx %s+%lx\n",
+                             tag, i, v, name, v - base);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+        shown++;
+    }
+}
+
+int a11_maps_lookup(unsigned long addr, char *out, unsigned n)
+{
+    int i, hit = 0;
+    if (g_in_maps)
+        return 0;
+    g_in_maps = 1;
+    while (__sync_lock_test_and_set((int *)&g_maps_lock, 1)) {
+        while (g_maps_lock)
+            ;
+    }
+    load_maps();
+    for (i = 0; i < g_nmaps; i++) {
+        if (addr >= g_maps[i].start && addr < g_maps[i].end) {
+            if (out && n)
+                snprintf(out, n, "%s", g_maps[i].name);
+            hit = 1;
+            break;
+        }
+    }
+    __sync_lock_release((int *)&g_maps_lock);
+    g_in_maps = 0;
+    return hit;
+}
+
+unsigned long a11_map_base(const char *needle)
+{
+    int i;
+    unsigned long r = 0;
+    if (g_in_maps)
+        return 0;
+    g_in_maps = 1;
+    while (__sync_lock_test_and_set((int *)&g_maps_lock, 1)) {
+        while (g_maps_lock)
+            ;
+    }
+    load_maps();
+    for (i = 0; i < g_nmaps; i++) {
+        if (strstr(g_maps[i].name, needle)) {
+            r = g_maps[i].base;
+            break;
+        }
+    }
+    __sync_lock_release((int *)&g_maps_lock);
+    g_in_maps = 0;
+    return r;
+}
+
 static char *hex32(char *p, unsigned long v)
 {
     static const char hx[] = "0123456789abcdef";
@@ -212,7 +836,7 @@ static void *img_monitor(void *arg)
             continue;
         buf[total] = 0;
         {
-            int out = open("/accounts/devuser/a11art/imgmaps.txt",
+            int out = open(A11_RUN_PATH("imgmaps.txt"),
                            O_WRONLY | O_CREAT | O_APPEND, 0644);
             char hdr[64];
             int hn;
@@ -494,6 +1118,8 @@ static void safe_sample(int sig, siginfo_t *si, void *ctx)
             for (;;)
                 sleep(60);
     }
+    if (sig == SIGALRM)
+        return;          /* non-fatal sampling signal */
     _exit(9);
 }
 
@@ -1046,12 +1672,12 @@ static void interpose_pthreads(void)
         "ashmem_pin_region", "ashmem_unpin_region",
         "ashmem_valid", "ashmem_get_size_region",
         "_ZdlPv", "_ZdaPv",
-        "eventfd", "read", "write",
+        "eventfd", "eventfd_write", "eventfd_read", "read", "write",
         "__connect", "__bind",
         "epoll_create", "epoll_create1", "epoll_ctl", "epoll_wait",
         "epoll_pwait", "close", "clock_gettime", "mallinfo",
         "__android_log_write_log_message",        "mmap", "mmap64", "mprotect",
-        "readdir", "readdir64", "opendir",
+        "readdir", "readdir64", "opendir", "fdopendir",
         "getsockopt", "setsockopt", "getsockname", "getpeername",
         "socketpair",
         "__gnu_strerror_r", "strerror_r",
@@ -1139,6 +1765,7 @@ static void interpose_pthreads(void)
         static const char *anchors[] = {
             "libutils.so", "_ZN7android7FileMap6createEPKcixjb",
             "libandroidfw.so", "_ZNK7android9ApkAssets10IsUpToDateEv",
+            "libbinder.so", "_ZN7android12ProcessState4selfEv",
         };
         int ai;
         for (ai = 0; ai < (int)(sizeof(anchors) / sizeof(anchors[0])); ai += 2) {
@@ -1319,32 +1946,59 @@ void ws1_unimpl_c(unsigned *r)
     static int done;
     char b[400];
     int n;
-    if (done)
+    if (done >= 16)
         return;
-    done = 1;
+    done++;
     {
         Dl_info di;
         void *ra = (void *)(unsigned long)r[8];
         const char *fn = "?";
         unsigned long off = 0;
+        unsigned code[2] = { 0, 0 };
         if (dladdr(ra, &di) && di.dli_fbase) {
             if (di.dli_fname)
                 fn = di.dli_fname;
             off = (unsigned long)((char *)ra - (char *)di.dli_fbase);
         }
+        if (ra) {
+            memcpy(code, (char *)ra - 8, 8);
+        }
         n = snprintf(b, sizeof(b),
-                     "WS1UNIMPL lr=%p %s+%lx r0=%08x r1=%08x r2=%08x r3=%08x "
+                     "WS1UNIMPL#%d lr=%p %s+%lx code=%08x,%08x "
+                     "r0=%08x r1=%08x r2=%08x r3=%08x "
                      "r4=%08x r5=%08x r6=%08x r7=%08x\n",
-                     ra, fn, off, r[0], r[1], r[2], r[3],
+                     done, ra, fn, off, code[0], code[1],
+                     r[0], r[1], r[2], r[3],
                      r[4], r[5], r[6], r[7]);
         if (n > 0)
             write(2, b, (size_t)n);
     }
+    if (done > 1)
+        return;
     n = snprintf(b, sizeof(b),
                  "WS1STK %08x %08x %08x %08x %08x %08x %08x %08x\n",
                  r[9], r[10], r[11], r[12], r[13], r[14], r[15], r[16]);
     if (n > 0)
         write(2, b, (size_t)n);
+    {
+        unsigned *sp = r + 9;
+        int i;
+        for (i = 0; i < 96; i++) {
+            void *v = (void *)(unsigned long)sp[i];
+            Dl_info di;
+            if (!v)
+                continue;
+            if (dladdr(v, &di) && di.dli_fname &&
+                strstr(di.dli_fname, "libtmessages")) {
+                n = snprintf(b, sizeof(b),
+                             "WS1FRAME %d %p %s+%lx\n", i, v,
+                             di.dli_fname,
+                             (unsigned long)((char *)v - (char *)di.dli_fbase));
+                if (n > 0)
+                    write(2, b, (size_t)n);
+            }
+        }
+    }
 }
 
 __attribute__((naked)) static void ws1_unimpl_hook(void)
@@ -1353,7 +2007,10 @@ __attribute__((naked)) static void ws1_unimpl_hook(void)
         "push {r0, r1, r2, r3, r4, r5, r6, r7, lr}\n"
         "mov r0, sp\n"
         "bl ws1_unimpl_c\n"
-        "1: b 1b\n");
+        "pop {r0, r1, r2, r3, r4, r5, r6, r7}\n"
+        "pop {lr}\n"
+        "movs r0, #0\n"
+        "bx lr\n");
 }
 
 /* The WS1 libc stubs jump to a one-instruction endless loop when an import
@@ -1404,7 +2061,7 @@ void *ws1_glue_hook(const char *name)
     if (in_glue)
         return 0;
     in_glue = 1;
-    if (shown < 60) {
+    if (shown < 5000) {
         n = snprintf(b, sizeof(b), "WS1GLUE name=%s\n",
                      name ? name : "(null)");
         if (n > 0)
@@ -1429,9 +2086,180 @@ void *ws1_glue_hook(const char *name)
                     fn = dlsym(hc, alt);
             }
         }
+        if (!fn) {
+            n = snprintf(b, sizeof(b), "WS1GLUEMISS name=%s\n", name);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
     }
     in_glue = 0;
     return fn;
+}
+
+/* ws1_resolve_slot(entry) resolves one slot on first use.  Hook it so any
+ * slot that resolves to __ws1_unimplemented is named on the spot. */
+static void *g_ws1_resolve_orig;
+
+static void *ws1_resolve_hook(void *ent)
+{
+    void *r = ((void *(*)(void *))g_ws1_resolve_orig)(ent);
+    unsigned long stub = g_ws1_base + 0x1bf98;
+    static const char *seen[128];
+    static int nseen;
+    if (r && ((unsigned long)r & ~1UL) == stub) {
+        const char *name = ent ? *(const char **)((char *)ent + 4) : 0;
+        int i;
+        for (i = 0; i < nseen; i++) {
+            if (seen[i] == name)
+                break;
+        }
+        if (i == nseen && nseen < 128) {
+            char b[160];
+            int n;
+            seen[nseen++] = name;
+            n = snprintf(b, sizeof(b), "WS1RESOLVESTUB %s\n",
+                         name ? name : "(null)");
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+    }
+    return r;
+}
+
+static void install_ws1_resolve_hook(void)
+{
+    int i;
+    if (g_ws1_resolve_orig)
+        return;
+    for (i = 0; i < g_nmaps; i++) {
+        unsigned long addr;
+        void *tr;
+        char b[128];
+        int n;
+        if (!strstr(g_maps[i].name, "shim/libc.so"))
+            continue;
+        g_ws1_base = g_maps[i].base;
+        addr = g_ws1_base + 0x1bf9a;   /* ws1_resolve_slot */
+        tr = a11_patch_thumb_entry(addr, (void *)ws1_resolve_hook);
+        if (tr)
+            g_ws1_resolve_orig = (void *)((unsigned long)tr | 1UL);
+        n = snprintf(b, sizeof(b), "WS1RESOLVEPATCH at %lx -> %p\n",
+                     addr, tr);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return;
+    }
+}
+
+struct ws1_slot_lite {
+    void **ptr;
+    const char *name;
+    int kind;
+    void **direct;
+};
+static struct ws1_slot_lite *g_slot_tab;
+static unsigned g_slot_n;
+
+static void ws1_scan_stub_slots(void)
+{
+    static unsigned char seen[4096];
+    unsigned long stub;
+    unsigned i;
+    if (!g_slot_tab || !g_ws1_base || !g_slot_n)
+        return;
+    stub = g_ws1_base + 0x1bf98;
+    for (i = 0; i < g_slot_n && i < 4096; i++) {
+        unsigned long cur;
+        if (seen[i] || !g_slot_tab[i].ptr || !*g_slot_tab[i].ptr)
+            continue;
+        cur = (unsigned long)*g_slot_tab[i].ptr;
+        if ((cur & ~1UL) != stub)
+            continue;
+        seen[i] = 1;
+        {
+            char b[160];
+            int k = snprintf(b, sizeof(b), "WS1STUCKSLOT %s\n",
+                             g_slot_tab[i].name ? g_slot_tab[i].name : "?");
+            if (k > 0)
+                write(2, b, (size_t)k);
+        }
+    }
+}
+
+static void clear_ws1_stub_slots(void)
+{
+    void *hshim = dlopen(A11_HOME_PATH("shim/libc.so"), RTLD_NOW);
+    unsigned *nslots;
+    struct ws1_slot_lite *slots;
+    unsigned long stub;
+    unsigned i;
+    int n = 0;
+    if (!g_ws1_base || !hshim)
+        return;
+    nslots = (unsigned *)dlsym(hshim, "ws1_nslots");
+    slots = (struct ws1_slot_lite *)dlsym(hshim, "ws1_slots");
+    if (!nslots || !slots)
+        return;
+    stub = g_ws1_base + 0x1bf98;
+    for (i = 0; i < *nslots && i < 4096 && n < 40; i++) {
+        unsigned long cur;
+        if (!slots[i].ptr || !*slots[i].ptr)
+            continue;
+        cur = (unsigned long)*slots[i].ptr;
+        if ((cur & ~1UL) != stub)
+            continue;
+        *slots[i].ptr = 0;
+        {
+            char b[160];
+            int k = snprintf(b, sizeof(b), "WS1CLEARSTUB %s\n",
+                             slots[i].name ? slots[i].name : "?");
+            if (k > 0)
+                write(2, b, (size_t)k);
+            n++;
+        }
+    }
+}
+
+static void *ws1_slot_scan_thread(void *a)
+{
+    unsigned *nslots = 0;
+    struct ws1_slot_lite *slots = 0;
+    void *hshim;
+    int seen[4096];
+    int iter, i;
+    (void)a;
+    memset(seen, 0, sizeof(seen));
+    hshim = dlopen(A11_HOME_PATH("shim/libc.so"), RTLD_NOW);
+    if (hshim) {
+        nslots = (unsigned *)dlsym(hshim, "ws1_nslots");
+        slots = (struct ws1_slot_lite *)dlsym(hshim, "ws1_slots");
+    }
+    if (!nslots || !slots)
+        return 0;
+    for (iter = 0; iter < 60; iter++) {
+        unsigned long stub;
+        sleep(3);
+        if (!g_ws1_base)
+            continue;
+        stub = g_ws1_base + 0x1bf98;
+        for (i = 0; i < (int)*nslots && i < 4096; i++) {
+            unsigned long cur;
+            if (seen[i] || !slots[i].ptr || !*slots[i].ptr)
+                continue;
+            cur = (unsigned long)*slots[i].ptr;
+            if ((cur & ~1UL) != stub)
+                continue;
+            seen[i] = 1;
+            {
+                char b[160];
+                int k = snprintf(b, sizeof(b), "WS1LATESLOT %s\n",
+                                 slots[i].name ? slots[i].name : "?");
+                if (k > 0)
+                    write(2, b, (size_t)k);
+            }
+        }
+    }
+    return 0;
 }
 
 static void patch_ws1_glue(void)
@@ -1980,7 +2808,7 @@ void a11_setup_probe(void *self, void *dex, void *def, void *handle)
     if (n > 0) {
         int fd;
         write(2, b, (size_t)n);
-        fd = open("/accounts/devuser/a11art/scbad.txt",
+        fd = open(A11_RUN_PATH("scbad.txt"),
                   O_WRONLY | O_CREAT | O_APPEND, 0644);
         if (fd >= 0) {
             write(fd, b, (size_t)n);
@@ -2613,7 +3441,7 @@ static unsigned char *g_code_page;
  * propagate and be reported. */
 static void patch_unwind_exidx(void)
 {
-    void *h = dlopen("/accounts/devuser/a11art/shim/libc.so", RTLD_LAZY);
+    void *h = dlopen(A11_HOME_PATH("shim/libc.so"), RTLD_LAZY);
     unsigned char *f = h ? (unsigned char *)dlsym(h, "dl_unwind_find_exidx") : 0;
     void *page;
     if (!f) {
@@ -4409,7 +5237,7 @@ static void ws1_call_probe(unsigned lr)
 
 static void patch_ws1_stub(void)
 {
-    void *hl = dlopen("/accounts/devuser/a11art/shim/libc.so", RTLD_NOW);
+    void *hl = dlopen(A11_HOME_PATH("shim/libc.so"), RTLD_NOW);
     void *slots = hl ? dlsym(hl, "ws1_slots") : 0;
     unsigned long base, stub;
     unsigned char *s;
@@ -4449,20 +5277,34 @@ static void patch_ws1_stub(void)
         }
     }
 }
-struct ws1_slot_lite {
-    void **ptr;
-    const char *name;
-    int kind;
-    void **direct;
-};
 
 /* Bind selected ws1 trampoline slots straight to liba11compat.  Libraries
  * loaded after interpose_pthreads() never get their GOT patched, so their
  * calls would otherwise enter the shim's resolver (and spin on symbols with
  * no QNX binding).  Patching the slots themselves covers every caller. */
+static void *a11_ifaddrs_stub(void)
+{
+    static void *stub;
+    if (!stub) {
+        unsigned char *p = (unsigned char *)mmap(
+            0, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC,
+            MAP_ANON | MAP_PRIVATE, -1, 0);
+        if (p != MAP_FAILED) {
+            /* Thumb: movs r1,#0; str r1,[r0]; movs r0,#0; bx lr */
+            p[0] = 0x00; p[1] = 0x21;
+            p[2] = 0x01; p[3] = 0x60;
+            p[4] = 0x00; p[5] = 0x20;
+            p[6] = 0x70; p[7] = 0x47;
+            __builtin___clear_cache((char *)p, (char *)p + 8);
+            stub = (void *)((unsigned long)p | 1UL);
+        }
+    }
+    return stub;
+}
+
 static void patch_ws1_slots(void)
 {
-    void *hshim = dlopen("/accounts/devuser/a11art/shim/libc.so", RTLD_NOW);
+    void *hshim = dlopen(A11_HOME_PATH("shim/libc.so"), RTLD_NOW);
     void *hc = dlopen("liba11compat.so", RTLD_NOW | RTLD_GLOBAL);
     unsigned *nslots;
     struct ws1_slot_lite *slots;
@@ -4474,10 +5316,17 @@ static void patch_ws1_slots(void)
         "abort",
         "__read_chk", "__pread_chk", "__write_chk",
         "__strncpy_chk2", "__strncpy_chk",
-        "readdir", "readdir64", "opendir",
+        "readdir", "readdir64", "opendir", "fdopendir",
         "sysconf", "mmap", "mmap64", "mprotect",
         "open", "open64", "openat", "ioctl", "rename", "renameat",
         "setjmp", "longjmp", "sigsetjmp", "siglongjmp",
+        "__ctype_get_mb_cur_max", "vasprintf", "getrandom",
+        "pthread_once", "getauxval", "getifaddrs", "freeifaddrs",
+        "android_getaddrinfofornet", "android_getaddrinfofornetcontext",
+        "getaddrinfo", "freeaddrinfo",
+        "android_set_abort_message", "android_get_abort_message",
+        "eventfd_write", "eventfd_read",
+        "read", "close",
     };
     unsigned i;
     int j, patched = 0;
@@ -4491,15 +5340,45 @@ static void patch_ws1_slots(void)
         SAY("WS1SLOTS: no table\n");
         return;
     }
+    g_slot_tab = slots;
+    g_slot_n = *nslots;
     for (i = 0; i < *nslots && i < 4096; i++) {
         if (!slots[i].ptr || !slots[i].name)
             continue;
+        if (!strcmp(slots[i].name, "pthread_mutex_lock") ||
+            !strcmp(slots[i].name, "pthread_mutex_unlock") ||
+            !strcmp(slots[i].name, "__futex_wait") ||
+            !strcmp(slots[i].name, "__ctype_get_mb_cur_max")) {
+            Dl_info di;
+            void *cur = *slots[i].ptr;
+            char b[256];
+            int bn;
+            const char *fn = "?";
+            unsigned long off = 0;
+            if (cur && dladdr(cur, &di) && di.dli_fname) {
+                fn = di.dli_fname;
+                off = (unsigned long)cur - (unsigned long)di.dli_fbase;
+            }
+            bn = snprintf(b, sizeof(b), "SLOTDBG %s idx=%u cur=%p %s+%lx\n",
+                          slots[i].name, i, cur, fn, off);
+            if (bn > 0)
+                write(2, b, (size_t)bn);
+        }
         for (j = 0; j < (int)(sizeof(names) / sizeof(names[0])); j++) {
             char alt[64];
             void *fn;
             int len;
             if (strcmp(slots[i].name, names[j]) != 0)
                 continue;
+            if (!strcmp(names[j], "getifaddrs") &&
+                getenv("A11_STUB_IFADDRS")) {
+                void *st = a11_ifaddrs_stub();
+                if (st) {
+                    *slots[i].ptr = st;
+                    patched++;
+                    break;
+                }
+            }
             len = snprintf(alt, sizeof(alt), "a11_%s", names[j]);
             fn = (len > 0 && len < (int)sizeof(alt)) ? dlsym(hc, alt) : 0;
             if (!fn)
@@ -4512,6 +5391,39 @@ static void patch_ws1_slots(void)
         }
     }
     say_num("WS1SLOTS patched=", patched);
+    {
+        static const char *dbg[] = {
+            "pthread_mutex_lock", "pthread_mutex_unlock", "__futex_wait"
+        };
+        unsigned k;
+        for (k = 0; k < sizeof(dbg) / sizeof(dbg[0]); k++) {
+            void *p = dlsym(RTLD_DEFAULT, dbg[k]);
+            Dl_info di;
+            char b[256];
+            int bn;
+            const char *fn = "?";
+            unsigned long off = 0;
+            if (p && dladdr(p, &di) && di.dli_fname) {
+                fn = di.dli_fname;
+                off = (unsigned long)p - (unsigned long)di.dli_fbase;
+            }
+            bn = snprintf(b, sizeof(b), "DLSYMDEF %s = %p %s+%lx\n",
+                          dbg[k], p, fn, off);
+            if (bn > 0)
+                write(2, b, (size_t)bn);
+            p = dlsym(hshim, dbg[k]);
+            fn = "?";
+            off = 0;
+            if (p && dladdr(p, &di) && di.dli_fname) {
+                fn = di.dli_fname;
+                off = (unsigned long)p - (unsigned long)di.dli_fbase;
+            }
+            bn = snprintf(b, sizeof(b), "DLSYMSHIM %s = %p %s+%lx\n",
+                          dbg[k], p, fn, off);
+            if (bn > 0)
+                write(2, b, (size_t)bn);
+        }
+    }
 }
 /* Watch the ws1 shim's binding slots and name any that resolved to the
  * unimplemented-symbol spin stub.  Runs in the forked child (the miss happens
@@ -4524,7 +5436,7 @@ static void *slot_watch_thread(void *arg)
     unsigned long base, stub;
     void *hl;
     (void)arg;
-    hl = dlopen("/accounts/devuser/a11art/shim/libc.so", RTLD_NOW);
+    hl = dlopen(A11_HOME_PATH("shim/libc.so"), RTLD_NOW);
     nslots = hl ? (unsigned *)dlsym(hl, "ws1_nslots") : 0;
     slots = hl ? (struct ws1_slot_lite *)dlsym(hl, "ws1_slots") : 0;
     if (!nslots || !slots) {
@@ -4626,6 +5538,9 @@ static void a11_interpose_loaded(void)
 }
 
 static void *g_art_handle;
+static JavaVM *g_player_vm;
+extern void a11_set_java_vm(void *vm);
+extern void *a11_find_loaded_handle(const char *path);
 
 /* Cache art::Thread::pthread_key_self_ so tls_fixup can recover a thread's
  * Thread* when the bionic TLS self slot at tp+0x1c reads back as null. */
@@ -4700,6 +5615,8 @@ static void reapply_code_patches(const char *who)
     patch_stackchk();
     patch_ws1_unimpl();
     patch_ws1_glue();
+    install_ws1_resolve_hook();
+    clear_ws1_stub_slots();
     if (h) {
         a11_install_tls();
         /* install_defineclass_lock(h); */
@@ -4909,8 +5826,9 @@ static void *installd_server_thread(void *arg)
 {
     int s, c;
     struct sockaddr_un sa;
+    const char *ipath = A11_RUN_PATH("installd.sock");
     (void)arg;
-    unlink("/accounts/devuser/a11art/installd.sock");
+    unlink(ipath);
     s = socket(AF_UNIX, SOCK_STREAM, 0);
     if (s < 0) {
         SAY("INSTALLDSRV: socket failed\n");
@@ -4918,7 +5836,7 @@ static void *installd_server_thread(void *arg)
     }
     memset(&sa, 0, sizeof(sa));
     sa.sun_family = AF_UNIX;
-    strncpy(sa.sun_path, "/accounts/devuser/a11art/installd.sock",
+    strncpy(sa.sun_path, ipath,
             sizeof(sa.sun_path) - 1);
     if (bind(s, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
         SAY("INSTALLDSRV: bind failed\n");
@@ -6119,8 +7037,8 @@ static void a11bridge_send_frame_native(void *env, void *cls, void *ba)
 
 static screen_context_t g_screen_ctx;
 static screen_window_t g_screen_win;
-static int g_screen_w = 1440;
-static int g_screen_h = 1440;
+static int g_screen_w = 720;
+static int g_screen_h = 720;
 
 static int a11_display_init_native(void *env, void *cls)
 {
@@ -6164,7 +7082,7 @@ static int a11_display_init_native(void *env, void *cls)
         screen_set_window_property_iv(g_screen_win, SCREEN_PROPERTY_ZORDER,
                                       &zorder);
     }
-    SAY("DISPLAY: QNX screen window ready 1440x1440\n");
+    SAY("DISPLAY: QNX screen window ready 720x720\n");
     return 0;
 }
 
@@ -6402,7 +7320,7 @@ static void a11_display_present_native(void *env, void *cls, void *arr,
     (void)cls;
     if (!arr)
         return;
-    if (w <= 0 || h <= 0 || w > g_screen_w || h > g_screen_h)
+    if (w <= 0 || h <= 0 || w > A11_DISP_MAX_W || h > A11_DISP_MAX_H)
         return;
     pixels = (int *)malloc((size_t)w * (size_t)h * sizeof(int));
     if (!pixels)
@@ -6681,6 +7599,713 @@ static void a11_patch_handle_bind_native(void *env, void *cls)
     }
 }
 
+/* System.loadLibrary in this runtime loads the ELF at the reserved address,
+ * but does not always run the library's JNI_OnLoad.  Call it explicitly after
+ * the app's Application has loaded its native libraries. */
+static void a11_jni_onload_native(void *env, void *cls, void *jpath)
+{
+    void **t = *(void ***)env;
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    unsigned char copy = 0;
+    const char *path;
+    void *h;
+    int (*onload)(JavaVM *, void *);
+    (void)cls;
+    if (!jpath)
+        return;
+    path = gstr(env, jpath, &copy);
+    if (!path)
+        return;
+    SAY("JNI_ONLOAD dlopen begin ");
+    write(2, path, strlen(path));
+    SAY("\n");
+    h = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
+    if (!h) {
+        SAY("JNI_ONLOAD dlopen fail ");
+        write(2, path, strlen(path));
+        SAY("\n");
+        rstr(env, jpath, path);
+        return;
+    }
+    say_num("JNI_ONLOAD dlopen ok handle=", (int)(unsigned long)h);
+    onload = (int (*)(JavaVM *, void *))dlsym(h, "JNI_OnLoad");
+    say_num("JNI_ONLOAD dlsym onload=", (int)(unsigned long)onload);
+    if (!onload) {
+        SAY("JNI_ONLOAD no symbol ");
+        write(2, path, strlen(path));
+        SAY("\n");
+    } else if (g_player_vm) {
+        int rc;
+        SAY("JNI_ONLOAD invoking\n");
+        rc = onload(g_player_vm, 0);
+        say_num("JNI_ONLOAD rc -> ", rc);
+        SAY(" ");
+        write(2, path, strlen(path));
+        SAY("\n");
+    }
+    rstr(env, jpath, path);
+}
+
+#ifndef RTLD_NOLOAD
+#define RTLD_NOLOAD 0
+#endif
+
+struct p_elf_hdr {
+    unsigned char ident[16];
+    unsigned short type, machine;
+    unsigned version, entry, phoff, shoff, flags;
+    unsigned short ehsize, phentsize, phnum, shentsize, shnum, shstrndx;
+};
+struct p_elf_shdr {
+    unsigned name, type, flags, addr, offset, size, link, info,
+             addralign, entsize;
+};
+struct p_elf_sym {
+    unsigned name, value, size;
+    unsigned char info, other;
+    unsigned short shndx;
+};
+
+static unsigned long p_elf_symbol(const char *file, const char *want)
+{
+    int fd;
+    struct p_elf_hdr eh;
+    struct p_elf_shdr sh[128];
+    int i, ns;
+    unsigned long result = 0;
+
+    fd = open(file, O_RDONLY);
+    if (fd < 0)
+        return 0;
+    if (read(fd, &eh, sizeof(eh)) != (int)sizeof(eh) ||
+        eh.ident[0] != 0x7f || eh.ident[1] != 'E' ||
+        eh.ident[2] != 'L' || eh.ident[3] != 'F' ||
+        eh.ident[4] != 1) {
+        close(fd);
+        return 0;
+    }
+    ns = eh.shnum < 128 ? eh.shnum : 128;
+    if (eh.shoff == 0 || eh.shentsize != sizeof(struct p_elf_shdr) ||
+        lseek(fd, eh.shoff, SEEK_SET) < 0 ||
+        read(fd, sh, ns * (int)sizeof(struct p_elf_shdr)) !=
+            ns * (int)sizeof(struct p_elf_shdr)) {
+        close(fd);
+        return 0;
+    }
+    for (i = 0; i < ns && !result; i++) {
+        struct p_elf_sym *syms;
+        char *str;
+        int n;
+        if (sh[i].type != 11 || sh[i].entsize != sizeof(struct p_elf_sym) ||
+            sh[i].size == 0 || sh[i].link >= (unsigned)ns)
+            continue;
+        n = (int)(sh[i].size / sizeof(struct p_elf_sym));
+        syms = (struct p_elf_sym *)malloc(sh[i].size);
+        str = (char *)malloc(sh[sh[i].link].size + 1);
+        if (!syms || !str) {
+            free(syms);
+            free(str);
+            break;
+        }
+        if (lseek(fd, sh[i].offset, SEEK_SET) >= 0 &&
+            read(fd, syms, sh[i].size) == (int)sh[i].size &&
+            lseek(fd, sh[sh[i].link].offset, SEEK_SET) >= 0 &&
+            read(fd, str, sh[sh[i].link].size) ==
+                (int)sh[sh[i].link].size) {
+            int k;
+            str[sh[sh[i].link].size] = 0;
+            for (k = 0; k < n; k++) {
+                if (syms[k].name < sh[sh[i].link].size &&
+                    strcmp(str + syms[k].name, want) == 0) {
+                    result = syms[k].value;
+                    break;
+                }
+            }
+        }
+        free(syms);
+        free(str);
+    }
+    close(fd);
+    return result;
+}
+
+static unsigned long p_jni_onload_addr(const char *path)
+{
+    const char *base = strrchr(path, '/');
+    int i;
+    unsigned long value;
+    if (!base)
+        base = path;
+    else
+        base++;
+    load_maps();
+    for (i = 0; i < g_nmaps; i++) {
+        if (!strstr(g_maps[i].name, base) &&
+            !strstr(g_maps[i].name, "libtmessages"))
+            continue;
+        value = p_elf_symbol(path, "JNI_OnLoad");
+        if (value)
+            return g_maps[i].base + value;
+    }
+    return 0;
+}
+
+/* Called from a helper class whose DexClassLoader parent is the app's class
+ * loader, so JNI_OnLoad's FindClass can see the target app classes. */
+extern void a11_store_loaded_handle(const char *path, void *h);
+extern void *a11_find_loaded_handle(const char *path);
+
+typedef void (*a11_sym_cb)(const char *name, unsigned long value, void *ctx);
+
+static void p_elf_java_syms(const char *file, a11_sym_cb cb, void *ctx)
+{
+    int fd;
+    struct p_elf_hdr eh;
+    struct p_elf_shdr sh[128];
+    int i, ns;
+    fd = open(file, O_RDONLY);
+    if (fd < 0)
+        return;
+    if (read(fd, &eh, sizeof(eh)) != (int)sizeof(eh) ||
+        eh.ident[0] != 0x7f || eh.ident[1] != 'E' ||
+        eh.ident[2] != 'L' || eh.ident[3] != 'F' || eh.ident[4] != 1) {
+        close(fd);
+        return;
+    }
+    ns = eh.shnum < 128 ? eh.shnum : 128;
+    if (eh.shoff == 0 || eh.shentsize != sizeof(struct p_elf_shdr) ||
+        lseek(fd, eh.shoff, SEEK_SET) < 0 ||
+        read(fd, sh, ns * (int)sizeof(struct p_elf_shdr)) !=
+            ns * (int)sizeof(struct p_elf_shdr)) {
+        close(fd);
+        return;
+    }
+    for (i = 0; i < ns; i++) {
+        struct p_elf_sym *syms;
+        char *str;
+        int n, k;
+        if (sh[i].type != 11 || sh[i].entsize != sizeof(struct p_elf_sym) ||
+            sh[i].size == 0 || sh[i].link >= (unsigned)ns)
+            continue;
+        n = (int)(sh[i].size / sizeof(struct p_elf_sym));
+        syms = (struct p_elf_sym *)malloc(sh[i].size);
+        str = (char *)malloc(sh[sh[i].link].size + 1);
+        if (!syms || !str) {
+            free(syms);
+            free(str);
+            break;
+        }
+        if (lseek(fd, sh[i].offset, SEEK_SET) >= 0 &&
+            read(fd, syms, sh[i].size) == (int)sh[i].size &&
+            lseek(fd, sh[sh[i].link].offset, SEEK_SET) >= 0 &&
+            read(fd, str, sh[sh[i].link].size) ==
+                (int)sh[sh[i].link].size) {
+            str[sh[sh[i].link].size] = 0;
+            for (k = 0; k < n; k++) {
+                const char *nm;
+                if (syms[k].name >= sh[sh[i].link].size ||
+                    syms[k].value == 0)
+                    continue;
+                if ((syms[k].info & 0xf) != 2)   /* STT_FUNC */
+                    continue;
+                nm = str + syms[k].name;
+                if (strncmp(nm, "Java_", 5) != 0)
+                    continue;
+                cb(nm, syms[k].value, ctx);
+            }
+        }
+        free(syms);
+        free(str);
+    }
+    close(fd);
+}
+
+static int a11_hexval(char c)
+{
+    if (c >= '0' && c <= '9')
+        return c - '0';
+    if (c >= 'a' && c <= 'f')
+        return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+    return 0;
+}
+
+/* Decode JNI name escapes.  class_mode turns raw '_' into '/'. */
+static void a11_jni_decode(const char *s, int len, char *out, int outn,
+                           int class_mode)
+{
+    int i = 0, o = 0;
+    while (i < len && o < outn - 1) {
+        if (s[i] == '_' && i + 1 < len) {
+            char c = s[i + 1];
+            if (c == '1') { out[o++] = '_'; i += 2; continue; }
+            if (c == '2') { out[o++] = ';'; i += 2; continue; }
+            if (c == '3') { out[o++] = '['; i += 2; continue; }
+            if (c == '0' && i + 5 < len) {
+                int v = (a11_hexval(s[i + 2]) << 12) |
+                        (a11_hexval(s[i + 3]) << 8) |
+                        (a11_hexval(s[i + 4]) << 4) |
+                        a11_hexval(s[i + 5]);
+                out[o++] = (char)v;
+                i += 6;
+                continue;
+            }
+            out[o++] = class_mode ? '/' : '_';
+            i++;
+            continue;
+        }
+        out[o++] = s[i++];
+    }
+    out[o] = 0;
+}
+
+struct a11_regctx {
+    void *env;
+    unsigned long base;
+    int ok;
+    int fail;
+    int logged;
+};
+
+struct a11_jni_tab {
+    void *(*fc)(void *, const char *);
+    void *(*goc)(void *, void *);
+    void *(*gmid)(void *, void *, const char *, const char *);
+    void *(*com)(void *, void *, void *);
+    int (*cim)(void *, void *, void *);
+    int (*arl)(void *, void *);
+    void *(*gaoe)(void *, void *, int);
+    const char *(*gstr)(void *, void *, unsigned char *);
+    void (*rstr)(void *, void *, const char *);
+    void (*excclear)(void *);
+    int (*rn)(void *, void *, const void *, int);
+};
+
+static void a11_class_desc(struct a11_jni_tab *j, void *env, void *cls,
+                           char *out, int outn)
+{
+    void *ccls = j->fc(env, "java/lang/Class");
+    void *gn = j->gmid(env, ccls, "getName", "()Ljava/lang/String;");
+    void *so = j->com(env, cls, gn);
+    unsigned char cp = 0;
+    const char *s = so ? j->gstr(env, so, &cp) : 0;
+    int o = 0;
+    out[0] = 0;
+    if (!s)
+        return;
+    if (s[0] == '[') {
+        while (*s && o < outn - 1) {
+            out[o++] = (*s == '.') ? '/' : *s;
+            s++;
+        }
+    } else if (!strcmp(s, "void")) {
+        out[o++] = 'V';
+    } else if (!strcmp(s, "boolean")) {
+        out[o++] = 'Z';
+    } else if (!strcmp(s, "byte")) {
+        out[o++] = 'B';
+    } else if (!strcmp(s, "char")) {
+        out[o++] = 'C';
+    } else if (!strcmp(s, "short")) {
+        out[o++] = 'S';
+    } else if (!strcmp(s, "int")) {
+        out[o++] = 'I';
+    } else if (!strcmp(s, "long")) {
+        out[o++] = 'J';
+    } else if (!strcmp(s, "float")) {
+        out[o++] = 'F';
+    } else if (!strcmp(s, "double")) {
+        out[o++] = 'D';
+    } else {
+        out[o++] = 'L';
+        while (*s && o < outn - 2) {
+            out[o++] = (*s == '.') ? '/' : *s;
+            s++;
+        }
+        out[o++] = ';';
+    }
+    out[o] = 0;
+    if (so)
+        j->rstr(env, so, s);
+}
+
+static void reg_sym_cb(const char *name, unsigned long val, void *vctx)
+{
+    struct a11_regctx *c = (struct a11_regctx *)vctx;
+    struct a11_jni_tab jj, *j = &jj;
+    void *env = c->env;
+    const char *p = name + 5;
+    const char *dbl = strstr(p, "__");
+    int len = dbl ? (int)(dbl - p) : (int)strlen(p);
+    int sep = -1, i;
+    char clsname[256], methname[128], sig[512];
+    void *cls, *mcls, *gdm, *arr, *gnm, *gmod, *gpt, *grt, *ccls;
+    int n, k;
+
+    for (i = 0; i < len; i++) {
+        if (p[i] == '_' &&
+            !(p[i + 1] >= '0' && p[i + 1] <= '9'))
+            sep = i;
+    }
+    if (sep <= 0)
+        return;
+    a11_jni_decode(p, sep, clsname, sizeof(clsname), 1);
+    a11_jni_decode(p + sep + 1, len - sep - 1, methname, sizeof(methname), 0);
+
+    j->fc = a11_me_jni(env, 6);
+    j->goc = a11_me_jni(env, 31);
+    j->gmid = a11_me_jni(env, 33);
+    j->com = a11_me_jni(env, 34);
+    j->cim = a11_me_jni(env, 49);
+    j->arl = a11_me_jni(env, 171);
+    j->gaoe = a11_me_jni(env, 173);
+    j->gstr = a11_me_jni(env, 169);
+    j->rstr = a11_me_jni(env, 170);
+    j->excclear = a11_me_jni(env, 17);
+    j->rn = a11_me_jni(env, 215);
+
+    cls = j->fc(env, clsname);
+    if (!cls) {
+        j->excclear(env);
+        c->fail++;
+        return;
+    }
+    mcls = j->fc(env, "java/lang/reflect/Method");
+    ccls = j->fc(env, "java/lang/Class");
+    gdm = j->gmid(env, ccls, "getDeclaredMethods",
+                  "()[Ljava/lang/reflect/Method;");
+    arr = j->com(env, cls, gdm);
+    if (!arr) {
+        j->excclear(env);
+        c->fail++;
+        return;
+    }
+    n = j->arl(env, arr);
+    for (k = 0; k < n; k++) {
+        void *m = j->gaoe(env, arr, k);
+        void *so;
+        unsigned char cp = 0;
+        const char *mn;
+        int mods;
+        void *pt, *rt;
+        char ptmp[64];
+        int pi, pn;
+        int o;
+        if (!m)
+            continue;
+        gnm = j->gmid(env, mcls, "getName", "()Ljava/lang/String;");
+        so = j->com(env, m, gnm);
+        mn = so ? j->gstr(env, so, &cp) : 0;
+        if (!mn || strcmp(mn, methname) != 0) {
+            if (so)
+                j->rstr(env, so, mn);
+            continue;
+        }
+        gmod = j->gmid(env, mcls, "getModifiers", "()I");
+        mods = j->cim(env, m, gmod);
+        if (!(mods & 0x100)) {          /* ACC_NATIVE */
+            j->rstr(env, so, mn);
+            continue;
+        }
+        gpt = j->gmid(env, mcls, "getParameterTypes",
+                      "()[Ljava/lang/Class;");
+        pt = j->com(env, m, gpt);
+        grt = j->gmid(env, mcls, "getReturnType", "()Ljava/lang/Class;");
+        rt = j->com(env, m, grt);
+        o = 0;
+        sig[o++] = '(';
+        pn = pt ? j->arl(env, pt) : 0;
+        for (pi = 0; pi < pn && o < (int)sizeof(sig) - 32; pi++) {
+            void *pc = j->gaoe(env, pt, pi);
+            a11_class_desc(j, env, pc, ptmp, sizeof(ptmp));
+            o += snprintf(sig + o, sizeof(sig) - o, "%s", ptmp);
+        }
+        sig[o++] = ')';
+        a11_class_desc(j, env, rt, ptmp, sizeof(ptmp));
+        o += snprintf(sig + o, sizeof(sig) - o, "%s", ptmp);
+        sig[o] = 0;
+        {
+            struct {
+                const char *n;
+                const char *s;
+                void *f;
+            } nm;
+            int rc;
+            nm.n = methname;
+            nm.s = sig;
+            nm.f = (void *)(c->base + val);
+            rc = j->rn(env, cls, &nm, 1);
+            if (rc != 0)
+                j->excclear(env);
+            c->ok++;
+            if (c->logged < 200) {
+                char b[320];
+                int bn = snprintf(b, sizeof(b),
+                                  "IMPLREG %s.%s %s rc=%d mods=%x\n",
+                                  clsname, methname, sig, rc, mods);
+                if (bn > 0)
+                    write(2, b, (size_t)bn);
+                c->logged++;
+            }
+            j->rstr(env, so, mn);
+            return;
+        }
+    }
+    c->fail++;
+    if (c->logged < 200) {
+        char b[240];
+        int bn = snprintf(b, sizeof(b), "IMPLMISS %s.%s\n", clsname,
+                          methname);
+        if (bn > 0)
+            write(2, b, (size_t)bn);
+        c->logged++;
+    }
+}
+
+static void a11_register_implicit_natives(void *env, const char *path,
+                                          unsigned long base)
+{
+    struct a11_regctx c;
+    memset(&c, 0, sizeof(c));
+    c.env = env;
+    c.base = base;
+    p_elf_java_syms(path, reg_sym_cb, &c);
+    {
+        char b[160];
+        int n = snprintf(b, sizeof(b), "IMPLREG done ok=%d fail=%d\n",
+                         c.ok, c.fail);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+}
+
+static int a11_helper_run(void *env, void *cls, void *jpath)
+{
+    void **t = *(void ***)env;
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    unsigned char copy = 0;
+    const char *path;
+    void *h;
+    int (*onload)(JavaVM *, void *);
+    int rc = -1;
+    (void)cls;
+    if (!jpath)
+        return -1;
+    path = gstr(env, jpath, &copy);
+    if (!path)
+        return -1;
+    h = a11_find_loaded_handle(path);
+    if (!h)
+        h = RTLD_NOLOAD ? dlopen(path, RTLD_NOW | RTLD_GLOBAL | RTLD_NOLOAD) : 0;
+    if (!h)
+        h = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
+    if (!h) {
+        unsigned long addr = p_jni_onload_addr(path);
+        if (addr && g_player_vm) {
+            char b[160];
+            int n = snprintf(b, sizeof(b),
+                             "HELPER mapped JNI_OnLoad addr=%lx\n", addr);
+            if (n > 0)
+                write(2, b, (size_t)n);
+            rc = ((int (*)(void *, void *))addr)(g_player_vm, 0);
+            say_num("HELPER mapped rc -> ", rc);
+            SAY(" ");
+            write(2, path, strlen(path));
+            SAY("\n");
+            rstr(env, jpath, path);
+            return rc;
+        }
+        SAY("HELPER dlopen fail ");
+        write(2, path, strlen(path));
+        SAY("\n");
+        rstr(env, jpath, path);
+        return -1;
+    }
+    a11_store_loaded_handle(path, h);
+    onload = (int (*)(JavaVM *, void *))dlsym(h, "JNI_OnLoad");
+    if (!onload) {
+        SAY("HELPER no JNI_OnLoad ");
+        write(2, path, strlen(path));
+        SAY("\n");
+    } else if (g_player_vm) {
+        Dl_info hdi;
+        rc = onload(g_player_vm, 0);
+        say_num("HELPER JNI_OnLoad rc -> ", rc);
+        SAY(" ");
+        write(2, path, strlen(path));
+        SAY("\n");
+        if (rc == 65542 && dladdr((void *)onload, &hdi) &&
+            hdi.dli_fbase) {
+            a11_register_implicit_natives(env, path,
+                                          (unsigned long)hdi.dli_fbase);
+        }
+    }
+    rstr(env, jpath, path);
+    return rc;
+}
+
+static int a11_helper_run_handle(void *env, void *cls, long long handle)
+{
+    void *h = (void *)(unsigned long)handle;
+    void *sym;
+    int rc;
+    char b[128];
+    int n;
+    (void)cls;
+    if (!h)
+        return -1;
+    sym = dlsym(h, "JNI_OnLoad");
+    if (!sym) {
+        SAY("HELPER handle no JNI_OnLoad\n");
+        return -1;
+    }
+    rc = ((int (*)(void *, void *))sym)(g_player_vm, 0);
+    n = snprintf(b, sizeof(b), "HELPER handle JNI_OnLoad rc=%d\n", rc);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    return rc;
+}
+
+static void a11_register_jni_helper_native(void *env, void *cls, void *helper)
+{
+    void **t = *(void ***)env;
+    int (*rn)(void *, void *, const void *, int) =
+        (int (*)(void *, void *, const void *, int))t[215];
+    struct zyg_jni_native nm[2];
+    (void)cls;
+    nm[0].name = "run";
+    nm[0].sig = "(Ljava/lang/String;)I";
+    nm[0].fn = (void *)a11_helper_run;
+    nm[1].name = "runHandle";
+    nm[1].sig = "(J)I";
+    nm[1].fn = (void *)a11_helper_run_handle;
+    if (helper) {
+        SAY("HELPER RegisterNatives -> ");
+        say_num("", rn(env, helper, nm, 2));
+        SAY("\n");
+    }
+}
+
+/* Call libnativeloader's exported OpenNativeLibrary with the target app's
+ * ClassLoader.  It returns the loader's handle without invoking JNI_OnLoad;
+ * the helper class then invokes JNI_OnLoad from the app class-loader
+ * namespace. */
+static long long a11_open_native_library_native(void *env, void *cls,
+                                                void *jpath, void *jloader,
+                                                void *jsearch)
+{
+    void **t = *(void ***)env;
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    unsigned char c1 = 0, c2 = 0;
+    const char *path, *search;
+    void *hl, *h = 0;
+    void *(*openlib)(void *, int, const char *, void *, const char *, int,
+                     void *);
+    (void)cls;
+    if (!jpath)
+        return 0;
+    path = gstr(env, jpath, &c1);
+    search = jsearch ? gstr(env, jsearch, &c2) : "";
+    hl = dlopen("libnativeloader.so", RTLD_NOW | RTLD_GLOBAL);
+    openlib = hl ? (void *(*)(void *, int, const char *, void *, const char *,
+                              int, void *))dlsym(hl, "OpenNativeLibrary") : 0;
+    if (openlib) {
+        void (*init)(void) = hl
+            ? (void (*)(void))dlsym(hl, "InitializeNativeLoader") : 0;
+        void *(*findns)(void *, void *) = hl
+            ? (void *(*)(void *, void *))dlsym(hl,
+                    "FindNativeLoaderNamespaceByClassLoader") : 0;
+        void *(*openns)(void *, const char *, void *, void *) = hl
+            ? (void *(*)(void *, const char *, void *, void *))dlsym(hl,
+                    "OpenNativeLibraryInNamespace") : 0;
+        void *ns = findns ? findns(env, jloader) : 0;
+        if (init) {
+            SAY("OPENNATIVE init\n");
+            init();
+        }
+        say_num("OPENNATIVE namespace -> ", (int)(unsigned long)ns);
+        SAY("OPENNATIVE call ");
+        write(2, path, strlen(path));
+        SAY("\n");
+        if (ns && openns)
+            h = openns(env, path, ns, 0);
+        else
+            h = openlib(env, 30, path, jloader, search ? search : "",
+                        0, 0);
+        say_num("OPENNATIVE handle -> ", (int)(unsigned long)h);
+    } else {
+        SAY("OPENNATIVE no symbol\n");
+    }
+    rstr(env, jpath, path);
+    if (jsearch)
+        rstr(env, jsearch, search);
+    return (long long)(unsigned long)h;
+}
+
+static void a11_set_source_dir_native(void *env, void *cls, void *jdir);
+static void a11_set_library_path_native(void *env, void *cls, void *jdir);
+
+/* Diagnostic replacement for android.os.Parcel.nativeReadStrongBinder.
+ * Logs both the C++ IBinder and the Java object so a null
+ * ServiceManager.checkService() result can be attributed to the Parcel
+ * parse or to javaObjectForIBinder(). */
+static void *a11_readstrong_probe(void *a0, void *a1, void *a2, void *a3)
+{
+    char b[192];
+    int n = snprintf(b, sizeof(b),
+                     "RSPROBE a0=%p a1=%p a2=%p a3=%p\n", a0, a1, a2, a3);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    return 0;
+}
+
+struct a11_sp1 { void *p; };
+
+static void *a11_readstrong_diag(void *env, void *method,
+                                 unsigned long long ptr)
+{
+    static struct a11_sp1 (*readstrong)(void *);
+    static void *(*javaobj)(void *, void *);
+    struct a11_sp1 binder;
+    void *obj = 0;
+    binder.p = 0;
+    if (!readstrong) {
+        void *hb = dlopen("libbinder.so", RTLD_NOW | RTLD_GLOBAL);
+        void *ha = dlopen(
+            A11_HOME_PATH("androidlibs/libandroid_runtime.so"),
+            RTLD_NOW | RTLD_GLOBAL);
+        readstrong = hb ? (struct a11_sp1 (*)(void *))dlsym(
+            hb, "_ZNK7android6Parcel16readStrongBinderEv") : 0;
+        javaobj = ha ? (void *(*)(void *, void *))dlsym(
+            ha, "_ZN7android20javaObjectForIBinderEP7_JNIEnvRKNS_2spINS_7IBinderEEE") : 0;
+    }
+    if (readstrong && ptr)
+        binder = readstrong((void *)(uintptr_t)ptr);
+    if (binder.p && javaobj)
+        obj = javaobj(env, &binder);
+    {
+        char b[160];
+        int n = snprintf(b, sizeof(b),
+                         "READSTRONG ptr=%llx b=%p obj=%p rs=%p jo=%p\n",
+                         ptr, binder.p, obj, (void *)readstrong,
+                         (void *)javaobj);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    (void)method;
+    return obj;
+}
+
 static void register_app_binder_natives(void *env)
 {
     void **t = *(void ***)env;
@@ -6688,8 +8313,11 @@ static void register_app_binder_natives(void *env)
         (void *(*)(void *, const char *))t[6];
     int (*rn)(void *, void *, const void *, int) =
         (int (*)(void *, void *, const void *, int))t[215];
+    int real_binder = getenv("A11_REAL_BINDER") != 0;
     struct zyg_jni_native bm[2];
-    void *bcls = fc(env, "android/os/Binder");
+    void *bcls;
+    if (!real_binder) {
+    bcls = fc(env, "android/os/Binder");
     bm[0].name = "getNativeBBinderHolder";
     bm[0].sig = "()J";
     bm[0].fn = (void *)zyg_fake_holder;
@@ -6734,13 +8362,20 @@ static void register_app_binder_natives(void *env)
             SAY("\n");
         }
     }
+    }
     {
         /* The app child is forked from the zygote parent, which only has the
          * minimal Zygote registration.  Parcel.nativeCreate and the other
          * framework JNI entry points are registered by the full CHILDREG pass
          * in system_server, not in the parent.  Register the parcel/runtime
          * subset here before ActivityThread.attach() calls Parcel.obtain(). */
-        void *har = dlopen("/accounts/devuser/a11art/androidlibs/libandroid_runtime.so",
+        /* The stub libhwui.so in stubs/ is first in LD_LIBRARY_PATH and its
+         * zero-filled weak VectorDrawable vtables would interpose the real
+         * ones through libandroid_runtime's NEEDED entry.  Preload the real
+         * libhwui.so (same SONAME) so the loader reuses it instead. */
+        dlopen(A11_HOME_PATH("androidlibs/libhwui.so"),
+               RTLD_NOW | RTLD_GLOBAL);
+        void *har = dlopen(A11_HOME_PATH("androidlibs/libandroid_runtime.so"),
                            RTLD_NOW | RTLD_GLOBAL);
         static const char *syms[] = {
             "_ZN7android26register_android_os_ParcelEP7_JNIEnv",
@@ -6755,6 +8390,11 @@ static void register_app_binder_natives(void *env)
             "_ZN7android38register_android_text_AndroidCharacterEP7_JNIEnv",
             "_ZN7android32register_android_text_HyphenatorEP7_JNIEnv",
             "_ZN7android39register_android_os_GraphicsEnvironmentEP7_JNIEnv",
+            "_ZN7android52register_com_android_internal_util_VirtualRefBasePtrEP7_JNIEnv",
+            "_ZN7android25register_android_util_LogEP7_JNIEnv",
+            "_ZN7android30register_android_util_EventLogEP7_JNIEnv",
+            "_ZN7android36register_android_util_MemoryIntArrayEP7_JNIEnv",
+            "_ZN7android39register_android_util_jar_StrictJarFileEP7_JNIEnv",
         };
         int i;
         if (!har) {
@@ -6771,12 +8411,36 @@ static void register_app_binder_natives(void *env)
                     SAY("APPCHILD: runtime native missing\n");
                 }
             }
+            if (getenv("A11_READSTRONG_PROBE")) {
+                struct zyg_jni_native pr[1];
+                void *pcls = fc(env, "android/os/Parcel");
+                pr[0].name = "nativeReadStrongBinder";
+                pr[0].sig = "(J)Landroid/os/IBinder;";
+                pr[0].fn = (void *)a11_readstrong_probe;
+                if (pcls) {
+                    SAY("APPCHILD: RSPROBE -> ");
+                    say_num("", rn(env, pcls, pr, 1));
+                    SAY("\n");
+                }
+            }
+            if (getenv("A11_READSTRONG_DIAG")) {
+                struct zyg_jni_native pr[1];
+                void *pcls = fc(env, "android/os/Parcel");
+                pr[0].name = "nativeReadStrongBinder";
+                pr[0].sig = "(J)Landroid/os/IBinder;";
+                pr[0].fn = (void *)a11_readstrong_diag;
+                if (pcls) {
+                    SAY("APPCHILD: READSTRONG diag -> ");
+                    say_num("", rn(env, pcls, pr, 1));
+                    SAY("\n");
+                }
+            }
             {
                 void *hw = dlopen(
-                    "/accounts/devuser/a11art/androidlibs/libhwui_r.so",
+                    A11_HOME_PATH("androidlibs/libhwui.so"),
                     RTLD_NOW | RTLD_GLOBAL);
                 if (hw) {
-                    load_maps();
+                    load_maps_key();
                     interpose_pthreads();
                 }
                 void (*rg)(void *) = hw ? (void (*)(void *))dlsym(
@@ -6801,7 +8465,7 @@ static void register_app_binder_natives(void *env)
                     Dl_info hdi;
                     if (dladdr((void *)rg, &hdi) && hdi.dli_fbase &&
                         hdi.dli_fname &&
-                        strstr(hdi.dli_fname, "libhwui_r.so")) {
+                        strstr(hdi.dli_fname, "libhwui")) {
                         void *mcls = fc(env, "android/graphics/Matrix");
                         const void *mtab =
                             (const char *)hdi.dli_fbase + 0x5a9190;
@@ -6828,6 +8492,30 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
+                /* java.lang.ref.Reference.getReferent()/clearReferent() are
+                 * @FastNative.  The zygote parent never ran libart's
+                 * register_java_lang_ref_Reference(), so ThreadLocalMap's
+                 * expungeStaleEntries() jumps through a null ArtMethod entry
+                 * (pc=0 in libart).  Bind the real libart table here. */
+                void (*rr)(void *) = (void (*)(void *))dlsym(
+                    RTLD_DEFAULT,
+                    "_ZN3art32register_java_lang_ref_ReferenceEP7_JNIEnv");
+                if (!rr) {
+                    void *la = dlopen(A11_HOME_PATH("libart.so"),
+                                      RTLD_NOW | RTLD_GLOBAL);
+                    if (la)
+                        rr = (void (*)(void *))dlsym(
+                            la,
+                            "_ZN3art32register_java_lang_ref_ReferenceEP7_JNIEnv");
+                }
+                if (rr) {
+                    rr(env);
+                    SAY("APPCHILD: java.lang.ref.Reference natives registered\n");
+                } else {
+                    SAY("APPCHILD: no java.lang.ref.Reference natives\n");
+                }
+            }
+            {
                 /* ActivityThread.main() calls Process.setArgV0("<pre-initialized>")
                  * and A11Bridge.setUpApp() calls Process.setArgv0("a11.home").
                  * Both land in AndroidRuntime::setArgv0(), which dereferences
@@ -6848,7 +8536,7 @@ static void register_app_binder_natives(void *env)
                 }
             }
             {
-                struct zyg_jni_native bn[7];
+                struct zyg_jni_native bn[12];
                 void *bcls = fc(env, "A11Bridge");
                 bn[0].name = "nativeAttachBridge";
                 bn[0].sig = "(ILjava/lang/String;)I";
@@ -6871,15 +8559,442 @@ static void register_app_binder_natives(void *env)
                 bn[6].name = "nativeMarkAttached";
                 bn[6].sig = "()V";
                 bn[6].fn = (void *)a11_app_mark_attached_native;
+                bn[7].name = "nativeJniOnLoad";
+                bn[7].sig = "(Ljava/lang/String;)V";
+                bn[7].fn = (void *)a11_jni_onload_native;
+                bn[8].name = "nativeRegisterJniHelper";
+                bn[8].sig = "(Ljava/lang/Class;)V";
+                bn[8].fn = (void *)a11_register_jni_helper_native;
+                bn[9].name = "nativeOpenNativeLibrary";
+                bn[9].sig = "(Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/String;)J";
+                bn[9].fn = (void *)a11_open_native_library_native;
+                bn[10].name = "nativeSetSourceDir";
+                bn[10].sig = "(Ljava/lang/String;)V";
+                bn[10].fn = (void *)a11_set_source_dir_native;
+                bn[11].name = "nativeSetLibraryPath";
+                bn[11].sig = "(Ljava/lang/String;)V";
+                bn[11].fn = (void *)a11_set_library_path_native;
                 if (bcls) {
                     SAY("APPCHILD: RegisterNatives A11Bridge -> ");
-                    say_num("", rn(env, bcls, bn, 7));
+                    say_num("", rn(env, bcls, bn, 12));
                     SAY("\n");
                 } else {
                     SAY("APPCHILD: no A11Bridge class\n");
                 }
             }
         }
+    }
+}
+
+/* Standalone app-player registration: the app process has no zygote parent
+ * to install the property shim.  Build.<clinit> indexes SUPPORTED_ABIS[0],
+ * so the empty QNX property area must be replaced with the A11 ABI values
+ * before Resources.getSystem() initializes Build. */
+static char g_app_source_dir[512];
+static char g_app_lib_path[2048];
+
+static void a11_set_library_path_native(void *env, void *cls, void *jdir)
+{
+    void **t = *(void ***)env;
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    unsigned char c = 0;
+    const char *s;
+    (void)cls;
+    if (!jdir)
+        return;
+    s = gstr(env, jdir, &c);
+    if (s) {
+        strncpy(g_app_lib_path, s, sizeof(g_app_lib_path) - 1);
+        g_app_lib_path[sizeof(g_app_lib_path) - 1] = 0;
+        SAY("LIBPATH set ");
+        write(2, g_app_lib_path, strlen(g_app_lib_path));
+        SAY("\n");
+    }
+    rstr(env, jdir, s);
+}
+
+static void a11_set_source_dir_native(void *env, void *cls, void *jdir)
+{
+    void **t = *(void ***)env;
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    unsigned char c = 0;
+    const char *s;
+    (void)cls;
+    if (!jdir)
+        return;
+    s = gstr(env, jdir, &c);
+    if (s) {
+        strncpy(g_app_source_dir, s, sizeof(g_app_source_dir) - 1);
+        g_app_source_dir[sizeof(g_app_source_dir) - 1] = 0;
+        SAY("SOURCE dir set ");
+        write(2, g_app_source_dir, strlen(g_app_source_dir));
+        SAY("\n");
+    }
+    rstr(env, jdir, s);
+}
+
+static void *a11_runtime_native_load_common(void *env, void *jfile,
+                                            void *jloader)
+{
+    void **t = *(void ***)env;
+    const char *(*gstr)(void *, void *, unsigned char *) =
+        (const char *(*)(void *, void *, unsigned char *))t[169];
+    void (*rstr)(void *, void *, const char *) =
+        (void (*)(void *, void *, const char *))t[170];
+    unsigned char c1 = 0;
+    const char *path;
+    char full[768];
+    void *h;
+    void *sym;
+    char b[400];
+    int n;
+    if (!jfile)
+        return 0;
+    path = gstr(env, jfile, &c1);
+    if (path && a11_find_loaded_handle(path)) {
+        n = snprintf(b, sizeof(b),
+                     "NATIVELOAD already preloaded %s\n", path);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        rstr(env, jfile, path);
+        return 0;
+    }
+    full[0] = 0;
+    if (path && !strchr(path, '/') && g_app_source_dir[0]) {
+        snprintf(full, sizeof(full), "%s!/lib/armeabi-v7a/%s",
+                 g_app_source_dir, path);
+    } else if (path) {
+        strncpy(full, path, sizeof(full) - 1);
+        full[sizeof(full) - 1] = 0;
+    }
+    n = snprintf(b, sizeof(b), "NATIVELOAD path=%s full=%s\n",
+                 path ? path : "(null)", full);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    h = 0;
+    if (0 && full[0] && jloader) {
+        void *hl = dlopen("libnativeloader.so", RTLD_NOW | RTLD_GLOBAL);
+        void *(*openlib)(void *, int, const char *, void *, const char *,
+                         int, void *) = hl
+            ? (void *(*)(void *, int, const char *, void *, const char *,
+                         int, void *))dlsym(hl, "OpenNativeLibrary") : 0;
+        if (openlib) {
+            h = openlib(env, 30, full, jloader,
+                        g_app_lib_path[0] ? g_app_lib_path : "", 0, 0);
+            n = snprintf(b, sizeof(b), "NATIVELOAD opennative=%p libpath=%s\n",
+                         h, g_app_lib_path[0] ? g_app_lib_path : "");
+            if (n > 0)
+                write(2, b, (size_t)n);
+            n = snprintf(b, sizeof(b), "NATIVELOAD opennative=%p\n", h);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+    }
+    if (!h)
+        h = full[0] ? dlopen(full, RTLD_LAZY | RTLD_GLOBAL) : 0;
+    if (!h) {
+        const char *e = dlerror();
+        n = snprintf(b, sizeof(b), "NATIVELOAD dlopen fail: %s\n",
+                     e ? e : "?");
+        if (n > 0)
+            write(2, b, (size_t)n);
+    } else {
+        n = snprintf(b, sizeof(b), "NATIVELOAD handle=%p\n", h);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        sym = dlsym(h, "JNI_OnLoad");
+        if (sym && g_player_vm) {
+            int rc = ((int (*)(void *, void *))sym)(g_player_vm, 0);
+            n = snprintf(b, sizeof(b), "NATIVELOAD JNI_OnLoad rc=%d\n", rc);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        } else {
+            SAY("NATIVELOAD no JNI_OnLoad\n");
+        }
+    }
+    rstr(env, jfile, path);
+    return 0;
+}
+
+static void *a11_runtime_native_load2(void *env, void *cls, void *jfile,
+                                      void *jloader)
+{
+    (void)cls;
+    return a11_runtime_native_load_common(env, jfile, jloader);
+}
+
+static void *a11_runtime_native_load3(void *env, void *cls, void *jfile,
+                                      void *jloader, void *jcaller)
+{
+    (void)cls;
+    (void)jcaller;
+    return a11_runtime_native_load_common(env, jfile, jloader);
+}
+
+/* ClassLoaderFactory's namespace helper normally comes from libnativeloader.
+ * The player has no Android linker namespaces, so return null and let the
+ * framework fall back to a plain PathClassLoader. */
+static void *clf_create_classloader_namespace(void *env, void *cls,
+        void *parent, int target_sdk, void *search_path, void *permitted_path,
+        int shared, void *soname)
+{
+    (void)env;
+    (void)cls;
+    (void)parent;
+    (void)target_sdk;
+    (void)search_path;
+    (void)permitted_path;
+    (void)shared;
+    (void)soname;
+    return 0;
+}
+
+/* The real libinput VelocityTracker crashes on this bionic/QNX mix during
+ * nativeInitialize.  The tracker is only needed for fling velocity; register
+ * inert JNI stubs so a tap (DOWN/UP) still reaches the view tree. */
+static long a11_vt_init(void *env, void *cls, void *str)
+{
+    (void)env; (void)cls; (void)str;
+    return 1;
+}
+static void a11_vt_add(void *env, void *cls, long p, void *ev)
+{
+    (void)env; (void)cls; (void)p; (void)ev;
+}
+static void a11_vt_compute(void *env, void *cls, long p, int units, float maxv)
+{
+    (void)env; (void)cls; (void)p; (void)units; (void)maxv;
+}
+static float a11_vt_getx(void *env, void *cls, long p, int id)
+{
+    (void)env; (void)cls; (void)p; (void)id;
+    return 0.0f;
+}
+static float a11_vt_gety(void *env, void *cls, long p, int id)
+{
+    (void)env; (void)cls; (void)p; (void)id;
+    return 0.0f;
+}
+static unsigned char a11_vt_estimator(void *env, void *cls, long p, int id,
+                                      void *out)
+{
+    (void)env; (void)cls; (void)p; (void)id; (void)out;
+    return 0;
+}
+static void a11_vt_clear(void *env, void *cls, long p)
+{
+    (void)env; (void)cls; (void)p;
+}
+static void a11_vt_dispose(void *env, void *cls, long p)
+{
+    (void)env; (void)cls; (void)p;
+}
+
+static void register_player_props(void *env)
+{
+    void **t = *(void ***)env;
+    void *(*fc)(void *, const char *) =
+        (void *(*)(void *, const char *))t[6];
+    int (*rn)(void *, void *, const void *, int) =
+        (int (*)(void *, void *, const void *, int))t[215];
+    struct zyg_jni_native pm[8];
+    void *pcls = fc(env, "android/os/SystemProperties");
+    pm[0].name = "native_get";
+    pm[0].sig = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;";
+    pm[0].fn = (void *)zyg_prop_get2;
+    pm[1].name = "native_get_int";
+    pm[1].sig = "(Ljava/lang/String;I)I";
+    pm[1].fn = (void *)zyg_prop_get_int;
+    pm[2].name = "native_get_long";
+    pm[2].sig = "(Ljava/lang/String;J)J";
+    pm[2].fn = (void *)zyg_prop_get_long;
+    pm[3].name = "native_get_boolean";
+    pm[3].sig = "(Ljava/lang/String;Z)Z";
+    pm[3].fn = (void *)zyg_prop_get_bool;
+    pm[4].name = "native_set";
+    pm[4].sig = "(Ljava/lang/String;Ljava/lang/String;)V";
+    pm[4].fn = (void *)zyg_prop_set;
+    pm[5].name = "native_add_change_callback";
+    pm[5].sig = "()V";
+    pm[5].fn = (void *)zyg_noop;
+    pm[6].name = "native_report_sysprop_change";
+    pm[6].sig = "()V";
+    pm[6].fn = (void *)zyg_noop;
+    pm[7].name = "native_find";
+    pm[7].sig = "(Ljava/lang/String;)J";
+    pm[7].fn = (void *)zyg_zero_long;
+    say_num("PLAYER: FindClass SystemProperties -> ", pcls != 0);
+    say_num("PLAYER: RegisterNatives SystemProperties -> ",
+            pcls ? rn(env, pcls, pm, 8) : -1);
+    {
+        struct zyg_jni_native rl[1];
+        void *rcls = fc(env, "java/lang/Runtime");
+        rl[0].name = "nativeLoad";
+        rl[0].sig =
+            "(Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/Class;)Ljava/lang/String;";
+        rl[0].fn = (void *)a11_runtime_native_load3;
+        say_num("PLAYER: RegisterNatives Runtime.nativeLoad -> ",
+                rcls ? rn(env, rcls, rl, 1) : -1);
+    }
+    {
+        /* The standalone player also calls A11Bridge.setUpApp(), which uses
+         * the display/JNI/native-library entry points.  The app-child path
+         * registers this table later, but the player never forks, so register
+         * it here as well.  Without nativeJniOnLoad the player aborts in
+         * setUpApp with NoSuchMethodError. */
+        struct zyg_jni_native bn[12];
+        void *bcls = fc(env, "A11Bridge");
+        bn[0].name = "nativeAttachBridge";
+        bn[0].sig = "(ILjava/lang/String;)I";
+        bn[0].fn = (void *)a11bridge_attach_native;
+        bn[1].name = "nativeDisplayInit";
+        bn[1].sig = "()I";
+        bn[1].fn = (void *)a11_display_init_native;
+        bn[2].name = "nativeDisplayPresent";
+        bn[2].sig = "([III)V";
+        bn[2].fn = (void *)a11_display_present_native;
+        bn[3].name = "nativePatchHandleBind";
+        bn[3].sig = "()V";
+        bn[3].fn = (void *)a11_patch_handle_bind_native;
+        bn[4].name = "nativeHandleBind";
+        bn[4].sig = "(Ljava/lang/Object;Ljava/lang/Object;)V";
+        bn[4].fn = (void *)a11_handle_bind_native;
+        bn[5].name = "nativeReadTouch";
+        bn[5].sig = "()I";
+        bn[5].fn = (void *)a11bridge_read_touch_native;
+        bn[6].name = "nativeMarkAttached";
+        bn[6].sig = "()V";
+        bn[6].fn = (void *)a11_app_mark_attached_native;
+        bn[7].name = "nativeJniOnLoad";
+        bn[7].sig = "(Ljava/lang/String;)V";
+        bn[7].fn = (void *)a11_jni_onload_native;
+        bn[8].name = "nativeRegisterJniHelper";
+        bn[8].sig = "(Ljava/lang/Class;)V";
+        bn[8].fn = (void *)a11_register_jni_helper_native;
+        bn[9].name = "nativeOpenNativeLibrary";
+        bn[9].sig = "(Ljava/lang/String;Ljava/lang/ClassLoader;Ljava/lang/String;)J";
+        bn[9].fn = (void *)a11_open_native_library_native;
+        bn[10].name = "nativeSetSourceDir";
+        bn[10].sig = "(Ljava/lang/String;)V";
+        bn[10].fn = (void *)a11_set_source_dir_native;
+        bn[11].name = "nativeSetLibraryPath";
+        bn[11].sig = "(Ljava/lang/String;)V";
+        bn[11].fn = (void *)a11_set_library_path_native;
+        say_num("PLAYER: RegisterNatives A11Bridge -> ",
+                bcls ? rn(env, bcls, bn, 12) : -1);
+        SAY("\n");
+    }
+    {
+        struct zyg_jni_native cn[1];
+        void *ccls = fc(env, "com/android/internal/os/ClassLoaderFactory");
+        cn[0].name = "createClassloaderNamespace";
+        cn[0].sig = "(Ljava/lang/ClassLoader;ILjava/lang/String;"
+                    "Ljava/lang/String;ZLjava/lang/String;)"
+                    "Ljava/lang/String;";
+        cn[0].fn = (void *)clf_create_classloader_namespace;
+        say_num("PLAYER: RegisterNatives ClassLoaderFactory -> ",
+                ccls ? rn(env, ccls, cn, 1) : -1);
+        SAY("\n");
+    }
+    if (getenv("A11_SQLITE_REG")) {
+        /* Player mode skips AndroidRuntime::startReg(), so register the
+         * SQLite JNI table explicitly.  Preload libsqlite and interpose the
+         * bionic pthread/mutex ABI over QNX's before the JNI table is
+         * registered: SQLiteGlobal calls sqlite3_initialize, which creates a
+         * bionic-sized mutex on the stack.  Without the interposition QNX
+         * writes a larger mutex over the stack canary and aborts. */
+        void *hsql = dlopen(A11_HOME_PATH("androidlibs/libsqlite.so"),
+                            RTLD_NOW | RTLD_GLOBAL);
+        say_num("PLAYER: libsqlite preload -> ", hsql ? 1 : 0);
+        SAY("\n");
+        /* libinput is loaded lazily by VelocityTracker/MotionEvent.  Preload
+         * it so the pthread/String8 GOT pass below covers it too. */
+        void *hinp = dlopen(A11_HOME_PATH("stubs/libinput.so"),
+                            RTLD_NOW | RTLD_GLOBAL);
+        say_num("PLAYER: libinput preload -> ", hinp ? 1 : 0);
+        SAY("\n");
+        load_maps_key();
+        interpose_pthreads();
+        void *hr = dlopen("libandroid_runtime.so", RTLD_NOW);
+        static const char *ssyms[] = {
+            "_ZN7android42register_android_database_SQLiteConnectionEP7_JNIEnv",
+            "_ZN7android38register_android_database_SQLiteGlobalEP7_JNIEnv",
+            "_ZN7android37register_android_database_SQLiteDebugEP7_JNIEnv",
+            "_ZN7android38register_android_database_CursorWindowEP7_JNIEnv"
+        };
+        int si;
+        for (si = 0; si < 4; si++) {
+            void (*sfn)(void *) = hr
+                ? (void (*)(void *))dlsym(hr, ssyms[si]) : 0;
+            say_num("PLAYER: SQLite register -> ", sfn ? 1 : 0);
+            if (sfn)
+                sfn(env);
+        }
+        /* Touch/gesture natives used by AppCompat/RecyclerView.  These are
+         * part of the same libandroid_runtime JNI table that player mode
+         * skips; without VelocityTracker every drag throws and the click is
+         * never delivered. */
+        static const char *vsyms[] = {
+            "_ZN7android37register_android_view_VelocityTrackerEP7_JNIEnv",
+            "_ZN7android33register_android_view_MotionEventEP7_JNIEnv",
+            "_ZN7android30register_android_view_KeyEventEP7_JNIEnv",
+            "_ZN7android33register_android_view_InputDeviceEP7_JNIEnv",
+            "_ZN7android34register_android_view_InputChannelEP7_JNIEnv",
+            "_ZN7android40register_android_view_InputEventReceiverEP7_JNIEnv",
+            "_ZN7android32register_android_view_InputQueueEP7_JNIEnv",
+            "_ZN7android33register_android_view_PointerIconEP7_JNIEnv"
+        };
+        int vi;
+        for (vi = 0; vi < 8; vi++) {
+            void (*vfn)(void *) = hr
+                ? (void (*)(void *))dlsym(hr, vsyms[vi]) : 0;
+            say_num("PLAYER: VIEW register -> ", vfn ? 1 : 0);
+            if (vfn)
+                vfn(env);
+        }
+        {
+            struct zyg_jni_native vt[8];
+            void *vcls = fc(env, "android/view/VelocityTracker");
+            vt[0].name = "nativeInitialize";
+            vt[0].sig = "(Ljava/lang/String;)J";
+            vt[0].fn = (void *)a11_vt_init;
+            vt[1].name = "nativeAddMovement";
+            vt[1].sig = "(JLandroid/view/MotionEvent;)V";
+            vt[1].fn = (void *)a11_vt_add;
+            vt[2].name = "nativeComputeCurrentVelocity";
+            vt[2].sig = "(JIF)V";
+            vt[2].fn = (void *)a11_vt_compute;
+            vt[3].name = "nativeGetXVelocity";
+            vt[3].sig = "(JI)F";
+            vt[3].fn = (void *)a11_vt_getx;
+            vt[4].name = "nativeGetYVelocity";
+            vt[4].sig = "(JI)F";
+            vt[4].fn = (void *)a11_vt_gety;
+            vt[5].name = "nativeGetEstimator";
+            vt[5].sig = "(JILandroid/view/VelocityTracker$Estimator;)Z";
+            vt[5].fn = (void *)a11_vt_estimator;
+            vt[6].name = "nativeClear";
+            vt[6].sig = "(J)V";
+            vt[6].fn = (void *)a11_vt_clear;
+            vt[7].name = "nativeDispose";
+            vt[7].sig = "(J)V";
+            vt[7].fn = (void *)a11_vt_dispose;
+            say_num("PLAYER: VT stubs -> ",
+                    vcls ? rn(env, vcls, vt, 8) : -1);
+            SAY("\n");
+        }
+    } else {
+        /* The SQLiteGlobal registration runs sqlite3_initialize and trips
+         * libsqlite's bionic/QNX TLS canary mismatch.  The UI/player path
+         * does not need it; enable with A11_SQLITE_REG=1 once the canary
+         * interposition is fixed. */
+        SAY("PLAYER: SQLite JNI registration skipped\n");
     }
 }
 
@@ -6929,6 +9044,7 @@ static void *memlog_thread(void *unused)
         }
         if (n > 0)
             write(2, b, (size_t)n);
+        ws1_scan_stub_slots();
         sleep(5);
     }
     return 0;
@@ -7054,7 +9170,7 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
      * twice makes Daemons throw "already running" and kills the zygote. */
     SAY("ZYGCHILD: postForkCommon left to Java\n");
     if (getenv("A11_REG_ASSETS")) {
-        void *har = dlopen("/accounts/devuser/a11art/androidlibs/libandroid_runtime.so",
+        void *har = dlopen(A11_HOME_PATH("androidlibs/libandroid_runtime.so"),
                            RTLD_NOW | RTLD_GLOBAL);
         load_maps();
         if (!har) {
@@ -7067,13 +9183,13 @@ static void zyg_child_post_fork(void *env, int runtime_flags)
              * 4-byte pthread_mutex_t, which sits on the SQLite stack frame
              * right below its canary.  Preload and interpose before the
              * registration loop. */
-            dlopen("/accounts/devuser/a11art/androidlibs/libsqlite.so",
+            dlopen(A11_HOME_PATH("androidlibs/libsqlite.so"),
                    RTLD_NOW | RTLD_GLOBAL);
-            /* Load the real libhwui (as libhwui_r.so) *before* the GOT pass
+            /* Load the real libhwui (as libhwui.so) *before* the GOT pass
              * so its dlsym() goes through a11_dlsym and can resolve the
              * AHardwareBuffer glue that QNX's RTLD_DEFAULT cannot see. */
             g_hwui_real = dlopen(
-                "/accounts/devuser/a11art/androidlibs/libhwui_r.so", RTLD_NOW);
+                A11_HOME_PATH("androidlibs/libhwui.so"), RTLD_NOW);
             {
                 char hb[96];
                 int hn = snprintf(hb, sizeof(hb), "HWUIREAL %p\n",
@@ -7674,12 +9790,12 @@ static int zyg_fork_system_server(void *env, void *cls, int uid, int gid,
             write(2, b, (size_t)n);
     }
     if (pid == 0) {
-        void *hc = dlopen("liba11compat.so", RTLD_NOW);
-        void (*af)(void) = hc ? (void (*)(void))dlsym(hc, "a11_after_fork") : 0;
-        if (af) {
-            af();
-            SAY("ZYGFORK: after_fork\n");
-        }
+        /* Do not dlopen in the QNX fork child: the loader mutex may have
+         * belonged to a thread that does not exist in the child.  The symbol
+         * is already linked into this process. */
+        extern void a11_after_fork(void);
+        a11_after_fork();
+        SAY("ZYGFORK: after_fork\n");
         zyg_child_post_fork(env, runtime_flags);
     }
     return pid;
@@ -7798,7 +9914,7 @@ static void setup_zygote_socket(void)
 {
     int fd;
     struct sockaddr_un sa;
-    const char *path = "/accounts/devuser/a11art/zygote.sock";
+    const char *path = A11_RUN_PATH("zygote.sock");
     char b[128];
     int n;
     void *hl;
@@ -7853,7 +9969,7 @@ static void setup_zygote_socket(void)
     {
         int fd2;
         struct sockaddr_un sa2;
-        const char *path2 = "/accounts/devuser/a11art/usap_pool.sock";
+        const char *path2 = A11_RUN_PATH("usap_pool.sock");
         fd2 = qsock(AF_UNIX, SOCK_STREAM, 0);
         if (fd2 >= 0) {
             if (qunlink) qunlink(path2);
@@ -7957,8 +10073,733 @@ static void *tlimit_idle(void *a)
     return 0;
 }
 
+static pthread_t g_main_pthread;
+
+/* ---- QNX libc hybrid pthread hooks -----------------------------------
+ * Android libs resolve pthread_* to QNX libc directly (their @LIBC refs
+ * match the system libc), so exporting the same names from the executable
+ * is not enough.  Patch the QNX function entries with a short jump to a
+ * dispatcher: app-library callers get the Bionic emulation, QNX callers
+ * get a trampoline that runs the saved original prologue and continues at
+ * entry+8.  The APK and its libraries are not modified. */
+static void *g_tr_mutex_lock, *g_tr_mutex_unlock, *g_tr_mutex_trylock,
+            *g_tr_mutex_init, *g_tr_mutex_destroy, *g_tr_once,
+            *g_tr_pthread_create;
+
+static int hyb_pthread_create(unsigned *thread, const void *attr,
+                              void *(*start)(void *), void *arg)
+{
+    /* Android threads need the Bionic TLS block and stack policy; QNX
+     * threads use the untouched implementation. */
+    unsigned long ra = (unsigned long)__builtin_return_address(0);
+    if (ra >= 0x40000000UL)
+        return a11_pthread_create(thread, attr, start, arg);
+    return ((int (*)(unsigned *, const void *, void *(*)(void *), void *))
+            g_tr_pthread_create)(thread, attr, start, arg);
+}
+
+static int hyb_once(void *once, void (*init)(void))
+{
+    /* BB10/QNX libraries are mapped low (~0x01xxxxxx); Android PIE
+     * libraries (and the shim) are mapped high.  Avoid dladdr here: a
+     * QNX-internal once call during startup can recurse into the loader. */
+    unsigned long ra = (unsigned long)__builtin_return_address(0);
+    if (ra >= 0x40000000UL)
+        return a11_pthread_once((volatile int *)once, init);
+    return ((int (*)(void *, void (*)(void)))g_tr_once)(once, init);
+}
+
+static int hyb_mutex_lock(void *m)
+{
+    if (a11_classify_ra((unsigned long)__builtin_return_address(0)))
+        return a11_pthread_mutex_lock(m);
+    return ((int (*)(void *))g_tr_mutex_lock)(m);
+}
+
+static int hyb_mutex_unlock(void *m)
+{
+    if (a11_classify_ra((unsigned long)__builtin_return_address(0)))
+        return a11_pthread_mutex_unlock(m);
+    return ((int (*)(void *))g_tr_mutex_unlock)(m);
+}
+
+static int hyb_mutex_trylock(void *m)
+{
+    if (a11_classify_ra((unsigned long)__builtin_return_address(0)))
+        return a11_pthread_mutex_trylock(m);
+    return ((int (*)(void *))g_tr_mutex_trylock)(m);
+}
+
+static int hyb_mutex_init(void *m, const void *a)
+{
+    if (a11_classify_ra((unsigned long)__builtin_return_address(0)))
+        return a11_pthread_mutex_init(m, a);
+    return ((int (*)(void *, const void *))g_tr_mutex_init)(m, a);
+}
+
+static int hyb_mutex_destroy(void *m)
+{
+    if (a11_classify_ra((unsigned long)__builtin_return_address(0)))
+        return a11_pthread_mutex_destroy(m);
+    return ((int (*)(void *))g_tr_mutex_destroy)(m);
+}
+
+/* Relocate one of the first two instructions into a trampoline.  PC-relative
+ * LDR immediates are rewritten to point at a copied literal; B/BL is refused.
+ * Returns 0 if the instruction cannot be moved safely. */
+static int a11_reloc_insn(unsigned ins, unsigned long orig,
+                          unsigned long new_addr, unsigned *out,
+                          unsigned long *pool, int pool_n)
+{
+    if ((ins & 0x0c000000) == 0x04000000 &&
+        ((ins >> 16) & 0xf) == 15) {          /* LDR/STR rd,[pc,...] */
+        unsigned imm = ins & 0xfff;
+        int add = (ins >> 23) & 1;
+        unsigned long lit = orig + 8 + (add ? imm : -(long)imm);
+        unsigned long val;
+        unsigned long lit_new;
+        long d;
+        unsigned ni;
+        val = *(volatile unsigned long *)lit;
+        lit_new = (unsigned long)&pool[pool_n];
+        pool[pool_n] = val;
+        d = (long)lit_new - (long)(new_addr + 8);
+        if (d >= 0) {
+            ni = (ins | 0x00800000) & ~0xfffU;
+            ni |= ((unsigned)d & 0xfffU);
+        } else {
+            ni = ins & ~0x00800000U & ~0xfffU;
+            ni |= ((unsigned)(-d) & 0xfffU);
+        }
+        *out = ni;
+        return 1;
+    }
+    if ((ins & 0x0e000000) == 0x0a000000)      /* B / BL */
+        return 0;
+    *out = ins;
+    return 1;
+}
+
+static void *a11_patch_qnx_entry(const char *name, void *target)
+{
+    unsigned long entry = (unsigned long)a11_qnx_real(name);
+    unsigned long page;
+    unsigned *ins;
+    unsigned char *tr;
+    unsigned *tp;
+    unsigned long *pool;
+    unsigned i0, i1;
+    int pool_n = 0;
+    char b[192];
+    int n;
+    if (!entry || (entry & 1)) {
+        n = snprintf(b, sizeof(b), "QNXHOOK skip %s entry=%lx\n", name,
+                     entry);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return 0;
+    }
+    ins = (unsigned *)entry;
+    tr = (unsigned char *)mmap(0, 0x1000,
+                               PROT_READ | PROT_WRITE | PROT_EXEC,
+                               MAP_ANON | MAP_PRIVATE, -1, 0);
+    if (tr == MAP_FAILED) {
+        SAY("QNXHOOK mmap failed\n");
+        return 0;
+    }
+    tp = (unsigned *)tr;
+    pool = (unsigned long *)(tr + 16);
+    if (!a11_reloc_insn(ins[0], entry, (unsigned long)(tr + 0), &i0,
+                        pool, pool_n++)) {
+        n = snprintf(b, sizeof(b), "QNXHOOK unreloc %s %08x\n", name,
+                     ins[0]);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return 0;
+    }
+    if (!a11_reloc_insn(ins[1], entry + 4, (unsigned long)(tr + 4), &i1,
+                        pool, pool_n++)) {
+        n = snprintf(b, sizeof(b), "QNXHOOK unreloc %s %08x\n", name,
+                     ins[1]);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return 0;
+    }
+    tp[0] = i0;
+    tp[1] = i1;
+    tp[2] = 0xE51FF004;               /* ldr pc, [pc, #-4] */
+    tp[3] = (unsigned)(entry + 8);
+    __builtin___clear_cache((char *)tr, (char *)tr + 32);
+    page = entry & ~0xfffUL;
+    if (mprotect((void *)page, 0x1000,
+                 PROT_READ | PROT_WRITE | PROT_EXEC) != 0) {
+        SAY("QNXHOOK mprotect failed\n");
+        return 0;
+    }
+    ins[0] = 0xE51FF004;
+    ins[1] = (unsigned)(unsigned long)target;
+    __builtin___clear_cache((char *)entry, (char *)entry + 8);
+    mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
+    n = snprintf(b, sizeof(b),
+                 "QNXHOOK %s entry=%lx tramp=%p i0=%08x i1=%08x\n",
+                 name, entry, (void *)tr, i0, i1);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    return tr;
+}
+
+extern int a11_open(const char *path, int flags, int mode);
+extern int a11_open64(const char *path, int flags, int mode);
+extern long a11_read(int fd, void *buf, unsigned long n);
+extern int a11_close(int fd);
+
+static void *g_tr_open, *g_tr_open64, *g_tr_read, *g_tr_close;
+
+static unsigned char g_rand_fdmap[65536];
+
+static void a11_rand_add(int fd)
+{
+    if (fd >= 0 && fd < (int)sizeof(g_rand_fdmap))
+        g_rand_fdmap[fd] = 1;
+}
+
+static int a11_rand_has(int fd)
+{
+    return fd >= 0 && fd < (int)sizeof(g_rand_fdmap) && g_rand_fdmap[fd];
+}
+
+static void a11_rand_del(int fd)
+{
+    if (fd >= 0 && fd < (int)sizeof(g_rand_fdmap))
+        g_rand_fdmap[fd] = 0;
+}
+
+extern long a11_getrandom(void *buf, unsigned long len, unsigned flags);
+
+static long hyb_read(int fd, void *buf, unsigned long n)
+{
+    long r;
+    if (a11_rand_has(fd)) {
+        char b[128];
+        int k;
+        r = a11_getrandom(buf, n, 0);
+        k = snprintf(b, sizeof(b), "READRAND fd=%d n=%lu -> %ld\n",
+                     fd, n, r);
+        if (k > 0)
+            write(2, b, (size_t)k);
+        if (r == (long)n)
+            return r;
+        return ((long (*)(int, void *, unsigned long))g_tr_read)(fd, buf, n);
+    }
+    r = ((long (*)(int, void *, unsigned long))g_tr_read)(fd, buf, n);
+    if (r < 0) {
+        char b[128];
+        int k = snprintf(b, sizeof(b), "QNXREADFAIL fd=%d n=%lu r=%ld\n",
+                         fd, n, r);
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+    return r;
+}
+
+static int hyb_close(int fd)
+{
+    if (a11_rand_has(fd)) {
+        char b[96];
+        int k = snprintf(b, sizeof(b), "CLOSERAND fd=%d\n", fd);
+        if (k > 0)
+            write(2, b, (size_t)k);
+        a11_rand_del(fd);
+    }
+    return ((int (*)(int))g_tr_close)(fd);
+}
+
+/* Only the random devices need redirection; all other opens go straight to
+ * QNX.  This avoids dladdr classification in the hot I/O path (which made
+ * ART startup crawl). */
+static int a11_str_eq(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
+static int a11_is_random_path(const char *path)
+{
+    if (!path)
+        return 0;
+    return a11_str_eq(path, "/dev/urandom") ||
+           a11_str_eq(path, "/dev/random");
+}
+
+static void a11_log_open(const char *which, const char *path, int flags)
+{
+    static int n;
+    char b[128];
+    int k;
+    if (n >= 30)
+        return;
+    n++;
+    k = snprintf(b, sizeof(b), "%s path=%p flags=%x\n", which,
+                 (const void *)path, (unsigned)flags);
+    if (k > 0)
+        write(2, b, (size_t)k);
+}
+
+static __thread int g_rand_open_guard;
+extern long a11_getrandom(void *buf, unsigned long len, unsigned flags);
+
+/* BoringSSL opens /dev/urandom per sample and may leak/close descriptors in
+ * ways that exhaust the process fd table.  Return a real /dev/random fd
+ * duplicated into a dedicated high range (900..999); reads on those fds are
+ * answered with full-length real entropy by hyb_read. */
+#define A11_RAND_FD_BASE 900
+#define A11_RAND_FD_TOP  1000
+
+int a11_qnx_open_raw(const char *path, int flags, int mode)
+{
+    if (!g_tr_open)
+        return -1;
+    return ((int (*)(const char *, int, int))g_tr_open)(path, flags, mode);
+}
+
+int a11_rand_fd_owned(int fd)
+{
+    return a11_rand_has(fd);
+}
+
+void a11_rand_fd_forget(int fd)
+{
+    a11_rand_del(fd);
+}
+
+/* Return a real /dev/random fd and remember it, so reads on it can be
+ * answered with full-length entropy and closes can clear the record. */
+int a11_open_random_fd(int flags, int mode)
+{
+    int fd = a11_qnx_open_raw("/dev/random", flags, mode);
+    if (fd < 0)
+        return -1;
+    a11_rand_add(fd);
+    {
+        char b[96];
+        int k = snprintf(b, sizeof(b), "OPENRAND fd=%d\n", fd);
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+    return fd;
+}
+
+static int hyb_open(const char *path, int flags, int mode)
+{
+    a11_log_open("HYBOPEN", path, flags);
+    if (a11_is_random_path(path)) {
+        int r;
+        if (g_rand_open_guard)
+            return ((int (*)(const char *, int, int))g_tr_open)(
+                path, flags, mode);
+        g_rand_open_guard = 1;
+        r = a11_open_random_fd(flags, mode);
+        g_rand_open_guard = 0;
+        return r;
+    }
+    return ((int (*)(const char *, int, int))g_tr_open)(path, flags, mode);
+}
+
+static int hyb_open64(const char *path, int flags, int mode)
+{
+    a11_log_open("HYBOPEN64", path, flags);
+    if (a11_is_random_path(path)) {
+        int r;
+        if (g_rand_open_guard)
+            return ((int (*)(const char *, int, int))g_tr_open64)(
+                path, flags, mode);
+        g_rand_open_guard = 1;
+        r = a11_open_random_fd(flags, mode);
+        g_rand_open_guard = 0;
+        return r;
+    }
+    return ((int (*)(const char *, int, int))g_tr_open64)(path, flags, mode);
+}
+
+static void install_qnx_io_hooks(void)
+{
+    g_tr_open = a11_patch_qnx_entry("open", (void *)hyb_open);
+    g_tr_open64 = a11_patch_qnx_entry("open64", (void *)hyb_open64);
+    g_tr_read = a11_patch_qnx_entry("read", (void *)hyb_read);
+    g_tr_close = a11_patch_qnx_entry("close", (void *)hyb_close);
+}
+
+/* ---- JNI method probe --------------------------------------------------
+ * artQuickGenericJniTrampoline is Thumb-2 and receives args[0] = ArtMethod*.
+ * For each first-seen method, print its name via ArtMethod::PrettyMethod so
+ * a null JNI implementation can be identified.  Enabled by A11_JNIPROBE. */
+static void *g_generic_jni_orig;
+static void *(*g_pretty_method)(void *, void *, int);
+
+#define A11_JNI_SEEN 1024
+static void *g_jni_seen[A11_JNI_SEEN];
+static char *g_jni_names[A11_JNI_SEEN];
+static unsigned char g_jni_interest[A11_JNI_SEEN];
+static volatile int g_jni_seen_n;
+static volatile int g_jni_verbose;
+
+static int a11_note_jni_method(void *method)
+{
+    int i, n;
+    char b[320];
+    int k;
+    unsigned char sbuf[24] __attribute__((aligned(8)));
+    unsigned cap;
+    const char *name;
+    n = g_jni_seen_n;
+    for (i = 0; i < n && i < A11_JNI_SEEN; i++) {
+        if (g_jni_seen[i] == method)
+            return i;
+    }
+    if (n >= A11_JNI_SEEN)
+        return -1;
+    i = n;
+    g_jni_seen[i] = method;
+    g_jni_interest[i] = 0;
+    g_jni_seen_n = n + 1;
+    if (!g_pretty_method) {
+        k = snprintf(b, sizeof(b), "JNIMETHOD %p (no PrettyMethod)\n",
+                     method);
+        if (k > 0)
+            write(2, b, (size_t)k);
+        return i;
+    }
+    memset(sbuf, 0, sizeof(sbuf));
+    ((void (*)(void *, void *, int))g_pretty_method)(sbuf, method, 1);
+    if (sbuf[0] & 1u) {              /* libc++ long: cap|1, size, data */
+        name = *(const char **)(sbuf + 8);
+        cap = *(unsigned *)(sbuf + 4);
+    } else {                         /* short: size<<1, data at +1 */
+        name = (const char *)(sbuf + 1);
+        cap = sbuf[0] >> 1;
+    }
+    if (!name || cap == 0) {
+        k = snprintf(b, sizeof(b),
+                     "JNIMETHOD %p raw=%08x %08x %08x\n", method,
+                     ((unsigned *)sbuf)[0], ((unsigned *)sbuf)[1],
+                     ((unsigned *)sbuf)[2]);
+        if (k > 0)
+            write(2, b, (size_t)k);
+        return i;
+    }
+    if (cap > 200)
+        cap = 200;
+    if (strstr(name, "VectorDrawable") ||
+        strstr(name, "VirtualRefBasePtr") ||
+        strstr(name, "Bitmap") || strstr(name, "Canvas"))
+        g_jni_interest[i] = 1;
+    if (strstr(name, "VectorDrawable"))
+        g_jni_verbose = 1;
+    {
+        char *copy = (char *)malloc(cap + 1);
+        if (copy) {
+            memcpy(copy, name, cap);
+            copy[cap] = 0;
+            g_jni_names[i] = copy;
+        }
+    }
+    k = snprintf(b, sizeof(b), "JNIMETHOD %.*s [%p]\n", (int)cap, name,
+                 method);
+    if (k > 0)
+        write(2, b, (size_t)k);
+    return i;
+}
+
+/* Return a 64-bit integer so r0:r1 (both integer and softfp float/double JNI
+ * return registers) survive the wrapper.  Everything else happens before the
+ * call, so the compiler has no reason to touch the result registers after. */
+static void *g_jni_create_group_fn;
+static void *g_jni_create_tree_fn;
+static void *g_jni_decstrong_fn;
+
+static unsigned long long jni_wrap_create_group(void *env, void *cls)
+{
+    unsigned long long r =
+        ((unsigned long long (*)(void *, void *))g_jni_create_group_fn)(
+            env, cls);
+    char b[128];
+    int k = snprintf(b, sizeof(b), "VDGROUP ret=%08x%08x\n",
+                     (unsigned)(r >> 32), (unsigned)r);
+    if (k > 0)
+        write(2, b, (size_t)k);
+    return r;
+}
+
+static unsigned long long jni_wrap_create_tree(void *env, void *cls,
+                                               unsigned lo, unsigned hi)
+{
+    unsigned long long r =
+        ((unsigned long long (*)(void *, void *, unsigned, unsigned))
+         g_jni_create_tree_fn)(env, cls, lo, hi);
+    char b[160];
+    int k = snprintf(b, sizeof(b),
+                     "VDTREE arg=%08x%08x ret=%08x%08x\n", hi, lo,
+                     (unsigned)(r >> 32), (unsigned)r);
+    if (k > 0)
+        write(2, b, (size_t)k);
+    return r;
+}
+
+static void jni_wrap_decstrong(void *env, void *cls, unsigned lo,
+                               unsigned hi)
+{
+    char b[128];
+    int k = snprintf(b, sizeof(b), "VDDEC skip arg=%08x%08x\n", hi, lo);
+    (void)env;
+    (void)cls;
+    if (k > 0)
+        write(2, b, (size_t)k);
+    /* The hwui VectorDrawable objects created through this shim do not match
+     * the VirtualRefBase layout in the paired libandroid_runtime: its
+     * decStrong virtual dispatch lands on a null vtable slot and faults at
+     * pc=0.  Leaking one small drawable object per release is preferable to
+     * killing the app; revisit when the matching hwui/runtime pair is used. */
+}
+
+static void *g_readstrong_fn;
+
+static void *jni_wrap_readstrong(void *env, void *method,
+                                 unsigned long long ptr)
+{
+    void *obj = ((void *(*)(void *, void *, unsigned long long))
+                 g_readstrong_fn)(env, method, ptr);
+    char b[128];
+    int k = snprintf(b, sizeof(b), "READSTRONG ptr=%llx obj=%p\n",
+                     ptr, obj);
+    if (k > 0)
+        write(2, b, (size_t)k);
+    return obj;
+}
+
+static unsigned long long hyb_generic_jni(void *thread, void *args, void *sp)
+{
+    void *method = args ? *(void **)args : 0;
+    int idx = -1;
+    const char *nm = 0;
+    int watch = 0;
+    unsigned long long r;
+    if (method)
+        idx = a11_note_jni_method(method);
+    if (idx >= 0)
+        nm = g_jni_names[idx];
+    if (g_jni_verbose && nm &&
+        (strstr(nm, "VectorDrawable") || strstr(nm, "VirtualRefBasePtr"))) {
+        char b[288];
+        int k;
+        watch = 1;
+        k = snprintf(b, sizeof(b),
+                     "JNIARG %s a1=%08x a2=%08x a3=%08x\n", nm,
+                     ((unsigned *)args)[1], ((unsigned *)args)[2],
+                     ((unsigned *)args)[3]);
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+    if (g_jni_verbose && nm && !watch) {
+        char b[288];
+        int k = snprintf(b, sizeof(b), "JNICALL %s [%p]\n", nm, method);
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+    r = ((unsigned long long (*)(void *, void *, void *))
+         g_generic_jni_orig)(thread, args, sp);
+    if (nm) {
+        if (strstr(nm, "VectorDrawable.nCreateGroup") ||
+            strstr(nm, "VectorDrawable.nCreateTree(") ||
+            strstr(nm, "VirtualRefBasePtr.nDecStrong")) {
+            char b[192];
+            int k = snprintf(b, sizeof(b), "VDHOOK %s fn=%08x\n", nm,
+                             (unsigned)r);
+            if (k > 0)
+                write(2, b, (size_t)k);
+        }
+        if ((unsigned long)r == 0) {
+            if (strstr(nm, "VirtualRefBasePtr.nDecStrong") ||
+                strstr(nm, "VectorDrawable.nCreateGroup") ||
+                strstr(nm, "VectorDrawable.nCreateTree("))
+                write(2, "VDHOOK unresolved; returning 0\n", 31);
+            return 0;
+        }
+        if (strstr(nm, "VectorDrawable.nCreateGroup")) {
+            g_jni_create_group_fn = (void *)(unsigned long)r;
+            return (unsigned long long)(unsigned long)
+                &jni_wrap_create_group;
+        }
+        if (strstr(nm, "VectorDrawable.nCreateTree(")) {
+            g_jni_create_tree_fn = (void *)(unsigned long)r;
+            return (unsigned long long)(unsigned long)
+                &jni_wrap_create_tree;
+        }
+        if (strstr(nm, "VirtualRefBasePtr.nDecStrong")) {
+            g_jni_decstrong_fn = (void *)(unsigned long)r;
+            return (unsigned long long)(unsigned long)
+                &jni_wrap_decstrong;
+        }
+        if (strstr(nm, "nativeReadStrongBinder") &&
+            getenv("A11_READSTRONG_WRAP")) {
+            g_readstrong_fn = (void *)(unsigned long)r;
+            return (unsigned long long)(unsigned long)
+                &jni_wrap_readstrong;
+        }
+    }
+    if (watch) {
+        char b[288];
+        int k = snprintf(b, sizeof(b), "JNIFN %s = %08x%08x\n", nm,
+                         (unsigned)(r >> 32), (unsigned)r);
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+    return r;
+}
+
+/* Patch a Thumb-2 function entry with a jump to a Thumb C function.  The
+ * first 8 bytes are copied to a trampoline (the target prologue here is
+ * push/sub/mov, no PC-relative instructions) followed by a jump to entry+8. */
+static void *a11_patch_thumb_entry(unsigned long entry, void *target)
+{
+    unsigned char *tr;
+    unsigned long page;
+    unsigned word;
+    if (!entry || (entry & 1) || (entry & 3))
+        return 0;
+    tr = (unsigned char *)mmap(0, 0x1000,
+                               PROT_READ | PROT_WRITE | PROT_EXEC,
+                               MAP_ANON | MAP_PRIVATE, -1, 0);
+    if (tr == MAP_FAILED)
+        return 0;
+    memcpy(tr, (const void *)entry, 8);
+    tr[8] = 0xdf; tr[9] = 0xf8; tr[10] = 0x00; tr[11] = 0xf0;
+    word = (unsigned)(entry + 8) | 1u;
+    memcpy(tr + 12, &word, 4);
+    __builtin___clear_cache((char *)tr, (char *)tr + 16);
+    page = entry & ~0xfffUL;
+    if (mprotect((void *)page, 0x1000,
+                 PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+        return 0;
+    ((unsigned char *)entry)[0] = 0xdf;
+    ((unsigned char *)entry)[1] = 0xf8;
+    ((unsigned char *)entry)[2] = 0x00;
+    ((unsigned char *)entry)[3] = 0xf0;
+    word = (unsigned)(unsigned long)target;   /* Thumb bit set by C */
+    memcpy((void *)(entry + 4), &word, 4);
+    __builtin___clear_cache((char *)entry, (char *)entry + 8);
+    mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
+    return tr;
+}
+
+static void install_generic_jni_probe(void)
+{
+    void *h = g_art_handle;
+    void *gen, *pretty;
+    unsigned long entry;
+    void *tr;
+    char b[160];
+    int k;
+    if (!getenv("A11_JNIPROBE"))
+        return;
+    if (!h)
+        h = dlopen("libart.so", RTLD_NOW);
+    if (!h)
+        return;
+    gen = dlsym(h, "artQuickGenericJniTrampoline");
+    pretty = dlsym(h, "_ZN3art9ArtMethod12PrettyMethodEPS0_b");
+    if (!gen) {
+        SAY("JNIPROBE: no trampoline symbol\n");
+        return;
+    }
+    g_pretty_method = (void *(*)(void *, void *, int))pretty;
+    entry = (unsigned long)gen & ~1UL;
+    tr = a11_patch_thumb_entry(entry, (void *)hyb_generic_jni);
+    if (!tr) {
+        SAY("JNIPROBE: patch failed\n");
+        return;
+    }
+    g_generic_jni_orig = (void *)((unsigned long)tr | 1UL);
+    k = snprintf(b, sizeof(b),
+                 "JNIPROBE: entry=%lx tramp=%p pretty=%p\n",
+                 entry, tr, pretty);
+    if (k > 0)
+        write(2, b, (size_t)k);
+}
+
+static void install_qnx_mutex_hooks(void)
+{
+    g_tr_mutex_lock = a11_patch_qnx_entry("pthread_mutex_lock",
+                                          (void *)hyb_mutex_lock);
+    g_tr_mutex_unlock = a11_patch_qnx_entry("pthread_mutex_unlock",
+                                            (void *)hyb_mutex_unlock);
+    g_tr_mutex_trylock = a11_patch_qnx_entry("pthread_mutex_trylock",
+                                             (void *)hyb_mutex_trylock);
+    g_tr_mutex_init = a11_patch_qnx_entry("pthread_mutex_init",
+                                          (void *)hyb_mutex_init);
+    g_tr_mutex_destroy = a11_patch_qnx_entry("pthread_mutex_destroy",
+                                             (void *)hyb_mutex_destroy);
+    g_tr_once = a11_patch_qnx_entry("pthread_once", (void *)hyb_once);
+    g_tr_pthread_create = a11_patch_qnx_entry("pthread_create",
+                                              (void *)hyb_pthread_create);
+    if (g_tr_pthread_create)
+        a11_set_raw_pthread_create(g_tr_pthread_create);
+}
+
+static void *stackdump_watch(void *a)
+{
+    int rc;
+    char b[128];
+    (void)a;
+    snprintf(b, sizeof(b), "STACKDUMP armed thr=%p\n",
+             (void *)g_main_pthread);
+    write(2, b, strlen(b));
+    sleep(40);
+    SAY("STACKDUMP sending SIGALRM to main thread\n");
+    rc = pthread_kill(g_main_pthread, SIGALRM);
+    snprintf(b, sizeof(b), "STACKDUMP ALRM rc=%d\n", rc);
+    write(2, b, strlen(b));
+    sleep(3);
+    SAY("STACKDUMP sending SIGABRT to main thread\n");
+    rc = pthread_kill(g_main_pthread, SIGABRT);
+    snprintf(b, sizeof(b), "STACKDUMP ABRT rc=%d\n", rc);
+    write(2, b, strlen(b));
+    return 0;
+}
+
+static int a11_main_body(int argc, char **argv);
+
 int main(int argc, char **argv)
 {
+    return a11_main_body(argc, argv);
+}
+
+static int a11_main_body(int argc, char **argv)
+{
+    g_main_pthread = pthread_self();
+    g_interpose_ready = 1;
+    if (argc >= 5 && strcmp(argv[1], "alrm") == 0) {
+        void *h = dlopen("libc.so.3", RTLD_NOW | RTLD_GLOBAL);
+        int (*sk)(unsigned, int, int, int, int, int) = h
+            ? (int (*)(unsigned, int, int, int, int, int))
+                dlsym(h, "SignalKill") : 0;
+        if (!sk) {
+            SAY("ALRM no SignalKill\n");
+            return 2;
+        }
+        return sk(0, atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), 0, 0);
+    }
+    install_qnx_mutex_hooks();
+    install_qnx_io_hooks();
+    if (getenv("A11_SLOTSCAN")) {
+        unsigned st;
+        if (a11_pthread_create(&st, 0, ws1_slot_scan_thread, 0) != 0)
+            SAY("SLOTSCAN: thread failed\n");
+        else
+            SAY("SLOTSCAN: started\n");
+    }
     /* Keep the A11 runtime in its own process group.  The compat shim only
      * permits kill()/killpg() inside A11_GUARD_PGID; pid <= 0 is denied. */
     if (setpgid(0, 0) != 0 && getpgrp() != getpid()) {
@@ -7972,7 +10813,7 @@ int main(int argc, char **argv)
             setenv("A11_GUARD_PGID", gb, 1);
         SAY("A11GUARD: pgid isolated\n");
     }
-    const char *lib = argc > 2 ? argv[2] : "/accounts/devuser/a11art/libart.so";
+    const char *lib = argc > 2 ? argv[2] : A11_HOME_PATH("libart.so");
     raise_process_limits();
     setup_zygote_socket();
     const char *mode = argc > 1 ? argv[1] : "getdef";
@@ -8143,7 +10984,7 @@ int main(int argc, char **argv)
         unsigned char b[104];
         int r;
         memset(b, 0, sizeof(b));
-        r = st ? st("/accounts/devuser/a11art/root", b) : -2;
+        r = st ? st(A11_HOME_PATH("root"), b) : -2;
         say_num("STAT rc -> ", r);
         say_num("STAT mode -> ", (int)(*(unsigned int *)(b + 16)));
         done(0);
@@ -8198,6 +11039,8 @@ int main(int argc, char **argv)
     if (rc != JNI_OK && strcmp(mode, "create") != 0 &&
         strcmp(mode, "creates") != 0 &&
         strcmp(mode, "zygote") != 0 &&
+        strcmp(mode, "systemserver") != 0 &&
+        strcmp(mode, "player") != 0 &&
         strcmp(mode, "zygsteps") != 0 &&
         strcmp(mode, "tlimitjni") != 0 &&
         strcmp(mode, "ldtest") != 0)
@@ -8205,6 +11048,8 @@ int main(int argc, char **argv)
 
     if (strcmp(mode, "create") == 0 || strcmp(mode, "creates") == 0 ||
         strcmp(mode, "zygote") == 0 ||
+        strcmp(mode, "systemserver") == 0 ||
+        strcmp(mode, "player") == 0 ||
         strcmp(mode, "zygsteps") == 0 ||
         strcmp(mode, "tlimitjni") == 0 ||
         strcmp(mode, "ldtest") == 0) {
@@ -8306,6 +11151,8 @@ int main(int argc, char **argv)
         patch_stackchk();
         patch_ws1_unimpl();
         patch_ws1_glue();
+        install_ws1_resolve_hook();
+    clear_ws1_stub_slots();
         patch_runtime_abort(h);
         patch_fault_manager(h);
         patch_sentinel_check(h);
@@ -8400,7 +11247,7 @@ int main(int argc, char **argv)
             int (*gp)(void) = h0 ? (int (*)(void))dlsym(h0, "getpagesize") : 0;
             long (*ac)(int) = (long (*)(int))dlsym(
                 dlopen("liba11compat.so", RTLD_NOW), "a11_sysconf");
-            int afd = open("/accounts/devuser/a11art/a11res.apk", O_RDONLY);
+            int afd = open(A11_HOME_PATH("a11res.apk"), O_RDONLY);
             void *m1 = afd >= 0 ? mmap(0, 35053732, 1, 1, afd, 0x53d000) : 0;
             void *m2 = afd >= 0 ? mmap(0, 35146304, 1, 1, afd, 5403024) : 0;
             char yc[256];
@@ -8442,7 +11289,7 @@ int main(int argc, char **argv)
         if (getenv("A11_ZIPTEST")) {
             struct zsv { const char *p; unsigned n; };
             const char *zl = getenv("A11_ZIPLIB");
-            void *hz = dlopen(zl ? zl : "/accounts/devuser/a11art/libs/libziparchive.so", RTLD_NOW);
+            void *hz = dlopen(zl ? zl : A11_HOME_PATH("libs/libziparchive.so"), RTLD_NOW);
             if (!hz) {
                 const char *e = dlerror();
                 SAY("ZIPTEST: dlopen failed: ");
@@ -8456,7 +11303,7 @@ int main(int argc, char **argv)
                 hz ? (int (*)(void *, struct zsv, void *))dlsym(hz, "_Z9FindEntryP10ZipArchiveNSt3__117basic_string_viewIcNS1_11char_traitsIcEEEEP8ZipEntry") : 0;
             void *arch = 0;
             unsigned char ze[96];
-            int rc = oa ? oa("/accounts/devuser/a11art/a11res.apk", &arch) : -1;
+            int rc = oa ? oa(A11_HOME_PATH("a11res.apk"), &arch) : -1;
             int fr = -1;
             char zc[320];
             int zn;
@@ -8465,7 +11312,7 @@ int main(int argc, char **argv)
                  (unsigned long)hz, (unsigned long)oa, (unsigned long)fe);
             if (zn > 0)
                 write(2, zc, (size_t)zn);
-            int zfd = open("/accounts/devuser/a11art/a11res.apk", O_RDONLY);
+            int zfd = open(A11_HOME_PATH("a11res.apk"), O_RDONLY);
             int zerr = 0;
             {
                 int (*oaf)(int, const char *, void **, int) =
@@ -8533,6 +11380,10 @@ int main(int argc, char **argv)
             start_spin_sampler();
         rc = create(&vm, &env, &args);
         say_num("ART-PROBE: JNI_CreateJavaVM -> ", rc);
+        if (rc == JNI_OK) {
+            g_player_vm = vm;
+            a11_set_java_vm(vm);
+        }
         say_num("ART-PROBE: vm ptr -> ", vm != 0);
         if (rc != JNI_OK)
             done(4);
@@ -8701,9 +11552,15 @@ int main(int argc, char **argv)
          * ColorSpace, SurfaceControl, ...) in the zygote parent.  The fake
          * SystemProperties/Zygote registrations below must run afterwards so
          * the QNX property shim wins; the system server inherits both. */
-        if (env) {
+        if (env && strcmp(mode, "player") != 0) {
             SAY("RUNTIMEREG: startReg (parent)\n");
             register_system_server_runtime(env);
+        } else if (env) {
+            /* The standalone player registers the targeted runtime/graphics
+             * table through register_app_binder_natives() below.  The full
+             * AndroidRuntime::startReg() pulls in libsqlite, which aborts on
+             * this bionic/QNX TLS canary mix; a player does not need it. */
+            SAY("RUNTIMEREG: skipped in player mode\n");
         }
         if (env) {
             void **tbl = *(void ***)env;
@@ -8717,6 +11574,49 @@ int main(int argc, char **argv)
                         findclass ? (findclass(env, "java/lang/Object") != 0)
                                   : -1);
             }
+        }
+        if (strcmp(mode, "systemserver") == 0 && env) {
+            SAY("SYSSERVER: setup begin\n");
+            register_player_props(env);
+            register_app_binder_natives(env);
+            SAY("SYSSERVER: binder natives done\n");
+            {
+                void **tbl = *(void ***)env;
+                void *(*fclass)(void *, const char *) =
+                    (void *(*)(void *, const char *))tbl[6];
+                void *(*gsmid)(void *, void *, const char *, const char *) =
+                    (void *(*)(void *, void *, const char *,
+                               const char *))tbl[113];
+                void (*cvoid)(void *, void *, void *, ...) =
+                    (void (*)(void *, void *, void *, ...))tbl[141];
+                void *(*newarr)(void *, int, void *, void *) =
+                    (void *(*)(void *, int, void *, void *))tbl[172];
+                void *(*excp)(void *) = (void *(*)(void *))tbl[15];
+                void (*excdesc)(void *) = (void (*)(void *))tbl[16];
+                void (*excclear)(void *) = (void (*)(void *))tbl[17];
+                void *scls = fclass(env, "java/lang/String");
+                void *arr = newarr(env, 0, scls, 0);
+                void *ss = fclass(env,
+                                  "com/android/server/SystemServer");
+                void *mid = ss ? gsmid(env, ss, "main",
+                                       "([Ljava/lang/String;)V") : 0;
+                say_num("SYSSERVER: class -> ", ss != 0);
+                say_num("SYSSERVER: main -> ", mid != 0);
+                install_generic_jni_probe();
+                if (ss && mid) {
+                    cvoid(env, ss, mid, arr);
+                    if (excp && excp(env)) {
+                        SAY("SYSSERVER: main threw:\n");
+                        if (excdesc)
+                            excdesc(env);
+                        if (excclear)
+                            excclear(env);
+                    }
+                    SAY("SYSSERVER: main returned\n");
+                }
+            }
+            for (;;)
+                sleep(60);
         }
         if ((strcmp(mode, "zygote") == 0 ||
              strcmp(mode, "zygsteps") == 0) && env) {
@@ -9079,7 +11979,7 @@ int main(int argc, char **argv)
                     struct zyg_jni_native phk[1];
                     void *phcls = fclass(env, "dalvik/system/ZygoteHooks");
                     if (!g_real_postforkchild) {
-                        void *ha = dlopen("/accounts/devuser/a11art/libart.so",
+                        void *ha = dlopen(A11_HOME_PATH("libart.so"),
                                           RTLD_NOW);
                         void *anchor = ha ? dlsym(ha, "JNI_CreateJavaVM") : 0;
                         Dl_info di;
@@ -9390,6 +12290,46 @@ int main(int argc, char **argv)
                 }
             }
             }
+        }
+        if (strcmp(mode, "player") == 0 && env) {
+            SAY("PLAYER: setup begin\n");
+            start_memlog();
+            SAY(getenv("A11_STACKDUMP") ? "PLAYER: stackdump env=1\n"
+                                        : "PLAYER: stackdump env=0\n");
+            if (getenv("A11_STACKDUMP")) {
+                unsigned st;
+                if (a11_pthread_create(&st, 0, stackdump_watch, 0) != 0)
+                    SAY("PLAYER: stackdump watch failed\n");
+            }
+            if (getenv("A11_SLOTWATCH")) {
+                unsigned wt;
+                if (a11_pthread_create(&wt, 0, slot_watch_thread, 0) != 0)
+                    SAY("PLAYER: slot watch failed\n");
+            }
+            SAY("PLAYER: props begin\n");
+            register_player_props(env);
+            SAY("PLAYER: props done\n");
+            register_app_binder_natives(env);
+            SAY("PLAYER: binder natives done\n");
+            SAY("PLAYER: typeface begin\n");
+            force_typeface_init(env);
+            SAY("PLAYER: typeface done\n");
+            SAY("PLAYER: setUpApp begin\n");
+            call_static_void(env, "A11Bridge", "setUpApp", "()V");
+            SAY("PLAYER: setUpApp done\n");
+            SAY("PLAYER: installApp begin\n");
+            call_static_void(env, "A11Bridge", "installApp", "()V");
+            SAY("PLAYER: installApp done\n");
+            SAY("PLAYER: startPlayer begin\n");
+            call_static_void(env, "A11Bridge", "startPlayer", "()V");
+            SAY("PLAYER: startPlayer done\n");
+            SAY("PLAYER: runMain begin\n");
+            install_generic_jni_probe();
+            call_static_void(env, "A11Bridge", "runMain", "()V");
+            SAY("PLAYER: runMain done\n");
+            SAY("PLAYER: runMain returned; sleeping\n");
+            for (;;)
+                sleep(60);
         }
         if (strcmp(mode, "zygsteps") == 0 && env) {
             void **tbl = *(void ***)env;

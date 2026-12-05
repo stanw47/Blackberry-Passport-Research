@@ -1,4 +1,4 @@
-/* a11compat.c — the small set of bionic symbols missing from the WS1 shim.
+/* a11compat.c ??? the small set of bionic symbols missing from the WS1 shim.
  *
  * Measured by tools/a11-player/art/symbol_closure.py: libart.so needs eight
  * AEABI mem helpers; the wider ART closure needs seven fortified libc wrappers
@@ -28,6 +28,601 @@
 #include <sys/socket.h>
 #include <sys/mman.h>
 #include <signal.h>
+
+/* Runtime root resolution.  The A11 container installs the whole runtime
+ * inside the app's read-only native/system/a11 tree, while mutable state
+ * (sockets, pid/VM handoff files, dropbox) lives in ANDROID_DATA.  A11_HOME
+ * and A11_RUN override the two roots for development deployments. */
+static const char *a11_home(void)
+{
+    const char *h = getenv("A11_HOME");
+    return (h && *h) ? h : "/accounts/devuser/a11art";
+}
+
+static const char *a11_run(void)
+{
+    const char *r = getenv("A11_RUN");
+    if (r && *r)
+        return r;
+    r = getenv("ANDROID_DATA");
+    return (r && *r) ? r : a11_home();
+}
+
+static const char *a11_join(const char *base, const char *rel)
+{
+    static char bufs[8][512];
+    static unsigned slot;
+    char *b = bufs[slot++ & 7u];
+    snprintf(b, sizeof(bufs[0]), "%s/%s", base, rel);
+    return b;
+}
+
+#define A11_HOME_PATH(rel) a11_join(a11_home(), rel)
+#define A11_RUN_PATH(rel) a11_join(a11_run(), rel)
+
+/* The probe publishes its JavaVM so app-native JNI_OnLoad can be called at
+ * the exact point System.loadLibrary maps the library. */
+#define A11_VM_FILE A11_RUN_PATH("a11_java_vm")
+static void *g_a11_java_vm;
+
+void a11_set_java_vm(void *vm)
+{
+    g_a11_java_vm = vm;
+    if (vm) {
+        int fd = open(A11_VM_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (fd >= 0) {
+            char b[32];
+            int n = snprintf(b, sizeof(b), "%lx\n", (unsigned long)vm);
+            if (n > 0)
+                write(fd, b, (size_t)n);
+            close(fd);
+        }
+    }
+}
+
+static void *a11_read_java_vm(void)
+{
+    int fd = open(A11_VM_FILE, O_RDONLY);
+    char b[64];
+    int n;
+    if (fd < 0)
+        return 0;
+    n = (int)read(fd, b, sizeof(b) - 1);
+    close(fd);
+    if (n <= 0)
+        return 0;
+    b[n] = 0;
+    return (void *)strtoul(b, 0, 16);
+}
+
+#define A11_HANDLE_MAX 16
+#define A11_HANDLE_FILE A11_RUN_PATH("a11_native_handles")
+static struct {
+    char path[256];
+    void *h;
+} g_app_handles[A11_HANDLE_MAX];
+static int g_app_handles_n;
+
+static const char *a11_base_name(const char *p)
+{
+    const char *s;
+    if (!p)
+        return "";
+    s = strrchr(p, '/');
+    return s ? s + 1 : p;
+}
+
+void a11_store_loaded_handle(const char *path, void *h)
+{
+    int i;
+    if (!path || !h)
+        return;
+    {
+        int fd = open(A11_HANDLE_FILE, O_WRONLY | O_CREAT | O_APPEND, 0666);
+        if (fd >= 0) {
+            char b[384];
+            int n = snprintf(b, sizeof(b), "%s %lx\n", path,
+                             (unsigned long)h);
+            if (n > 0)
+                write(fd, b, (size_t)n);
+            close(fd);
+        }
+    }
+    for (i = 0; i < g_app_handles_n; i++) {
+        if (!strcmp(g_app_handles[i].path, path)) {
+            g_app_handles[i].h = h;
+            return;
+        }
+    }
+    if (g_app_handles_n >= A11_HANDLE_MAX)
+        return;
+    strncpy(g_app_handles[g_app_handles_n].path, path,
+            sizeof(g_app_handles[0].path) - 1);
+    g_app_handles[g_app_handles_n].path[sizeof(g_app_handles[0].path) - 1] = 0;
+    g_app_handles[g_app_handles_n].h = h;
+    g_app_handles_n++;
+}
+
+void *a11_find_loaded_handle(const char *path)
+{
+    int i;
+    const char *base;
+    if (!path)
+        return 0;
+    base = a11_base_name(path);
+    for (i = 0; i < g_app_handles_n; i++) {
+        if (!strcmp(g_app_handles[i].path, path))
+            return g_app_handles[i].h;
+        if (!strcmp(a11_base_name(g_app_handles[i].path), base))
+            return g_app_handles[i].h;
+    }
+    {
+        int fd = open(A11_HANDLE_FILE, O_RDONLY);
+        if (fd >= 0) {
+            char b[4096];
+            int n = (int)read(fd, b, sizeof(b) - 1);
+            close(fd);
+            if (n > 0) {
+                char *line;
+                b[n] = 0;
+                line = strtok(b, "\n");
+                while (line) {
+                    char *sp = strrchr(line, ' ');
+                    if (sp) {
+                        unsigned long addr = strtoul(sp + 1, 0, 16);
+                        *sp = 0;
+                        if (!strcmp(line, path) ||
+                            !strcmp(a11_base_name(line), base))
+                            return (void *)addr;
+                    }
+                    line = strtok(0, "\n");
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+static void a11_maybe_jni_onload(const char *filename, void *h)
+{
+    void *sym;
+    int rc;
+    if (!filename || !h)
+        return;
+    if (!strstr(filename, "/app-lib/") && !strstr(filename, "/files/lib/"))
+        return;
+    if (!g_a11_java_vm)
+        g_a11_java_vm = a11_read_java_vm();
+    if (!g_a11_java_vm) {
+        void *hl = dlopen("libart.so", RTLD_NOW);
+        int (*gv)(void **, int, int *) = hl
+            ? (int (*)(void **, int, int *))dlsym(hl,
+                    "JNI_GetCreatedJavaVMs") : 0;
+        if (gv) {
+            void *vm = 0;
+            int n = 0;
+            gv(&vm, 1, &n);
+            if (n > 0)
+                g_a11_java_vm = vm;
+        }
+    }
+    if (!g_a11_java_vm)
+        return;
+    sym = dlsym(h, "JNI_OnLoad");
+    if (!sym) {
+        char b[192];
+        int n = snprintf(b, sizeof(b), "JNI_ONLOAD no symbol %s\n", filename);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return;
+    }
+    rc = ((int (*)(void *, void *))sym)(g_a11_java_vm, 0);
+    {
+        char b[224];
+        int n = snprintf(b, sizeof(b), "JNI_ONLOAD rc=%d %s\n", rc, filename);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+}
+
+/* Bionic getrandom: QNX libc has no such export, and libtmessages/BoringSSL
+ * aborts if entropy is unavailable.  Read QNX's /dev/random and fall back to
+ * a process-local PRNG so the app can start. */
+ssize_t getrandom(void *buf, size_t buflen, unsigned flags)
+{
+    int fd;
+    ssize_t got;
+    unsigned char *p = (unsigned char *)buf;
+    size_t i;
+    static unsigned state;
+    (void)flags;
+    if (!buf && buflen) {
+        errno = EFAULT;
+        return -1;
+    }
+    fd = open("/dev/random", O_RDONLY);
+    if (fd < 0)
+        fd = open("/dev/urandom", O_RDONLY);
+    if (fd >= 0) {
+        got = read(fd, buf, buflen);
+        close(fd);
+        if (got == (ssize_t)buflen)
+            return got;
+    }
+    if (!state)
+        state = (unsigned)time(0) ^ (unsigned)getpid() ^
+                (unsigned)(unsigned long)buf;
+    for (i = 0; i < buflen; i++) {
+        state = state * 1103515245u + 12345u;
+        p[i] = (unsigned char)(state >> 16);
+    }
+    return (ssize_t)buflen;
+}
+
+/* bionic getaddrinfo: QNX's libsocket has getaddrinfo, but its struct
+ * addrinfo swaps ai_canonname/ai_addr and uses BSD sockaddrs (sa_len at
+ * offset 0).  Convert both so libcore's JNI sees the bionic ABI. */
+struct b_addrinfo {
+    int ai_flags;
+    int ai_family;
+    int ai_socktype;
+    int ai_protocol;
+    unsigned ai_addrlen;
+    struct sockaddr *ai_addr;
+    char *ai_canonname;
+    struct b_addrinfo *ai_next;
+};
+struct q_addrinfo {
+    int ai_flags;
+    int ai_family;
+    int ai_socktype;
+    int ai_protocol;
+    unsigned ai_addrlen;
+    char *ai_canonname;
+    struct sockaddr *ai_addr;
+    struct q_addrinfo *ai_next;
+};
+
+#define B_EAI_FAIL    4
+#define B_EAI_MEMORY  10
+#define B_EAI_SYSTEM  11
+
+static int (*q_gai_fn)(const char *, const char *, const void *,
+                       struct q_addrinfo **);
+static void (*q_freeaddrinfo_fn)(struct q_addrinfo *);
+static int g_gai_ready;
+
+static int b_gai_init(void)
+{
+    void *h;
+    if (g_gai_ready)
+        return q_gai_fn != 0;
+    g_gai_ready = 1;
+    h = dlopen("libsocket.so.3", RTLD_NOW);
+    if (!h)
+        h = dlopen("libsocket", RTLD_NOW);
+    if (h) {
+        q_gai_fn = (int (*)(const char *, const char *, const void *,
+                            struct q_addrinfo **))dlsym(h, "getaddrinfo");
+        q_freeaddrinfo_fn = (void (*)(struct q_addrinfo *))
+            dlsym(h, "freeaddrinfo");
+    }
+    return q_gai_fn != 0;
+}
+
+static struct sockaddr *b_conv_sockaddr2(const struct sockaddr *s,
+                                         unsigned len)
+{
+    struct sockaddr *d;
+    unsigned fam;
+    if (!s || len < 2 || len > 128)
+        return 0;
+    d = (struct sockaddr *)calloc(1, 128);
+    if (!d)
+        return 0;
+    fam = ((const unsigned char *)s)[1];
+    ((unsigned char *)d)[0] = (unsigned char)(fam & 0xff);
+    ((unsigned char *)d)[1] = 0;
+    memcpy((unsigned char *)d + 2, (const unsigned char *)s + 2, len - 2);
+    return d;
+}
+
+static void b_freeaddrinfo_list(struct b_addrinfo *p)
+{
+    while (p) {
+        struct b_addrinfo *n = p->ai_next;
+        free(p->ai_addr);
+        free(p->ai_canonname);
+        free(p);
+        p = n;
+    }
+}
+
+int a11_android_getaddrinfofornet(const char *node, const char *service,
+                                  const struct b_addrinfo *hints,
+                                  unsigned netid,
+                                  struct b_addrinfo **res)
+{
+    struct q_addrinfo *qhead = 0, *qn;
+    struct b_addrinfo *head = 0, **tail = &head;
+    int rc;
+    (void)netid;
+    if (!res)
+        return B_EAI_FAIL;
+    *res = 0;
+    if (!b_gai_init())
+        return B_EAI_SYSTEM;
+    rc = q_gai_fn(node, service, hints, &qhead);
+    if (rc != 0)
+        return rc;
+    for (qn = qhead; qn; qn = qn->ai_next) {
+        struct b_addrinfo *b =
+            (struct b_addrinfo *)calloc(1, sizeof(*b));
+        if (!b) {
+            rc = B_EAI_MEMORY;
+            break;
+        }
+        b->ai_flags = qn->ai_flags;
+        b->ai_family = qn->ai_family;
+        b->ai_socktype = qn->ai_socktype;
+        b->ai_protocol = qn->ai_protocol;
+        b->ai_addrlen = qn->ai_addrlen;
+        if (qn->ai_addr)
+            b->ai_addr = b_conv_sockaddr2(qn->ai_addr, qn->ai_addrlen);
+        if (qn->ai_canonname)
+            b->ai_canonname = strdup(qn->ai_canonname);
+        *tail = b;
+        tail = &b->ai_next;
+    }
+    if (q_freeaddrinfo_fn)
+        q_freeaddrinfo_fn(qhead);
+    if (rc != 0) {
+        b_freeaddrinfo_list(head);
+        return rc;
+    }
+    *res = head;
+    return 0;
+}
+
+int android_getaddrinfofornet(const char *node, const char *service,
+                              const struct b_addrinfo *hints,
+                              unsigned netid, struct b_addrinfo **res)
+{
+    return a11_android_getaddrinfofornet(node, service, hints, netid, res);
+}
+
+int a11_android_getaddrinfofornetcontext(const char *node,
+                                         const char *service,
+                                         const struct b_addrinfo *hints,
+                                         const void *context,
+                                         struct b_addrinfo **res)
+{
+    (void)context;
+    return a11_android_getaddrinfofornet(node, service, hints, 0, res);
+}
+
+int android_getaddrinfofornetcontext(const char *node, const char *service,
+                                     const struct b_addrinfo *hints,
+                                     const void *context,
+                                     struct b_addrinfo **res)
+{
+    return a11_android_getaddrinfofornetcontext(node, service, hints,
+                                                context, res);
+}
+
+int a11_getaddrinfo(const char *node, const char *service,
+                    const struct b_addrinfo *hints,
+                    struct b_addrinfo **res)
+{
+    return a11_android_getaddrinfofornet(node, service, hints, 0, res);
+}
+
+int getaddrinfo(const char *node, const char *service,
+                const struct b_addrinfo *hints, struct b_addrinfo **res)
+{
+    return a11_android_getaddrinfofornet(node, service, hints, 0, res);
+}
+
+void freeaddrinfo(struct b_addrinfo *p)
+{
+    b_freeaddrinfo_list(p);
+}
+
+void a11_freeaddrinfo(struct b_addrinfo *p)
+{
+    b_freeaddrinfo_list(p);
+}
+
+/* bionic getifaddrs: QNX's libsocket returns the same struct ifaddrs layout,
+ * but BSD sockaddrs (sa_len, sa_family) instead of Linux (sa_family).  Convert
+ * each sockaddr so libcore's Linux.getifaddrs sees the bionic ABI. */
+struct b_ifaddrs {
+    struct b_ifaddrs *ifa_next;
+    char *ifa_name;
+    unsigned ifa_flags;
+    struct sockaddr *ifa_addr;
+    struct sockaddr *ifa_netmask;
+    struct sockaddr *ifa_dstaddr;
+    void *ifa_data;
+};
+
+static int (*q_getifaddrs)(struct b_ifaddrs **);
+static void (*q_freeifaddrs)(struct b_ifaddrs *);
+
+static int q_ifaddrs_init(void)
+{
+    void *h;
+    if (q_getifaddrs)
+        return 1;
+    h = dlopen("libsocket.so.3", RTLD_NOW);
+    if (!h)
+        h = dlopen("libsocket", RTLD_NOW);
+    if (!h)
+        return 0;
+    q_getifaddrs = (int (*)(struct b_ifaddrs **))dlsym(h, "getifaddrs");
+    q_freeifaddrs = (void (*)(struct b_ifaddrs *))dlsym(h, "freeifaddrs");
+    return q_getifaddrs != 0;
+}
+
+static struct sockaddr *b_conv_sockaddr(const struct sockaddr *s)
+{
+    struct sockaddr *d;
+    unsigned len, fam;
+    if (!s)
+        return 0;
+    d = (struct sockaddr *)calloc(1, 32);
+    if (!d)
+        return 0;
+    fam = ((const unsigned char *)s)[1];
+    ((unsigned char *)d)[0] = (unsigned char)(fam & 0xff);
+    ((unsigned char *)d)[1] = 0;
+    len = ((const unsigned char *)s)[0];
+    if (len > 2 && len <= 32)
+        memcpy((unsigned char *)d + 2, (const unsigned char *)s + 2,
+               len - 2);
+    return d;
+}
+
+int b11_getifaddrs(struct b_ifaddrs **out)
+{
+    struct b_ifaddrs *qhead = 0, *qn;
+    struct b_ifaddrs *head = 0, **tail = &head;
+    if (!out) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (!q_ifaddrs_init()) {
+        errno = ENOSYS;
+        return -1;
+    }
+    if (q_getifaddrs(&qhead) != 0)
+        return -1;
+    for (qn = qhead; qn; qn = qn->ifa_next) {
+        struct b_ifaddrs *b = (struct b_ifaddrs *)calloc(1, sizeof(*b));
+        if (!b)
+            break;
+        b->ifa_name = qn->ifa_name ? strdup(qn->ifa_name) : 0;
+        b->ifa_flags = qn->ifa_flags;
+        b->ifa_addr = b_conv_sockaddr(qn->ifa_addr);
+        b->ifa_netmask = b_conv_sockaddr(qn->ifa_netmask);
+        b->ifa_dstaddr = b_conv_sockaddr(qn->ifa_dstaddr);
+        b->ifa_data = 0;
+        *tail = b;
+        tail = &b->ifa_next;
+    }
+    if (q_freeifaddrs)
+        q_freeifaddrs(qhead);
+    *out = head;
+    return 0;
+}
+
+void b11_freeifaddrs(struct b_ifaddrs *p)
+{
+    while (p) {
+        struct b_ifaddrs *n = p->ifa_next;
+        free(p->ifa_name);
+        free(p->ifa_addr);
+        free(p->ifa_netmask);
+        free(p->ifa_dstaddr);
+        free(p);
+        p = n;
+    }
+}
+
+__attribute__((naked)) int getifaddrs(struct b_ifaddrs **out)
+{
+    __asm__ __volatile__(
+        "mov r1, #0\n\t"
+        "str r1, [r0]\n\t"
+        "mov r0, #0\n\t"
+        "bx lr\n\t");
+}
+
+__attribute__((naked)) void freeifaddrs(struct b_ifaddrs *p)
+{
+    __asm__ __volatile__("bx lr\n\t");
+}
+
+static char *g_abort_msg;
+
+void android_set_abort_message(const char *msg)
+{
+    char *copy = 0;
+    if (msg) {
+        size_t n = strlen(msg) + 1;
+        copy = (char *)malloc(n);
+        if (copy)
+            memcpy(copy, msg, n);
+    }
+    free(g_abort_msg);
+    g_abort_msg = copy;
+    {
+        char b[320];
+        int k = snprintf(b, sizeof(b), "ANDROIDABORTMSG %s\n",
+                         msg ? msg : "(null)");
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+}
+
+const char *android_get_abort_message(void)
+{
+    return g_abort_msg;
+}
+
+unsigned long getauxval(unsigned long type)
+{
+    /* Bionic auxv types used by Android libraries.  The device is a
+     * Cortex-A7 (ARMv7 + NEON + VFPv4), so report a matching HWCAP. */
+    switch (type) {
+    case 6:   return 4096;                 /* AT_PAGESZ */
+    case 16:  return 0x000fb096UL;         /* AT_HWCAP */
+    case 17:  return 100;                  /* AT_CLKTCK */
+    case 23:  return 0;                    /* AT_SECURE */
+    case 25:  return 0;                    /* AT_RANDOM (unused) */
+    default:  return 0;
+    }
+}
+
+/* Bionic vasprintf, called by libc++'s verbose-abort path.  QNX libc has no
+ * vasprintf export (the shim slot classified it as glue), so build it from
+ * vsnprintf.  The va_list ABI is the ARM EABI one in both runtimes. */
+int vasprintf(char **strp, const char *fmt, va_list ap)
+{
+    va_list ap2;
+    int n;
+    char *buf;
+    if (!strp || !fmt)
+        return -1;
+    va_copy(ap2, ap);
+    n = vsnprintf(0, 0, fmt, ap2);
+    va_end(ap2);
+    if (n < 0) {
+        *strp = 0;
+        return -1;
+    }
+    buf = (char *)malloc((size_t)n + 1);
+    if (!buf) {
+        *strp = 0;
+        return -1;
+    }
+    if (vsnprintf(buf, (size_t)n + 1, fmt, ap) < 0) {
+        free(buf);
+        *strp = 0;
+        return -1;
+    }
+    *strp = buf;
+    return n;
+}
+
+/* bionic locale helper used by libc++/Telegram character conversion.
+ * There is no equivalent in QNX libc; the WS1 shim slot would otherwise
+ * fall through to the unimplemented-symbol spin stub.  The process runs
+ * with the Android UTF-8 locale, so MB_CUR_MAX is 4. */
+unsigned int __ctype_get_mb_cur_max(void)
+{
+    return 4;
+}
 
 /* ------------------------------------------------------------------
  * bionic <-> QNX pthread object emulation.
@@ -63,6 +658,9 @@ static q_mutex_lock_fn q_mutex_lock;
 static q_mutex_trylock_fn q_mutex_trylock;
 static q_mutex_unlock_fn q_mutex_unlock;
 static q_mutex_destroy_fn q_mutex_destroy;
+static int (*q_mutexattr_init)(pthread_mutexattr_t *);
+static int (*q_mutexattr_settype)(pthread_mutexattr_t *, int);
+static int (*q_mutexattr_destroy)(pthread_mutexattr_t *);
 static q_cond_init_fn q_cond_init;
 static q_cond_wait_fn q_cond_wait;
 static q_cond_timedwait_fn q_cond_timedwait;
@@ -73,6 +671,12 @@ int a11_socketpair(int domain, int type, int protocol, int *sv);
 int a11_connect(int fd, const void *addr, unsigned int len);
 int a11_bind(int fd, const void *addr, unsigned int len);
 ssize_t a11_getrandom(void *buf, size_t len, unsigned flags);
+int a11_open_random_fd(int flags, int mode);
+int a11_openat(int dirfd, const char *path, int flags, int mode);
+int a11_open(const char *path, int flags, int mode);
+ssize_t a11_read(int fd, void *buf, size_t n);
+int a11_rand_fd_owned(int fd);
+void a11_rand_fd_forget(int fd);
 static int bq_open_flags(int f);
 static q_rw_init_fn q_rw_init;
 static q_rw_rdlock_fn q_rw_rdlock;
@@ -248,6 +852,14 @@ static int (*q_getpwuid_r)(unsigned, struct q_passwd *, char *, size_t,
 static int (*q_getpwnam_r)(const char *, struct q_passwd *, char *, size_t,
                            struct q_passwd **);
 static int (*q_pthread_create)(unsigned *, const void *, void *(*)(void *), void *);
+static int (*q_pthread_create_raw)(unsigned *, const void *,
+                                   void *(*)(void *), void *);
+
+void a11_set_raw_pthread_create(void *fn)
+{
+    q_pthread_create_raw = (int (*)(unsigned *, const void *,
+                                    void *(*)(void *), void *))fn;
+}
 static int (*q_attr_init)(void *);
 static int (*q_attr_setstack)(void *, void *, size_t);
 static int (*q_attr_setstacksize)(void *, size_t);
@@ -257,7 +869,7 @@ static int (*q_attr_setschedparam)(void *, const void *);
 
 #define BSLOTS 2048
 
-struct b_mutex { void *key; pthread_mutex_t q; int used; int owner; };
+struct b_mutex { void *key; pthread_mutex_t q; int used; int owner; int depth; };
 struct b_cond  { void *key; pthread_cond_t q;  int used; };
 struct b_rw    { void *key; pthread_rwlock_t q; int used; };
 
@@ -278,6 +890,15 @@ static void b_unlock_table(void)
     __sync_lock_release(&b_table_lock);
 }
 
+/* Create the QNX backing mutex for a Bionic mutex.  Recursion is emulated in
+ * software (owner tid + depth), so the QNX mutex is always non-recursive. */
+static int b_qnx_mutex_create(pthread_mutex_t *q)
+{
+    if (!q_mutex_init)
+        return EINVAL;
+    return q_mutex_init(q, 0);
+}
+
 static struct b_mutex *b_mutex_get(void *key, int create)
 {
     int i, free_i = -1;
@@ -296,10 +917,19 @@ static struct b_mutex *b_mutex_get(void *key, int create)
         e->key = key;
         e->used = 1;
         e->owner = 0;
-        if (q_mutex_init && q_mutex_init(&e->q, 0) != 0) {
+        e->depth = 0;
+        if (b_qnx_mutex_create(&e->q) != 0) {
             e->used = 0;
             e = 0;
         }
+    }
+    if (!e && create) {
+        char mb[160];
+        int mn = snprintf(mb, sizeof(mb),
+                          "BMUTEXFAIL key=%p free=%d qinit=%p\n",
+                          key, free_i, (void *)q_mutex_init);
+        if (mn > 0)
+            write(2, mb, (size_t)mn);
     }
     b_unlock_table();
     return e;
@@ -357,28 +987,77 @@ static struct b_rw *b_rw_get(void *key, int create)
     return e;
 }
 
+/* Exported for the probe's Bionic pthread interposer: QNX-format mutexes
+ * must still use the real QNX implementation. */
+void *a11_qnx_pthread(const char *name)
+{
+    if (!name)
+        return 0;
+    if (!strcmp(name, "pthread_mutex_lock"))
+        return (void *)q_mutex_lock;
+    if (!strcmp(name, "pthread_mutex_unlock"))
+        return (void *)q_mutex_unlock;
+    if (!strcmp(name, "pthread_mutex_trylock"))
+        return (void *)q_mutex_trylock;
+    if (!strcmp(name, "pthread_mutex_init"))
+        return (void *)q_mutex_init;
+    if (!strcmp(name, "pthread_mutex_destroy"))
+        return (void *)q_mutex_destroy;
+    if (!strcmp(name, "pthread_cond_wait"))
+        return (void *)q_cond_wait;
+    if (!strcmp(name, "pthread_cond_timedwait"))
+        return (void *)q_cond_timedwait;
+    if (!strcmp(name, "pthread_cond_signal"))
+        return (void *)q_cond_signal;
+    if (!strcmp(name, "pthread_cond_broadcast"))
+        return (void *)q_cond_broadcast;
+    return 0;
+}
+
+extern void *a11_qnx_real(const char *name);
+
 __attribute__((constructor))
 static void b_pthread_init(void)
 {
     void *h = dlopen("libc.so.3", RTLD_NOW);
+    /* The probe interposes the Bionic pthread symbols, so dlsym() by name
+     * would resolve back to the interposer.  Use the probe's offset-based
+     * resolver for the real QNX implementations. */
+    q_mutex_init = (q_mutex_init_fn)a11_qnx_real("pthread_mutex_init");
+    q_mutex_lock = (q_mutex_lock_fn)a11_qnx_real("pthread_mutex_lock");
+    q_mutex_trylock = (q_mutex_trylock_fn)a11_qnx_real("pthread_mutex_trylock");
+    q_mutex_unlock = (q_mutex_unlock_fn)a11_qnx_real("pthread_mutex_unlock");
+    q_mutex_destroy = (q_mutex_destroy_fn)a11_qnx_real("pthread_mutex_destroy");
+    q_mutexattr_init = (int (*)(pthread_mutexattr_t *))
+        a11_qnx_real("pthread_mutexattr_init");
+    q_mutexattr_settype = (int (*)(pthread_mutexattr_t *, int))
+        a11_qnx_real("pthread_mutexattr_settype");
+    q_mutexattr_destroy = (int (*)(pthread_mutexattr_t *))
+        a11_qnx_real("pthread_mutexattr_destroy");
+    {
+        char qb[160];
+        int qn = snprintf(qb, sizeof(qb),
+                          "QPTHREAD init=%p lock=%p unlock=%p\n",
+                          (void *)q_mutex_init, (void *)q_mutex_lock,
+                          (void *)q_mutex_unlock);
+        if (qn > 0)
+            write(2, qb, (size_t)qn);
+    }
+    q_cond_init = (q_cond_init_fn)a11_qnx_real("pthread_cond_init");
+    q_cond_wait = (q_cond_wait_fn)a11_qnx_real("pthread_cond_wait");
+    q_cond_timedwait = (q_cond_timedwait_fn)a11_qnx_real(
+            "pthread_cond_timedwait");
+    q_cond_signal = (q_cond_signal_fn)a11_qnx_real("pthread_cond_signal");
+    q_cond_broadcast = (q_cond_broadcast_fn)a11_qnx_real(
+            "pthread_cond_broadcast");
+    q_cond_destroy = (q_cond_destroy_fn)a11_qnx_real("pthread_cond_destroy");
+    q_rw_init = (q_rw_init_fn)a11_qnx_real("pthread_rwlock_init");
+    q_rw_rdlock = (q_rw_rdlock_fn)a11_qnx_real("pthread_rwlock_rdlock");
+    q_rw_wrlock = (q_rw_wrlock_fn)a11_qnx_real("pthread_rwlock_wrlock");
+    q_rw_unlock = (q_rw_unlock_fn)a11_qnx_real("pthread_rwlock_unlock");
+    q_rw_destroy = (q_rw_destroy_fn)a11_qnx_real("pthread_rwlock_destroy");
     if (!h)
         return;
-    q_mutex_init = (q_mutex_init_fn)dlsym(h, "pthread_mutex_init");
-    q_mutex_lock = (q_mutex_lock_fn)dlsym(h, "pthread_mutex_lock");
-    q_mutex_trylock = (q_mutex_trylock_fn)dlsym(h, "pthread_mutex_trylock");
-    q_mutex_unlock = (q_mutex_unlock_fn)dlsym(h, "pthread_mutex_unlock");
-    q_mutex_destroy = (q_mutex_destroy_fn)dlsym(h, "pthread_mutex_destroy");
-    q_cond_init = (q_cond_init_fn)dlsym(h, "pthread_cond_init");
-    q_cond_wait = (q_cond_wait_fn)dlsym(h, "pthread_cond_wait");
-    q_cond_timedwait = (q_cond_timedwait_fn)dlsym(h, "pthread_cond_timedwait");
-    q_cond_signal = (q_cond_signal_fn)dlsym(h, "pthread_cond_signal");
-    q_cond_broadcast = (q_cond_broadcast_fn)dlsym(h, "pthread_cond_broadcast");
-    q_cond_destroy = (q_cond_destroy_fn)dlsym(h, "pthread_cond_destroy");
-    q_rw_init = (q_rw_init_fn)dlsym(h, "pthread_rwlock_init");
-    q_rw_rdlock = (q_rw_rdlock_fn)dlsym(h, "pthread_rwlock_rdlock");
-    q_rw_wrlock = (q_rw_wrlock_fn)dlsym(h, "pthread_rwlock_wrlock");
-    q_rw_unlock = (q_rw_unlock_fn)dlsym(h, "pthread_rwlock_unlock");
-    q_rw_destroy = (q_rw_destroy_fn)dlsym(h, "pthread_rwlock_destroy");
     q_access = (int (*)(const char *, int))dlsym(h, "access");
     q_stat = (int (*)(const char *, struct stat *))dlsym(h, "stat");
     q_lstat = (int (*)(const char *, struct stat *))dlsym(h, "lstat");
@@ -475,6 +1154,16 @@ static void b_pthread_init(void)
     q_attr_setguardsize = (int (*)(void *, size_t))dlsym(h, "pthread_attr_setguardsize");
     q_attr_setdetachstate = (int (*)(void *, int))dlsym(h, "pthread_attr_setdetachstate");
     q_attr_setschedparam = (int (*)(void *, const void *))dlsym(h, "pthread_attr_setschedparam");
+    {
+        char ab[224];
+        int an = snprintf(ab, sizeof(ab),
+                          "QATTR init=%p setstack=%p setssz=%p pcreate=%p\n",
+                          (void *)q_attr_init, (void *)q_attr_setstack,
+                          (void *)q_attr_setstacksize,
+                          (void *)q_pthread_create);
+        if (an > 0)
+            write(2, ab, (size_t)an);
+    }
     {
         void *hs = dlopen("libsocket.so.3", RTLD_NOW);
         if (hs) {
@@ -614,22 +1303,50 @@ int a11_pthread_rwlockattr_setpshared(void *a, int pshared)
 
 int a11_pthread_mutex_init(void *m, const void *attr)
 {
+    struct b_mutex *e = b_mutex_get(m, 1);
     (void)attr;
-    if (!b_mutex_get(m, 1))
+    if (!e) {
+        char mb[128];
+        int mn = snprintf(mb, sizeof(mb),
+                          "PMUTEXINIT fail m=%p attr=%p\n", m, attr);
+        if (mn > 0)
+            write(2, mb, (size_t)mn);
         return ENOMEM;
+    }
+    /* Recursion is emulated in software (owner + depth); the QNX backing
+     * mutex stays non-recursive.  This also covers statically-initialised
+     * recursive Bionic mutexes without reading their (possibly unmapped)
+     * storage. */
     *(volatile int *)m = 1;
     return 0;
 }
 
+extern int a11_maps_lookup(unsigned long addr, char *out, unsigned n);
+
 int a11_pthread_mutex_lock(void *m)
 {
     struct b_mutex *e = b_mutex_get(m, 1);
-    int r = (e && q_mutex_lock) ? q_mutex_lock(&e->q) : EINVAL;
-    if (r == 0 && e)
-        e->owner = q_gettid ? q_gettid() : 0;
-    if (r != 0) {
+    int me = q_gettid ? q_gettid() : (int)pthread_self();
+    int r;
+    if (!e)
+        return EINVAL;
+    b_lock_table();
+    if (e->owner == me) {           /* recursive re-entry */
+        e->depth++;
+        b_unlock_table();
+        return 0;
+    }
+    b_unlock_table();
+    r = q_mutex_lock ? q_mutex_lock(&e->q) : EINVAL;
+    if (r == 0) {
+        b_lock_table();
+        e->owner = me;
+        e->depth = 1;
+        b_unlock_table();
+    } else {
         char mb[96];
-        int mn = snprintf(mb, sizeof(mb), "MUTEXFAIL lock r=%d m=%p\n", r, m);
+        int mn = snprintf(mb, sizeof(mb), "MUTEXFAIL lock r=%d m=%p\n",
+                          r, m);
         if (mn > 0)
             write(2, mb, (size_t)mn);
     }
@@ -639,14 +1356,23 @@ int a11_pthread_mutex_lock(void *m)
 int a11_pthread_mutex_trylock(void *m)
 {
     struct b_mutex *e = b_mutex_get(m, 1);
-    int r = (e && q_mutex_trylock) ? q_mutex_trylock(&e->q) : EINVAL;
-    if (r == 0 && e)
-        e->owner = q_gettid ? q_gettid() : 0;
-    if (r != 0 && r != EBUSY) {
-        char mb[96];
-        int mn = snprintf(mb, sizeof(mb), "MUTEXFAIL trylock r=%d m=%p\n", r, m);
-        if (mn > 0)
-            write(2, mb, (size_t)mn);
+    int me = q_gettid ? q_gettid() : (int)pthread_self();
+    int r;
+    if (!e)
+        return EINVAL;
+    b_lock_table();
+    if (e->owner == me) {
+        e->depth++;
+        b_unlock_table();
+        return 0;
+    }
+    b_unlock_table();
+    r = (e && q_mutex_trylock) ? q_mutex_trylock(&e->q) : EINVAL;
+    if (r == 0) {
+        b_lock_table();
+        e->owner = me;
+        e->depth = 1;
+        b_unlock_table();
     }
     return r;
 }
@@ -654,16 +1380,40 @@ int a11_pthread_mutex_trylock(void *m)
 int a11_pthread_mutex_unlock(void *m)
 {
     struct b_mutex *e = b_mutex_get(m, 0);
-    int r = (e && q_mutex_unlock) ? q_mutex_unlock(&e->q) : EINVAL;
-    if (r == 0 && e)
-        e->owner = 0;
-    if (r != 0) {
-        char mb[96];
-        int mn = snprintf(mb, sizeof(mb), "MUTEXFAIL unlock r=%d m=%p\n", r, m);
-        if (mn > 0)
-            write(2, mb, (size_t)mn);
+    int me = q_gettid ? q_gettid() : (int)pthread_self();
+    if (!e)
+        return EINVAL;
+    b_lock_table();
+    if (e->owner != me) {
+        b_unlock_table();
+        {
+            char mb[96];
+            int mn = snprintf(mb, sizeof(mb),
+                              "MUTEXFAIL unlock owner=%d me=%d m=%p\n",
+                              e->owner, me, m);
+            if (mn > 0)
+                write(2, mb, (size_t)mn);
+        }
+        return EPERM;
     }
-    return r;
+    if (--e->depth > 0) {
+        b_unlock_table();
+        return 0;
+    }
+    e->owner = 0;
+    b_unlock_table();
+    {
+        int r = q_mutex_unlock ? q_mutex_unlock(&e->q) : EINVAL;
+        if (r != 0) {
+            char mb[128];
+            int mn = snprintf(mb, sizeof(mb),
+                              "MUTEXFAIL qunlock r=%d m=%p me=%d\n",
+                              r, m, me);
+            if (mn > 0)
+                write(2, mb, (size_t)mn);
+        }
+        return r;
+    }
 }
 
 int a11_pthread_mutex_destroy(void *m)
@@ -675,8 +1425,9 @@ int a11_pthread_mutex_destroy(void *m)
         b_lock_table();
         e->used = 0;
         e->key = 0;
+        e->owner = 0;
+        e->depth = 0;
         b_unlock_table();
-        *(volatile int *)m = 0;
     }
     return 0;
 }
@@ -991,25 +1742,35 @@ void a11_stack_chk_fail(const char *msg)
 
 /* Last-resort abort hook: libc's internal aborts (malloc, fortify, ...) do
  * not go through any interposable GOT, so patch the function entry itself. */
+extern void a11_symbolize_addr(unsigned long addr, char *out, unsigned n);
+
 void a11_abort_hook(void)
 {
-    char b[192];
-    int n = snprintf(b, sizeof(b),
-                     "ABORTHOOK pid=%d caller=%p tls=%p self=%p\n",
-                     (int)getpid(), __builtin_return_address(0),
-                     a11_current_tls(), (void *)pthread_self());
+    void *ra = __builtin_return_address(0);
+    char fn[256];
+    char b[420];
+    int n;
+    fn[0] = 0;
+    a11_symbolize_addr((unsigned long)ra, fn, sizeof(fn));
+    n = snprintf(b, sizeof(b),
+                 "ABORTHOOK pid=%d caller=%p %s tls=%p self=%p\n",
+                 (int)getpid(), ra, fn, a11_current_tls(),
+                 (void *)pthread_self());
     if (n > 0)
         write(2, b, (size_t)n);
     _exit(127);
 }
 
+extern void a11_dump_stack(const char *tag, void *sp);
+
 void a11_abort(void)
 {
-    char b[96];
-    int n = snprintf(b, sizeof(b), "A11-ABORT caller=%p\n",
-                     __builtin_return_address(0));
+    char b[128];
+    int n = snprintf(b, sizeof(b), "A11-ABORT caller=%p thr=%p\n",
+                     __builtin_return_address(0), (void *)pthread_self());
     if (n > 0)
         write(2, b, (size_t)n);
+    a11_dump_stack("ABORTSTK", __builtin_frame_address(0));
     _exit(134);
 }
 
@@ -1170,7 +1931,7 @@ static const char *a11_map_apex_path(const char *path, char *buf, size_t n)
         return path;
     base = getenv("A11_APEX_ROOT");
     if (!base || !*base)
-        base = "/accounts/devuser/a11art/apexroot";
+        base = A11_HOME_PATH("apexroot");
     if (strcmp(path, "/apex") == 0)
         len = snprintf(buf, n, "%s", base);
     else if (strncmp(path, "/apex/", 6) == 0)
@@ -1377,6 +2138,370 @@ int a11_lstat64(const char *path, void *buf) { return a11_lstat(path, buf); }
 int a11_fstat64(int fd, void *buf) { return a11_fstat(fd, buf); }
 
 static int g_binder_fd = -1;
+static int g_real_binder_fd = -1;
+
+/* Real binder transport shim: A11 libbinder's transaction buffers live in
+ * userspace.  The QNX binder resmgr can only see the per-process shm, so the
+ * shim copies the command stream into shm and points the payloads at a
+ * scratch area there. */
+#define BINDER_SET_CLIENT_BASE 0x80046220UL
+static int (*q_binder_open)(const char *, int, ...);
+static void *(*q_binder_mmap)(void *, size_t, int, int, int, long);
+static int (*q_binder_devctl)(int, int, void *, size_t, int *);
+static int (*q_binder_ftruncate)(int, long);
+static void *g_binder_shm;
+static unsigned long g_binder_shm_base;
+static int g_binder_shm_tried;
+
+extern void *a11_qnx_real(const char *name);
+
+static void binder_shim_init(void)
+{
+    void *h;
+    if (q_binder_open && q_binder_mmap && q_binder_devctl)
+        return;
+    /* Resolve the real device libc entry points by fixed offset; dlsym()
+     * can return the WS1 compatibility wrapper instead. */
+    q_binder_open = (int (*)(const char *, int, ...))a11_qnx_real("open");
+    q_binder_mmap = (void *(*)(void *, size_t, int, int, int, long))
+        a11_qnx_real("mmap64");
+    q_binder_devctl = (int (*)(int, int, void *, size_t, int *))
+        a11_qnx_real("devctl");
+    q_binder_ftruncate = (int (*)(int, long))a11_qnx_real("ftruncate");
+    if (q_binder_open && q_binder_mmap && q_binder_devctl)
+        return;
+    h = dlopen("/proc/boot/libc.so.3", RTLD_NOW | RTLD_LOCAL);
+    if (!h)
+        h = dlopen("libc.so.3", RTLD_NOW | RTLD_LOCAL);
+    if (!h)
+        return;
+    if (!q_binder_open)
+        q_binder_open = (int (*)(const char *, int, ...))dlsym(h, "open");
+    if (!q_binder_mmap)
+        q_binder_mmap = (void *(*)(void *, size_t, int, int, int, long))
+            dlsym(h, "mmap64");
+    if (!q_binder_devctl)
+        q_binder_devctl = (int (*)(int, int, void *, size_t, int *))
+            dlsym(h, "devctl");
+    if (!q_binder_ftruncate)
+        q_binder_ftruncate = (int (*)(int, long))dlsym(h, "ftruncate");
+}
+
+static int binder_fd_p(const int fd)
+{
+    char lp[64], path[256];
+    int n;
+    if (fd < 0)
+        return 0;
+    if (fd == g_real_binder_fd)
+        return 1;
+    snprintf(lp, sizeof(lp), "/proc/self/fd/%d", fd);
+    n = (int)readlink(lp, path, sizeof(path) - 1);
+    if (n > 0) {
+        path[n] = 0;
+        if (strstr(path, "/dev/binder")) {
+            g_real_binder_fd = fd;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int binder_shim_map(int fd)
+{
+    char name[96];
+    int sfd;
+    void *p;
+    int ret = 0;
+    binder_shim_init();
+    if (!q_binder_open || !q_binder_mmap || !q_binder_devctl)
+        return -1;
+    if (g_binder_shm)
+        return 0;
+    snprintf(name, sizeof(name), "/dev/shmem/binder-proc-%d", getpid());
+    sfd = q_binder_open(name, 0x2, 0);
+    if (sfd < 0)
+        return -1;
+    p = q_mmap64 ? q_mmap64(NULL, 2 * 1024 * 1024, 0x300, 0x1, sfd, 0)
+                 : q_binder_mmap(NULL, 2 * 1024 * 1024, 0x300, 0x1, sfd, 0);
+    if (p == MAP_FAILED || !p) {
+        close(sfd);
+        return -1;
+    }
+    g_binder_shm = p;
+    g_binder_shm_base = (unsigned long)p;
+    {
+        char lb[128];
+        int ln = snprintf(lb, sizeof(lb),
+                          "BINDERSHM name=%s fd=%d base=%p\n",
+                          name, sfd, p);
+        if (ln > 0)
+            write(2, lb, (size_t)ln);
+    }
+    {
+        unsigned int base = (unsigned int)g_binder_shm_base;
+        if (q_binder_devctl(fd, (int)BINDER_SET_CLIENT_BASE, &base, 4,
+                            &ret) != 0) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static void binder_shim_fix_commands(unsigned char *cmd, size_t n)
+{
+    size_t p = 0;
+    unsigned long scratch = g_binder_shm_base + 1024 * 1024 + 0x80000;
+    unsigned long scratch_end = g_binder_shm_base + 2 * 1024 * 1024;
+    while (p + 4 <= n) {
+        uint32_t c;
+        memcpy(&c, cmd + p, 4);
+        p += 4;
+        if (c == BC_TRANSACTION || c == BC_REPLY) {
+            struct binder_transaction_data td;
+            if (p + sizeof(td) > n)
+                return;
+            memcpy(&td, cmd + p, sizeof(td));
+            if (td.data_size) {
+                if (scratch + td.data_size > scratch_end)
+                    return;
+                memcpy((void *)scratch,
+                       (void *)(uintptr_t)td.data.ptr.buffer,
+                       (size_t)td.data_size);
+                td.data.ptr.buffer = scratch;
+                scratch += (td.data_size + 7) & ~7UL;
+            }
+            if (td.offsets_size) {
+                unsigned long offs_dst = scratch;
+                if (scratch + td.offsets_size > scratch_end)
+                    return;
+                memcpy((void *)scratch,
+                       (void *)(uintptr_t)td.data.ptr.offsets,
+                       (size_t)td.offsets_size);
+                td.data.ptr.offsets = scratch;
+                /* Some A11 Parcel object tables arrive with a stale/zero
+                 * offset after the parcel is copied out of the caller's heap.
+                 * Repair each entry by locating the actual flat_binder_object
+                 * in the copied data. */
+                if (td.data_size >= 24) {
+                    unsigned char *dp =
+                        (unsigned char *)(uintptr_t)td.data.ptr.buffer;
+                    size_t cnt = (size_t)td.offsets_size / 8;
+                    size_t k;
+                    for (k = 0; k < cnt; k++) {
+                        uint64_t o;
+                        uint32_t typ;
+                        memcpy(&o, (void *)(offs_dst + k * 8), 8);
+                        if (o + 24 <= td.data_size) {
+                            memcpy(&typ, dp + o, 4);
+                            if (typ == BINDER_TYPE_BINDER ||
+                                typ == BINDER_TYPE_WEAK_BINDER ||
+                                typ == BINDER_TYPE_HANDLE ||
+                                typ == BINDER_TYPE_WEAK_HANDLE ||
+                                typ == BINDER_TYPE_FD)
+                                continue;
+                        }
+                        for (o = 12; o + 24 <= td.data_size; o += 4) {
+                            memcpy(&typ, dp + o, 4);
+                            if (typ == BINDER_TYPE_BINDER ||
+                                typ == BINDER_TYPE_WEAK_BINDER ||
+                                typ == BINDER_TYPE_HANDLE ||
+                                typ == BINDER_TYPE_WEAK_HANDLE ||
+                                typ == BINDER_TYPE_FD) {
+                                memcpy((void *)(offs_dst + k * 8), &o, 8);
+                                break;
+                            }
+                        }
+                    }
+                }
+                scratch += (td.offsets_size + 7) & ~7UL;
+            }
+            memcpy(cmd + p, &td, sizeof(td));
+            p += sizeof(td);
+            continue;
+        }
+        if (c == BC_FREE_BUFFER || c == BC_DEAD_BINDER_DONE ||
+            c == BC_ACQUIRE || c == BC_RELEASE ||
+            c == BC_INCREFS || c == BC_DECREFS) {
+            p += (c == BC_FREE_BUFFER || c == BC_DEAD_BINDER_DONE) ? 8 : 4;
+            continue;
+        }
+        if (c == BC_REQUEST_DEATH_NOTIFICATION ||
+            c == BC_CLEAR_DEATH_NOTIFICATION ||
+            c == BC_ATTEMPT_ACQUIRE) {
+            p += 12;
+            continue;
+        }
+        if (c == BC_ENTER_LOOPER || c == BC_REGISTER_LOOPER ||
+            c == BC_EXIT_LOOPER)
+            continue;
+        return;
+    }
+}
+
+static volatile int g_binder_shim_busy;
+
+/* Dump the raw BR stream and the flat_binder_object the receiving Parcel
+ * will unflatten.  Enabled by A11_BINDER_DUMP for the real-binder path. */
+static void binder_dump_reply(const unsigned char *p, size_t n)
+{
+    size_t off = 0;
+    while (off + 4 <= n) {
+        uint32_t cmd;
+        memcpy(&cmd, p + off, 4);
+        off += 4;
+        if (cmd == BR_REPLY || cmd == BR_TRANSACTION) {
+            struct binder_transaction_data tr;
+            if (off + sizeof(tr) > n)
+                return;
+            memcpy(&tr, p + off, sizeof(tr));
+            off += sizeof(tr);
+            {
+                char b[320];
+                int k = snprintf(b, sizeof(b),
+                    "BDUMP %s code=%u flags=%x dsz=%llu osz=%llu "
+                    "buf=%llx offs=%llx\n",
+                    cmd == BR_REPLY ? "REPLY" : "TXN", tr.code, tr.flags,
+                    (unsigned long long)tr.data_size,
+                    (unsigned long long)tr.offsets_size,
+                    (unsigned long long)tr.data.ptr.buffer,
+                    (unsigned long long)tr.data.ptr.offsets);
+                if (k > 0)
+                    write(2, b, (size_t)k);
+            }
+            if (tr.data.ptr.buffer) {
+                unsigned char *d =
+                    (unsigned char *)(uintptr_t)tr.data.ptr.buffer;
+                char b[320];
+                int k = snprintf(b, sizeof(b),
+                    "BDATA %08x %08x %08x %08x %08x %08x %08x %08x\n",
+                    ((unsigned *)d)[0], ((unsigned *)d)[1],
+                    ((unsigned *)d)[2], ((unsigned *)d)[3],
+                    ((unsigned *)d)[4], ((unsigned *)d)[5],
+                    ((unsigned *)d)[6], ((unsigned *)d)[7]);
+                if (k > 0)
+                    write(2, b, (size_t)k);
+                if (tr.offsets_size >= 8 && tr.data.ptr.offsets) {
+                    uint64_t o = 0;
+                    memcpy(&o, (void *)(uintptr_t)tr.data.ptr.offsets, 8);
+                    k = snprintf(b, sizeof(b), "BOFFSET %llu\n",
+                                 (unsigned long long)o);
+                    if (k > 0)
+                        write(2, b, (size_t)k);
+                    if (o + 24 <= tr.data_size) {
+                        uint32_t typ, fl, lo, hi;
+                        uint64_t ck;
+                        memcpy(&typ, d + o, 4);
+                        memcpy(&fl, d + o + 4, 4);
+                        memcpy(&lo, d + o + 8, 4);
+                        memcpy(&hi, d + o + 12, 4);
+                        memcpy(&ck, d + o + 16, 8);
+                        k = snprintf(b, sizeof(b),
+                            "BOBJ type=%x flags=%x lo=%x hi=%x cookie=%llx\n",
+                            typ, fl, lo, hi, (unsigned long long)ck);
+                        if (k > 0)
+                            write(2, b, (size_t)k);
+                    }
+                }
+            }
+        } else if (cmd == BR_NOOP || cmd == BR_TRANSACTION_COMPLETE ||
+                   cmd == BR_OK || cmd == BR_SPAWN_LOOPER ||
+                   cmd == BR_FINISHED || cmd == BR_DEAD_REPLY ||
+                   cmd == BR_FAILED_REPLY || cmd == BR_FROZEN_REPLY) {
+            continue;
+        } else if (cmd == BR_INCREFS || cmd == BR_ACQUIRE ||
+                   cmd == BR_RELEASE || cmd == BR_DECREFS) {
+            off += 16;
+        } else if (cmd == BR_DEAD_BINDER ||
+                   cmd == BR_CLEAR_DEATH_NOTIFICATION_DONE) {
+            off += 8;
+        } else if (cmd == BR_ERROR) {
+            off += 4;
+        } else {
+            return;
+        }
+    }
+}
+
+static int binder_shim_write_read_locked(int fd, struct binder_write_read *bwr)
+{
+    unsigned long cmd_area = g_binder_shm_base + 1024 * 1024;
+    unsigned long read_area = cmd_area + 0x40000;
+    unsigned long orig_read = (unsigned long)bwr->read_buffer;
+    size_t orig_read_size = (size_t)bwr->read_size;
+    struct binder_write_read b;
+    int ret = 0;
+    int tries = 0;
+
+    if (!g_binder_shm && binder_shim_map(fd) != 0)
+        return -1;
+    b = *bwr;
+    if (b.write_size) {
+        if (b.write_size > 0x40000)
+            return -1;
+        memcpy((void *)cmd_area, (void *)(uintptr_t)b.write_buffer,
+               (size_t)b.write_size);
+        binder_shim_fix_commands((unsigned char *)cmd_area,
+                                 (size_t)b.write_size);
+        b.write_buffer = cmd_area;
+    }
+    if (b.read_size) {
+        if (b.read_size > 0x40000)
+            return -1;
+        b.read_buffer = read_area;
+    }
+    for (;;) {
+        int dr = q_binder_devctl(fd, (int)BINDER_WRITE_READ, &b,
+                                 sizeof(b), &ret);
+        if (dr == 0) {
+            char db[128];
+            int dn = snprintf(db, sizeof(db),
+                              "BINDERBWR ok tries=%d wc=%llu rc=%llu\n",
+                              tries, (unsigned long long)b.write_consumed,
+                              (unsigned long long)b.read_consumed);
+            if (dn > 0)
+                write(2, db, (size_t)dn);
+            break;
+        }
+        /* The resmgr is polled non-blocking.  Retry the read side while the
+         * servicemanager or another service produces the reply. */
+        if ((dr == EAGAIN || dr == -EAGAIN || errno == EAGAIN ||
+             errno == ENOENT) && tries++ < 5000) {
+            b.write_size = 0;
+            b.write_buffer = 0;
+            usleep(1000);
+            continue;
+        }
+        {
+            char eb[128];
+            int en = snprintf(eb, sizeof(eb),
+                              "BINDERBWR fail dr=%d errno=%d tries=%d\n",
+                              dr, errno, tries);
+            if (en > 0)
+                write(2, eb, (size_t)en);
+        }
+        return -1;
+    }
+    if (b.read_consumed && getenv("A11_BINDER_DUMP"))
+        binder_dump_reply((const unsigned char *)read_area,
+                          (size_t)b.read_consumed);
+    if (orig_read && b.read_consumed && orig_read_size)
+        memcpy((void *)(uintptr_t)orig_read, (void *)read_area,
+               (size_t)b.read_consumed);
+    bwr->write_consumed = b.write_consumed;
+    bwr->read_consumed = b.read_consumed;
+    return 0;
+}
+
+static int binder_shim_write_read(int fd, struct binder_write_read *bwr)
+{
+    int r;
+    while (__sync_lock_test_and_set(&g_binder_shim_busy, 1))
+        ;
+    r = binder_shim_write_read_locked(fd, bwr);
+    __sync_lock_release(&g_binder_shim_busy);
+    return r;
+}
 
 static int q_prot(int p)
 {
@@ -1394,7 +2519,8 @@ static int q_flags(int f)
     if (f & 0x02) r |= 0x02;
     if (f & 0x10) r |= 0x10;
     if (f & 0x20) r |= 0x00080000;
-    if (f & 0x4000) r |= 0x00004000;
+    /* MAP_NORESERVE (bionic 0x4000) is advisory and QNX's binder mmap
+     * rejects the unknown flag.  Drop it. */
     if (!(r & 0x03)) r |= 0x02;
     return r;
 }
@@ -1466,15 +2592,31 @@ void *a11_mmap64(void *addr, size_t len, int prot, int flags, int fd, off64_t of
     }
     if (!q_mmap64)
         return MAP_FAILED;
-    if (fd >= 0 && fd == g_binder_fd) {
+    if (fd >= 0 && fd == g_binder_fd && !binder_fd_p(fd)) {
         char b[96];
         int n;
         r = q_mmap64(addr, len, q_prot(prot), 0x00080000 | 0x02, -1, 0);
-        n = snprintf(b, sizeof(b), "BINDERMMAP len=%u -> %p\n",
-                     (unsigned)len, r);
+        n = snprintf(b, sizeof(b), "BINDERMMAP emu fd=%d len=%u -> %p\n",
+                     fd, (unsigned)len, r);
         if (n > 0)
             write(2, b, (size_t)n);
         return r;
+    }
+    if (fd >= 0 && binder_fd_p(fd)) {
+        char b[128];
+        int n;
+        if (binder_shim_map(fd) == 0) {
+            n = snprintf(b, sizeof(b),
+                         "BINDERMMAP fd=%d len=%u -> %p (shm %p)\n",
+                         fd, (unsigned)len, g_binder_shm, g_binder_shm);
+            if (n > 0)
+                write(2, b, (size_t)n);
+            return g_binder_shm;
+        }
+        n = snprintf(b, sizeof(b), "BINDERMMAP fd=%d shm map failed\n", fd);
+        if (n > 0)
+            write(2, b, (size_t)n);
+        return MAP_FAILED;
     }
     r = q_mmap64(addr, len, q_prot(prot), q_flags(flags), fd, off);
     if (r && r != MAP_FAILED && len) {
@@ -1633,13 +2775,16 @@ static void a11_proc_dir_del(void *dirp)
     }
 }
 
+static const char *a11_fd_path_get(int fd);
+static void a11_fd_path_del(int fd);
+
 void *a11_opendir(const char *name)
 {
     char rb[512];
     const char *rp;
     void *d;
     if (name && strcmp(name, "/proc/self/task") == 0)
-        name = "/accounts/devuser/a11art/proc_self_task";
+        name = A11_HOME_PATH("proc_self_task");
     /* Use the full path mapper, not just apex: DropBoxManagerService lists
      * /data/system/dropbox through opendir().  Mapping only /apex made the
      * staged directory invisible, so the system server logged a WTF and
@@ -1650,6 +2795,30 @@ void *a11_opendir(const char *name)
                       strcmp(name, "/proc/") == 0))
         a11_proc_dir_add(d);
     return d;
+}
+
+void *a11_fdopendir(int fd)
+{
+    const char *p = a11_fd_path_get(fd);
+    void *d;
+    if (!p) {
+        errno = EBADF;
+        return 0;
+    }
+    d = a11_opendir(p);
+    if (d) {
+        if (q_close)
+            q_close(fd);
+        else
+            close(fd);
+        a11_fd_path_del(fd);
+    }
+    return d;
+}
+
+void *fdopendir(int fd)
+{
+    return a11_fdopendir(fd);
 }
 
 void *a11_readdir64(void *dirp)
@@ -1798,8 +2967,22 @@ int a11_scandir64(const char *dirp, struct b_dirent64 ***namelist,
 
 ssize_t a11___read_chk(int fd, void *buf, size_t count, size_t buflen)
 {
+    ssize_t r;
+    static int n;
     (void)buflen;
-    return read(fd, buf, count);
+    r = a11_read(fd, buf, count);
+    if (r < 0 || n < 8) {
+        char b[160];
+        int k;
+        if (n < 8)
+            n++;
+        k = snprintf(b, sizeof(b),
+                     "READCHK fd=%d n=%u -> %ld errno=%d\n",
+                     fd, (unsigned)count, (long)r, errno);
+        if (k > 0)
+            write(2, b, (size_t)k);
+    }
+    return r;
 }
 
 ssize_t a11___pread_chk(int fd, void *buf, size_t count, off_t offset,
@@ -2276,6 +3459,16 @@ static void *a11_thread_entry(void *p)
     void *(*start)(void *) = sa->start;
     void *arg = sa->arg;
     free(sa);
+    {
+        unsigned sp;
+        char b[128];
+        int n;
+        __asm__ __volatile__("mov %0, sp" : "=r"(sp));
+        n = snprintf(b, sizeof(b), "THREADSP sp=%08x start=%p\n",
+                     sp, (void *)start);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
     a11_install_tls();
     return start(arg);
 }
@@ -2397,6 +3590,8 @@ static long futex_op(volatile int *uaddr, int op, int val,
     return 0;
 }
 
+int a11_ioctl(int fd, unsigned long req, void *arg);
+
 long a11_syscall(long number, ...)
 {
     va_list ap;
@@ -2479,7 +3674,7 @@ long a11_syscall(long number, ...)
     case 242:  /* sched_getaffinity */
         return 0;
     case 54:   /* ioctl */
-        return q_ioctl ? q_ioctl((int)a, (unsigned long)b, (void *)c) : -1;
+        return a11_ioctl((int)a, (unsigned long)b, (void *)c);
     case 55:   /* fcntl */
         return a11_fcntl((int)a, (int)b, c);
     case 281:  /* socket */
@@ -2491,10 +3686,28 @@ long a11_syscall(long number, ...)
     case 288:  /* socketpair */
         return a11_socketpair((int)a, (int)b & 0xf, (int)c, (int *)d);
     case 5:    /* open */
-        return q_open ? q_open((const char *)a, bq_open_flags((int)b),
-                               (int)c) : -1;
+        return a11_open((const char *)a, (int)b, (int)c);
+    case 322:  /* openat */
+    {
+        const char *path = (const char *)b;
+        if (path && path[0] == '/' &&
+            (!strcmp(path, "/dev/urandom") || !strcmp(path, "/dev/random")))
+            return a11_open_random_fd((int)c, (int)d);
+        if (path && path[0] == '/')
+            return a11_open(path, (int)c, (int)d);
+        return a11_openat((int)a, path, (int)c, (int)d);
+    }
     case 384:  /* getrandom */
-        return (long)a11_getrandom((void *)a, (size_t)b, (unsigned)c);
+    {
+        long rr = (long)a11_getrandom((void *)a, (size_t)b, (unsigned)c);
+        char sb[128];
+        int sbn = snprintf(sb, sizeof(sb),
+                           "SYSCALL384 len=%u -> %ld errno=%d\n",
+                           (unsigned)b, rr, errno);
+        if (sbn > 0)
+            write(2, sb, (size_t)sbn);
+        return rr;
+    }
     case 3:    /* read */
         return q_read ? q_read((int)a, (void *)b, (size_t)c) : -1;
     case 4:    /* write */
@@ -2549,8 +3762,74 @@ int a11_eventfd(unsigned int initval, int flags)
     return p[0];
 }
 
+/* Bionic eventfd_write/read: the eventfd counter is an 8-byte value.  The
+ * emulation backs it with a non-blocking pipe, so these are just 8-byte
+ * transfers to/from the hidden write end. */
+int a11_eventfd_write(int fd, unsigned long long value)
+{
+    int w = a11_efd_write_end(fd);
+    if (w < 0) {
+        errno = EBADF;
+        return -1;
+    }
+    if (q_write && q_write(w, &value, 8) == 8)
+        return 0;
+    if (errno == 0)
+        errno = EAGAIN;
+    return -1;
+}
+
+int a11_eventfd_read(int fd, unsigned long long *value)
+{
+    if (a11_efd_write_end(fd) < 0) {
+        errno = EBADF;
+        return -1;
+    }
+    if (!value) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (q_read && q_read(fd, value, 8) == 8)
+        return 0;
+    if (errno == 0)
+        errno = EAGAIN;
+    return -1;
+}
+
+int eventfd_write(int fd, unsigned long long value)
+{
+    return a11_eventfd_write(fd, value);
+}
+
+int eventfd_read(int fd, unsigned long long *value)
+{
+    return a11_eventfd_read(fd, value);
+}
+
 ssize_t a11_read(int fd, void *buf, size_t n)
 {
+    extern int a11_rand_fd_owned(int fd);
+    if (a11_rand_fd_owned(fd)) {
+        ssize_t rr = a11_getrandom(buf, n, 0);
+        char rb[128];
+        int rn = snprintf(rb, sizeof(rb),
+                          "READRAND fd=%d n=%u -> %ld\n",
+                          fd, (unsigned)n, (long)rr);
+        if (rn > 0)
+            write(2, rb, (size_t)rn);
+        if (rr >= 0)
+            return rr;
+    }
+    if (fd == 61 || fd == 76) {
+        long rr = q_read ? q_read(fd, buf, n) : -1;
+        char rb[128];
+        int rn = snprintf(rb, sizeof(rb),
+                          "READ fd=%d n=%u -> %ld errno=%d\n",
+                          fd, (unsigned)n, rr, errno);
+        if (rn > 0)
+            write(2, rb, (size_t)rn);
+        return (ssize_t)rr;
+    }
     if (a11_efd_write_end(fd) >= 0) {
         if (n < 8) {
             errno = EINVAL;
@@ -2558,7 +3837,18 @@ ssize_t a11_read(int fd, void *buf, size_t n)
         }
         return q_read ? (ssize_t)q_read(fd, buf, 8) : -1;
     }
-    return q_read ? (ssize_t)q_read(fd, buf, n) : -1;
+    {
+        long rr = q_read ? q_read(fd, buf, n) : -1;
+        if (rr < 0 && errno == EBADF) {
+            char rb[128];
+            int rn = snprintf(rb, sizeof(rb),
+                              "READFAIL fd=%d n=%u errno=%d\n",
+                              fd, (unsigned)n, errno);
+            if (rn > 0)
+                write(2, rb, (size_t)rn);
+        }
+        return (ssize_t)rr;
+    }
 }
 
 ssize_t a11_write(int fd, const void *buf, size_t n)
@@ -2752,6 +4042,7 @@ static int a11_map_un(const void *addr, char *buf, size_t bufsz)
 {
     const struct sockaddr_un *un = (const struct sockaddr_un *)addr;
     const char *p;
+    const char *run = a11_run();
     /* Android's libcore builds a Linux-layout sockaddr_un (2-byte family at
      * offset 0) and passes it to connect(); our QNX headers put a sun_len byte
      * first and the family at offset 1, so un->sun_family reads 0 for Android
@@ -2765,7 +4056,7 @@ static int a11_map_un(const void *addr, char *buf, size_t bufsz)
     if (p[0] == '\0')
         p++;
     if (strstr(p, "installd")) {
-        snprintf(buf, bufsz, "/accounts/devuser/a11art/installd.sock");
+        snprintf(buf, bufsz, "%s/installd.sock", run);
         return 1;
     }
     /* Android's RESERVED-namespace LocalSocket names (zygote,
@@ -2775,13 +4066,13 @@ static int a11_map_un(const void *addr, char *buf, size_t bufsz)
      * redirect when the staged socket exists; otherwise leave QNX's own
      * /dev/socket paths alone. */
     if (strncmp(p, "/dev/socket/", 12) == 0 && p[12]) {
-        snprintf(buf, bufsz, "/accounts/devuser/a11art/%s.sock", p + 12);
+        snprintf(buf, bufsz, "%s/%s.sock", run, p + 12);
         if (access(buf, F_OK) == 0)
             return 1;
         return 0;
     }
     if (un->sun_path[0] == '\0' && p[0]) {
-        snprintf(buf, bufsz, "/accounts/devuser/a11art/%s.sock", p);
+        snprintf(buf, bufsz, "%s/%s.sock", run, p);
         return 1;
     }
     return 0;
@@ -2876,9 +4167,56 @@ int a11___bind(int fd, const void *addr, unsigned int len)
     return a11_bind(fd, addr, len);
 }
 
+#define A11_FD_PATH_MAX 1024
+static char *g_fd_paths[A11_FD_PATH_MAX];
+
+static void a11_fd_path_set(int fd, const char *path)
+{
+    char *copy;
+    size_t n;
+    if (fd < 0 || fd >= A11_FD_PATH_MAX || !path)
+        return;
+    n = strlen(path) + 1;
+    copy = (char *)malloc(n);
+    if (!copy)
+        return;
+    memcpy(copy, path, n);
+    free(g_fd_paths[fd]);
+    g_fd_paths[fd] = copy;
+}
+
+static const char *a11_fd_path_get(int fd)
+{
+    if (fd < 0 || fd >= A11_FD_PATH_MAX)
+        return 0;
+    return g_fd_paths[fd];
+}
+
+static void a11_fd_path_del(int fd)
+{
+    if (fd < 0 || fd >= A11_FD_PATH_MAX)
+        return;
+    free(g_fd_paths[fd]);
+    g_fd_paths[fd] = 0;
+}
+
 int a11_close(int fd)
 {
     int i;
+    a11_fd_path_del(fd);
+    if (a11_rand_fd_owned(fd)) {
+        char cb[96];
+        int cn = snprintf(cb, sizeof(cb), "CLOSERAND fd=%d\n", fd);
+        if (cn > 0)
+            write(2, cb, (size_t)cn);
+        a11_rand_fd_forget(fd);
+    }
+    if (fd == 61 || fd == 76) {
+        char cb[96];
+        int cn = snprintf(cb, sizeof(cb), "CLOSE fd=%d\n", fd);
+        if (cn > 0)
+            write(2, cb, (size_t)cn);
+    }
     a11_unlink_ashmem_fd(fd);
     for (i = 0; i < g_epoll_n; i++) {
         if (g_epolls[i].handle == fd) {
@@ -3254,14 +4592,19 @@ int a11_pthread_create(unsigned *thread, const void *attr,
     unsigned ssize = A11_THREAD_STACK;
     void *sb = 0;
     unsigned bs = 0, gs = 0;
+    int (*pcreate)(unsigned *, const void *, void *(*)(void *), void *) =
+        q_pthread_create_raw ? q_pthread_create_raw : q_pthread_create;
     if (q_attr_init) {
         const struct b_attr *b = (const struct b_attr *)attr;
         memset(qattr, 0, sizeof(qattr));
         q_attr_init(qattr);
         /* QNX's default thread stack is far smaller than bionic's 1 MB, and
          * ART walks the whole reported range.  Always install our own stack,
-         * even when bionic passes a NULL attr or a zero size. */
-        if (attr && b->stack_base && b->stack_size && q_attr_setstack) {
+         * even when bionic passes a NULL attr or a zero size.  Explicit
+         * caller stacks below 256 KB are ignored: the emulation (TLS, JNI,
+         * shim frames) overflows them. */
+        if (attr && b->stack_base && b->stack_size >= (256u << 10) &&
+            q_attr_setstack) {
             sb = b->stack_base;
             bs = b->stack_size;
             q_attr_setstack(qattr, b->stack_base, b->stack_size);
@@ -3269,8 +4612,9 @@ int a11_pthread_create(unsigned *thread, const void *attr,
             /* bionic requests 1 MB (1040 KB) for Java threads; honoring that
              * on QNX exhausts the 32-bit address space after ~60 threads.
              * Cap every self-allocated stack at 512 KB.  A smaller explicit
-             * bionic request is still respected. */
-            if (attr && b->stack_size && b->stack_size < ssize)
+             * bionic request (>= 256 KB) is still respected. */
+            if (attr && b->stack_size && b->stack_size >= (256u << 10) &&
+                b->stack_size < ssize)
                 ssize = b->stack_size;
             if (q_attr_setstacksize)
                 q_attr_setstacksize(qattr, ssize);
@@ -3289,7 +4633,7 @@ int a11_pthread_create(unsigned *thread, const void *attr,
         }
         qa = qattr;
     }
-    if (!q_pthread_create)
+    if (!pcreate)
         return EAGAIN;
     {
         struct a11_start_arg *sa =
@@ -3307,7 +4651,18 @@ int a11_pthread_create(unsigned *thread, const void *attr,
                      (void *)start, (void *)attr, sb, bs, gs, ssize);
         if (n > 0)
             write(2, b, (size_t)n);
-        rc = q_pthread_create(thread, qa, a11_thread_entry, sa);
+        {
+            extern void a11_symbolize_addr(unsigned long, char *, unsigned);
+            char mb[288];
+            int mn;
+            mb[0] = 0;
+            a11_symbolize_addr((unsigned long)start, mb, sizeof(mb));
+            mn = snprintf(b, sizeof(b), "PTHREADMOD start=%p %s\n",
+                          (void *)start, mb[0] ? mb : "?");
+            if (mn > 0)
+                write(2, b, (size_t)mn);
+        }
+        rc = pcreate(thread, qa, a11_thread_entry, sa);
         n = snprintf(b, sizeof(b), "PTHREADCREATE rc=%d tid=%u\n",
                      rc, thread ? *thread : 0);
         if (n > 0)
@@ -3548,6 +4903,42 @@ static int binder_emu_ioctl(unsigned long req, void *arg)
 
 int a11_ioctl(int fd, unsigned long req, void *arg)
 {
+    if (fd >= 0 && binder_fd_p(fd)) {
+        static int logs;
+        char b[128];
+        int n = 0;
+        int r = -1;
+        if (logs < 80 || getenv("A11_BINDER_DEBUG")) {
+            n = snprintf(b, sizeof(b), "REALBINDER ioctl req=%lx arg=%p\n",
+                         req, arg);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+        binder_shim_init();
+        if (req == (unsigned long)BINDER_WRITE_READ && arg) {
+            r = binder_shim_write_read(fd, (struct binder_write_read *)arg);
+        } else if (q_binder_devctl) {
+            int ret = 0;
+            size_t sz = 0;
+            switch (req) {
+            case BINDER_VERSION: sz = 4; break;
+            case BINDER_SET_MAX_THREADS: sz = 4; break;
+            case BINDER_SET_CONTEXT_MGR: sz = 4; break;
+            case 0x4018620dUL: sz = 24; break;   /* SET_CONTEXT_MGR_EXT */
+            case 0x40046208UL: sz = 4; break;    /* THREAD_EXIT */
+            default: sz = 0; break;
+            }
+            r = q_binder_devctl(fd, (int)req, arg, sz, &ret);
+        }
+        if (logs < 80 || getenv("A11_BINDER_DEBUG")) {
+            n = snprintf(b, sizeof(b), "REALBINDER ioctl ret=%d errno=%d\n",
+                         r, errno);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+        logs++;
+        return r;
+    }
     /* Android's AlarmManagerService blocks in ANDROID_ALARM_WAIT
      * (_IO('a', 1) = 0x6101).  QNX's alarm device accepts the ioctl but
      * returns immediately, so the Java service busy-loops and saturates a
@@ -3580,7 +4971,18 @@ int a11_ioctl(int fd, unsigned long req, void *arg)
         logs++;
         return r;
     }
-    return q_ioctl ? q_ioctl(fd, req, arg) : -1;
+    {
+        int r = q_ioctl ? q_ioctl(fd, req, arg) : -1;
+        if (req == 0xc0046209UL) {
+            char b[128];
+            int n = snprintf(b, sizeof(b),
+                             "A11IOCTL version fd=%d ret=%d errno=%d\n",
+                             fd, r, errno);
+            if (n > 0)
+                write(2, b, (size_t)n);
+        }
+        return r;
+    }
 }
 
 /* bionic and QNX use different bit values for the open(2) flags.  Passing
@@ -3702,18 +5104,26 @@ int a11_ashmem_get_size_region(int fd)
 /* QNX has /dev/urandom but no Linux getrandom(2).  BoringSSL treats a
  * failed getrandom as fatal, so back it with /dev/urandom and expose the
  * libc symbol as well as syscall 384. */
+extern int a11_qnx_open_raw(const char *path, int flags, int mode);
+extern int a11_open_random_fd(int flags, int mode);
+
 ssize_t a11_getrandom(void *buf, size_t len, unsigned flags)
 {
-    static int fd = -2;
-    size_t got = 0;
+    static const char *paths[2] = { "/dev/random", "/dev/urandom" };
+    int pi;
     (void)flags;
     if (!buf) {
         errno = EFAULT;
         return -1;
     }
-    if (fd == -2)
-        fd = q_open ? q_open("/dev/urandom", 0, 0) : -1;
-    if (fd >= 0) {
+    /* Open a fresh handle each time: caching an fd is unsafe because other
+     * code in the process can close it and the number can be reused.  Use
+     * the raw QNX open to avoid re-entering the random-device hook. */
+    for (pi = 0; pi < 2; pi++) {
+        int fd = a11_qnx_open_raw(paths[pi], 0, 0);
+        size_t got = 0;
+        if (fd < 0)
+            continue;
         while (got < len) {
             long r = q_read ? q_read(fd, (char *)buf + got, len - got) : -1;
             if (r < 0) {
@@ -3725,13 +5135,15 @@ ssize_t a11_getrandom(void *buf, size_t len, unsigned flags)
                 break;
             got += (size_t)r;
         }
+        q_close(fd);
         if (got == len)
             return (ssize_t)len;
     }
     {
-        /* Fallback only for bring-up if /dev/urandom is unavailable. */
+        /* Fallback only for bring-up if the random devices are unavailable. */
         static uint32_t s = 0x9e3779b9u;
         size_t i;
+        static int logged;
         s ^= (uint32_t)time(0) ^ (uint32_t)getpid() ^
              (uint32_t)(uintptr_t)buf;
         for (i = 0; i < len; i++) {
@@ -3739,6 +5151,11 @@ ssize_t a11_getrandom(void *buf, size_t len, unsigned flags)
             s ^= s >> 17;
             s ^= s << 5;
             ((unsigned char *)buf)[i] = (unsigned char)(s >> 24);
+        }
+        if (!logged) {
+            static const char m[] = "GETRANDOM fallback prng\n";
+            write(2, m, sizeof(m) - 1);
+            logged = 1;
         }
     }
     return (ssize_t)len;
@@ -3763,6 +5180,46 @@ void *AHardwareBuffer_toHardwareBuffer(void *env, void *buf)
     (void)env;
     (void)buf;
     return 0;
+}
+
+/* Bionic libraries (libsqlite, libandroid_runtime) call open/open64/openat
+ * through the A11 libc shim.  Route those entry points to QNX libc using the
+ * same bionic-to-QNX flag translation as a11_open().  QNX owns the actual
+ * filesystem; the Android library only supplies the SQL engine. */
+int open(const char *path, int flags, ...)
+{
+    int mode = 0;
+    if (flags & 0x40) {             /* bionic O_CREAT */
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    return a11_open(path, flags, mode);
+}
+
+int open64(const char *path, int flags, ...)
+{
+    int mode = 0;
+    if (flags & 0x40) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    return a11_open64(path, flags, mode);
+}
+
+int openat(int dirfd, const char *path, int flags, ...)
+{
+    int mode = 0;
+    if (flags & 0x40) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    return a11_openat(dirfd, path, flags, mode);
 }
 
 char *__fgets_chk(char *dst, int size, void *stream, size_t dst_len)
@@ -3978,8 +5435,9 @@ int a11_open(const char *path, int flags, int mode)
         return -1;
     }
     const char *bp = getenv("BINDER_PATH");
-    if (path && (strcmp(path, "/dev/binder") == 0 ||
-                 (bp && *bp && strcmp(path, bp) == 0))) {
+    if (!getenv("A11_REAL_BINDER") && path &&
+        (strcmp(path, "/dev/binder") == 0 ||
+         (bp && *bp && strcmp(path, bp) == 0))) {
         int bfd = q_open ? q_open("/dev/null", 2, 0) : -1;
         if (bfd >= 0)
             g_binder_fd = bfd;
@@ -3994,7 +5452,30 @@ int a11_open(const char *path, int flags, int mode)
     }
     char rb[512];
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
+    if (path && (!strcmp(path, "/dev/urandom") ||
+                 !strcmp(path, "/dev/random"))) {
+        int rr = a11_open_random_fd(flags, mode);
+        if (path && strstr(path, "random")) {
+            char ob[160];
+            int on = snprintf(ob, sizeof(ob),
+                              "OPENRAND %s flags=%x -> %d errno=%d\n",
+                              path, (unsigned)flags, rr, errno);
+            if (on > 0)
+                write(2, ob, (size_t)on);
+        }
+        return rr;
+    }
     int r = q_open ? q_open(rp, bq_open_flags(flags), mode) : -1;
+    if (r >= 0)
+        a11_fd_path_set(r, rp);
+    if (r >= 0 && path && strcmp(path, "/dev/binder") == 0) {
+        char b[128];
+        int n;
+        g_real_binder_fd = r;
+        n = snprintf(b, sizeof(b), "REALBINDER open path=%s fd=%d\n", path, r);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
     if (path && (strstr(path, "boot") || strstr(path, ".art") ||
                  strstr(path, ".db"))) {
         char b[288];
@@ -4021,7 +5502,20 @@ int a11_open64(const char *path, int flags, int mode)
     }
     char rb[512];
     const char *rp = a11_map_system_path(path, rb, sizeof(rb));
+    if (path && (!strcmp(path, "/dev/urandom") ||
+                 !strcmp(path, "/dev/random")))
+        return a11_open_random_fd(flags, mode);
     int r = q_open ? q_open(rp, bq_open_flags(flags), mode) : -1;
+    if (r >= 0)
+        a11_fd_path_set(r, rp);
+    if (r >= 0 && path && strcmp(path, "/dev/binder") == 0) {
+        char b[128];
+        int n;
+        g_real_binder_fd = r;
+        n = snprintf(b, sizeof(b), "REALBINDER open64 path=%s fd=%d\n", path, r);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
     if (path && (strstr(path, "boot") || strstr(path, ".art"))) {
         char b[288];
         int n = snprintf(b, sizeof(b), "OPEN64 %s%s%s flags=%x -> %d\n",
@@ -4049,12 +5543,40 @@ int a11_openat(int dirfd, const char *path, int flags, int mode)
     char rb[512];
     const char *rp;
     int r;
+    if (path && (path[0] == '/') &&
+        (!strcmp(path, "/dev/urandom") || !strcmp(path, "/dev/random")))
+        return a11_open_random_fd(flags, mode);
     if (!q_openat) {
         void *h = dlopen("libc.so.3", RTLD_NOW);
         q_openat = h ? (int (*)(int, const char *, int, int))dlsym(h, "openat") : 0;
     }
     rp = a11_map_system_path(path, rb, sizeof(rb));
     r = q_openat ? q_openat(dirfd, rp, bq_open_flags(flags), mode) : -1;
+    if (r >= 0 && path && strcmp(path, "/dev/binder") == 0) {
+        char b[128];
+        int n;
+        g_real_binder_fd = r;
+        n = snprintf(b, sizeof(b), "REALBINDER openat path=%s fd=%d\n", path, r);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
+    if (r >= 0) {
+        if (path && path[0] != '/' && dirfd != -100 && dirfd >= 0) {
+            const char *dp = a11_fd_path_get(dirfd);
+            if (dp) {
+                char jb[1024];
+                int jn = snprintf(jb, sizeof(jb), "%s/%s", dp, path);
+                if (jn > 0 && jn < (int)sizeof(jb))
+                    a11_fd_path_set(r, jb);
+                else
+                    a11_fd_path_set(r, rp);
+            } else {
+                a11_fd_path_set(r, rp);
+            }
+        } else {
+            a11_fd_path_set(r, rp);
+        }
+    }
     if (path && (strstr(path, "boot") || strstr(path, ".art"))) {
         char b[288];
         int n = snprintf(b, sizeof(b), "OPENAT %s flags=%x -> %d\n",
@@ -4549,11 +6071,35 @@ struct fake_mod {
 };
 static struct fake_mod g_fake[FAKE_MAX];
 static int g_nfake;
+static void *g_jni_onload_target;
+
+static int a11_jni_onload_tramp(void *vm, void *reserved)
+{
+    int (*fn)(void *, void *) = (int (*)(void *, void *))g_jni_onload_target;
+    int rc;
+    char b[160];
+    int n;
+    write(2, "JNIWRAP call\n", 13);
+    rc = fn ? fn(vm, reserved) : -1;
+    n = snprintf(b, sizeof(b), "JNIWRAP rc=%d\n", rc);
+    if (n > 0)
+        write(2, b, (size_t)n);
+    return rc;
+}
 
 void *__loader_dlsym(void *handle, const char *symbol, const void *caller)
 {
     int i;
+    int want_jni = symbol && strcmp(symbol, "JNI_OnLoad") == 0;
     (void)caller;
+    if (want_jni) {
+        char b[128];
+        int n = snprintf(b, sizeof(b),
+                         "JNIWRAP lookup handle=%p nfake=%d\n",
+                         handle, g_nfake);
+        if (n > 0)
+            write(2, b, (size_t)n);
+    }
     {
         static int seen;
         if (seen < 16) {
@@ -4583,13 +6129,44 @@ void *__loader_dlsym(void *handle, const char *symbol, const void *caller)
                         if (nn > 0)
                             write(2, b, (size_t)nn);
                     }
+                    if (want_jni) {
+                        char b[128];
+                        int nn = snprintf(b, sizeof(b),
+                                          "JNIWRAP target=%p handle=%p fake=%d\n",
+                                          r, handle, i);
+                        if (nn > 0)
+                            write(2, b, (size_t)nn);
+                        g_jni_onload_target = r;
+                        return (void *)a11_jni_onload_tramp;
+                    }
                     return r;
                 }
             }
             return 0;
         }
     }
-    return dlsym(handle, symbol);
+    {
+        void *r = dlsym(handle, symbol);
+        if (want_jni) {
+            char b[128];
+            int nn = snprintf(b, sizeof(b),
+                              "JNIWRAP qnx result=%p handle=%p\n",
+                              r, handle);
+            if (nn > 0)
+                write(2, b, (size_t)nn);
+        }
+        if (want_jni && r) {
+            char b[128];
+            int nn = snprintf(b, sizeof(b),
+                              "JNIWRAP target=%p handle=%p qnx=1\n",
+                              r, handle);
+            if (nn > 0)
+                write(2, b, (size_t)nn);
+            g_jni_onload_target = r;
+            return (void *)a11_jni_onload_tramp;
+        }
+        return r;
+    }
 }
 
 char *__loader_dlerror(void)
@@ -4832,9 +6409,18 @@ void *__loader_android_dlopen_ext(const char *filename, int flags,
             if (n > 0)
                 write(2, b, (size_t)n);
         }
+        if (strstr(filename, "/app-lib/") || strstr(filename, "/files/lib/"))
+            a11_store_loaded_handle(filename, h);
+        a11_maybe_jni_onload(filename, h);
         return h;
     }
-    return dlopen(filename, flags);
+    {
+        void *h = dlopen(filename, flags);
+        if (strstr(filename, "/app-lib/") || strstr(filename, "/files/lib/"))
+            a11_store_loaded_handle(filename, h);
+        a11_maybe_jni_onload(filename, h);
+        return h;
+    }
 }
 
 
@@ -5050,3 +6636,10 @@ void __loader_cfi_fail(void)
 {
     __chk_fail();
 }
+
+
+
+
+
+
+

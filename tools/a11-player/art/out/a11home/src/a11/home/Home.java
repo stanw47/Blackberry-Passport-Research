@@ -103,6 +103,7 @@ public class Home extends Activity {
 
     private void loadApps() {
         int count = 0;
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
         try {
             BufferedReader br = new BufferedReader(new FileReader(
                     "/accounts/devuser/a11art/root/app/index.txt"));
@@ -111,6 +112,9 @@ public class Home extends Activity {
                 String[] p = line.trim().split("\\|");
                 if (p.length < 3 || p[0].length() == 0
                         || p[1].length() == 0 || "a11.home".equals(p[0]))
+                    continue;
+                String key = p[0].trim() + "|" + p[1].trim();
+                if (!seen.add(key))
                     continue;
                 addAppButton(p[0].trim(), p[1].trim());
                 count++;

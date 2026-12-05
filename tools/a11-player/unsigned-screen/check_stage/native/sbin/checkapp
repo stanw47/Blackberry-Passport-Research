@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "A11CHECK RUN uid=$(id) date=$(date)" > /dev/shmem/a11check.log
+echo "A11CHECK ARGS $0 $*" >> /dev/shmem/a11check.log
+sleep 600

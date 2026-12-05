@@ -13,7 +13,7 @@ $py = 'C:\Users\Stanley Williamson\AppData\Local\Programs\Python\Python311\pytho
 & "$bin\arm-none-eabi-gcc.exe" -c -mthumb -mcpu=cortex-a7 -O2 -std=gnu99 `
     -ffreestanding -fno-builtin -fPIC -Wall `
     -D__ARM__ -D__LITTLEENDIAN__ -D__QNXNTO__ `
-    -I $q -I "$bbt\usr\include" -I $a "$a\a11dispd.c" `
+    -I "$bbt\usr\include" -I $q -I $a "$a\a11dispd.c" `
     -o "$a\out\a11dispd.o" 2>&1 | Out-File "$a\out\build_dispid.log" -Encoding utf8
 if ($LASTEXITCODE -ne 0) {
     Get-Content "$a\out\build_dispid.log" | Select-String 'error:' -Context 0,1 |

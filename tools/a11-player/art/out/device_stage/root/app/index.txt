@@ -1,0 +1,1 @@
+com.example.mapprobe|com.example.mapprobe.MainActivity|/accounts/devuser/a11art/root/app/MapProbe/MapProbe.apk

@@ -1,0 +1,32 @@
+﻿
+Dynamic section at offset 0x6ef8 contains 29 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libslog2.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libcutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbionic.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm_android.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libcpp-ne.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x0000000f (RPATH)                      Library rpath: [$ORIGIN/../lib]
+ 0x0000000c (INIT)                       0x1264
+ 0x0000000d (FINI)                       0x54c0
+ 0x00000019 (INIT_ARRAY)                 0x7eec
+ 0x0000001b (INIT_ARRAYSZ)               4 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0x7ef0
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x180
+ 0x00000005 (STRTAB)                     0x910
+ 0x00000006 (SYMTAB)                     0x230
+ 0x0000000a (STRSZ)                      1529 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0x8000
+ 0x00000002 (PLTRELSZ)                   632 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0xfec
+ 0x00000011 (REL)                        0xf0c
+ 0x00000012 (RELSZ)                      224 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x6ffffffa (RELCOUNT)                   16
+ 0x00000000 (NULL)                       0x0

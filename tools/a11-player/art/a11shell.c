@@ -109,6 +109,70 @@ static void send_launch(const char *uri)
     close(fd);
 }
 
+static int pps_write(const char *path, const char *text)
+{
+    const char *p = text;
+    while (p && *p) {
+        const char *e = strchr(p, '\n');
+        char line[2304];
+        size_t len = e ? (size_t)(e - p + 1) : strlen(p);
+        int fd;
+        if (len >= sizeof(line))
+            return -1;
+        memcpy(line, p, len);
+        line[len] = 0;
+        fd = open(path, O_WRONLY | O_CREAT, 0666);
+        if (fd < 0)
+            return -1;
+        if (write(fd, line, len) != (ssize_t)len) {
+            close(fd);
+            return -1;
+        }
+        close(fd);
+        if (!e)
+            break;
+        p = e + 1;
+    }
+    return 0;
+}
+
+/* Start the player app exactly like the stock shell's launchAP: ask the
+ * navigator to run sys.android, whose init is the A11 core.  The core then
+ * creates /pps/services/android/control and the relay that starts the
+ * single-process A11 player. */
+static void start_player_core(void)
+{
+    static const char msg[] =
+        "msg::start\n"
+        "dat::sys.android.gYABgKAOw1czN6neiAT72SGO.ns,ORIENTATION=0\n"
+        "id::sys.android.shell.gYABgCWpLq.7ipa6NFYT0JaLpt8\n";
+    int rc;
+    /* Always send.  The stock shell skips launchAP when a stale A11 status
+     * object says state::running, leaving a black card with no player. */
+    rc = pps_write("/pps/services/launcher/control", msg);
+    logmsg("player start rc=%d errno=%d\n", rc, errno);
+}
+
+/* The stock shell hands the card URI to the player through the control
+ * object.  The core may still be starting, so retry briefly. */
+static void send_uri_to_core(const char *uri)
+{
+    char b[2300];
+    int i, rc = -1;
+    if (!uri || !uri[0])
+        return;
+    snprintf(b, sizeof(b), "android_uri::%s\n", uri);
+    for (i = 0; i < 120; i++) {
+        rc = pps_write("/pps/services/android/control", b);
+        if (rc == 0) {
+            logmsg("android_uri sent to core try=%d\n", i);
+            return;
+        }
+        usleep(250000);
+    }
+    logmsg("android_uri control write failed rc=%d errno=%d\n", rc, errno);
+}
+
 static int input_connect(void)
 {
     struct sockaddr_in sa;
@@ -263,7 +327,20 @@ static void draw_frame(screen_window_t win, const uint32_t *src, int sw, int sh)
             }
         }
     }
-    screen_post_window(win, buf, 1, rect, 0);
+    {
+        int rc;
+        errno = 0;
+        rc = screen_post_window(win, buf, 1, rect, 0);
+        logmsg("frame %dx%d post rc=%d errno=%d\n", sw, sh, rc, errno);
+        if (rc != 0) {
+            /* A visible card window can be mid-composition; the buffer still
+             * holds the frame, so retry the same post once. */
+            usleep(20000);
+            errno = 0;
+            rc = screen_post_window(win, buf, 1, rect, 0);
+            logmsg("frame retry post rc=%d errno=%d\n", rc, errno);
+        }
+    }
 }
 
 int main(int argc, char **argv)
@@ -333,6 +410,18 @@ int main(int argc, char **argv)
     errno = 0;
     rc = screen_create_window_group(win, group);
     logmsg("group rc=%d errno=%d\n", rc, errno);
+    if (rc == 0) {
+        /* Publish the card group so a11dispd player mode can join it. */
+        int gf = open("/dev/shmem/a11_group_name",
+                      O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (gf >= 0) {
+            (void)write(gf, group, strlen(group));
+            close(gf);
+            logmsg("group_name written %s\n", group);
+        } else {
+            logmsg("group_name open failed errno=%d\n", errno);
+        }
+    }
     errno = 0;
     rc = screen_set_window_property_iv(win, SCREEN_PROPERTY_SIZE, size);
     logmsg("size rc=%d errno=%d\n", rc, errno);
@@ -381,6 +470,14 @@ int main(int argc, char **argv)
     }
 
     g_ctx = ctx;
+    if (getenv("A11_NO_CORE")) {
+        /* Bench/test mode: the A11 player is started manually, so do not ask
+         * the BB10 launcher to start the stock sys.android core. */
+        logmsg("A11_NO_CORE set; skipping player core launch\n");
+    } else {
+        start_player_core();
+        send_uri_to_core(uri);
+    }
     {
         pthread_t it;
         if (pthread_create(&it, 0, input_thread, 0) == 0)
@@ -391,7 +488,7 @@ int main(int argc, char **argv)
 
     /* Stay alive and display frames from the headless A11 daemon. */
     {
-        uint32_t *src = (uint32_t *)malloc((size_t)1280 * 720 * 4);
+        uint32_t *src = (uint32_t *)malloc((size_t)1440 * 1440 * 4);
         int fd = -1;
         int frames = 0;
         if (!src)
@@ -418,7 +515,7 @@ int main(int argc, char **argv)
             h = hdr[2];
             len = hdr[3];
             if (hdr[0] != 0x41313144u || w == 0 || h == 0 ||
-                w > 1280 || h > 720 || len != w * h * 4) {
+                w > 1440 || h > 1440 || len != w * h * 4) {
                 logmsg("bad frame header magic=%08x w=%u h=%u len=%u\n",
                        hdr[0], w, h, len);
                 close(fd);

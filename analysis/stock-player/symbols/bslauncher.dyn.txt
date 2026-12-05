@@ -1,0 +1,25 @@
+﻿
+Dynamic section at offset 0x9f30 contains 22 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libpps.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libslog2.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x00000019 (INIT_ARRAY)                 0xaf24
+ 0x0000001b (INIT_ARRAYSZ)               4 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0xaf28
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x180
+ 0x00000005 (STRTAB)                     0xaac
+ 0x00000006 (SYMTAB)                     0x1ec
+ 0x0000000a (STRSZ)                      1559 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0xb000
+ 0x00000002 (PLTRELSZ)                   904 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0x1174
+ 0x00000011 (REL)                        0x10c4
+ 0x00000012 (RELSZ)                      176 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x6ffffffa (RELCOUNT)                   11
+ 0x00000000 (NULL)                       0x0

@@ -109,6 +109,11 @@ public class FakeServiceManager {
                 sInstance.addService("netd", new FakeInstalldBinder(), false, 0);
                 sInstance.addService("dnsresolver", new FakeInstalldBinder(),
                                      false, 0);
+                // AppCompat's SearchAutoComplete constructs an EditText,
+                // which asks for the input_method service.  A zero-reply
+                // binder lets the widget inflate without a real IME.
+                sInstance.addService("input_method", new FakeInstalldBinder(),
+                                     false, 0);
                 // Do not publish fake vold/storaged/iorapd/camera binders:
                 // zero-reply stubs made StorageManagerService block after
                 // WindowManagerService during boot.  Their absence only causes

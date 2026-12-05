@@ -1,0 +1,1226 @@
+﻿/usr/lib/ldqnx.so.2
+DmwvT<
+yj	C
+,rT6
+libslog2.so.1
+__cxa_finalize
+__deregister_frame_info
+_Jv_RegisterClasses
+__register_frame_info
+__get_errno_ptr
+__stack_chk_fail
+__stack_chk_guard
+strlen
+strlcpy
+strncmp
+malloc
+free
+memset
+_Ctype
+memcpy
+getpid
+strerror
+strchr
+pthread_mutex_lock
+pthread_mutex_unlock
+munmap
+strrchr
+dlopen
+dlsym
+liblogwrap.so
+dup2
+_exit
+setsid
+fork
+strcpy
+poll
+waitpid
+sigemptyset
+basename
+klog_write
+sigaction
+getuid
+_fini
+libcutils.so
+qnx_uid_to_android
+sscanf
+strcmp
+fclose
+strdup
+rename
+lstat64
+pthread_mutexattr_init
+fgets
+lseek64
+pthread_mutex_init
+strtoul
+mkstemp
+__system_property_find
+calloc
+mkdir
+fcntl
+_Tolotab
+vsnprintf
+mmap64
+fstat64
+getenv
+open64
+pthread_once
+strsep
+getsockopt
+klog_init
+bind
+android_set_ioprio
+list_remove
+accept
+klog_set_level
+property_get
+multiuser_get_app_id
+list_init
+list_add_tail
+property_set
+liblog.so
+libselinux.so
+getfilecon
+security_setenforce
+setexeccon
+getpeercon
+security_set_boolean_list
+selinux_android_load_policy
+selinux_set_callback
+selinux_android_file_context_handle
+setfscreatecon
+setcon
+selabel_open
+security_compute_create
+string_to_security_class
+freecon
+getcon
+selabel_close
+selinux_check_access
+selabel_lookup
+lsetfilecon
+setsockcreatecon
+is_selinux_enabled
+selinux_android_reload_policy
+libEGL.so
+strstr
+feof
+slogf
+fopen
+strcasecmp
+strncpy
+memcmp
+fchmod
+pthread_cond_init
+eglInitialize
+eglReleaseThread
+eglCreateContext
+eglGetDisplay
+eglTerminate
+eglChooseConfig
+eglGetError
+eglDestroyContext
+libbionic.so
+ioctl
+pps_decoder_cleanup
+pps_decoder_initialize
+clock_gettime
+readlink
+atoi
+pps_decoder_push
+sprintf
+openat
+qnx_gid_to_android
+execve
+setrootgroups
+__system_property_area__
+getgid
+fchown
+retainSystemProcessSystemCapabilities
+chdir
+android_uid_to_qnx
+setreuid
+dropSetUidGid
+setregid
+setuid
+mknod
+execv
+setgid
+retainInitSystemCapabilities
+setgroups
+android_gid_to_qnx
+__system_property_area_lock__
+getAndroidPlayerGid
+opendir
+dropWriteAndExecSystemCapabilities
+lmk_set_oomadj
+setMediaCapabilities
+libm_android.so
+libsocket.so.3
+recv
+socketpair
+listen
+socket
+libscreen.so.1
+pthread_cond_broadcast
+screen_get_context_property_iv
+screen_destroy_context
+screen_get_display_property_iv
+screen_get_context_property_pv
+screen_create_context
+libpps.so.1
+pps_decoder_get_string
+libm.so.2
+libcpp-ne.so.4
+libc.so.3
+main
+stricmp
+pathmgr_unlink
+chroot
+readdir64
+_preinit_array
+pthread_condattr_init
+getpgid
+kill
+umask
+errno
+system
+_fini_array
+settimeofday
+ftruncate64
+closedir
+pathmgr_symlink
+signal
+uname
+_init_array
+_init_libc
+setrlimit64
+setpgid
+dirfd
+pthread_mutexattr_setpshared
+pthread_condattr_setpshared
+usleep
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+$ORIGIN/../lib
+keyword_info
+action_add_queue_tail
+service_reset
+property_perms
+parse_line_no_op
+sehandle
+control_perms
+service_stop
+audit_callback
+sehandle_prop
+libsocket.so.2
+0F!F
+0F!F
+9F|D~DxD
+!F0F
+!FxD
+!FxD
+!FxD
+9FxD
+ "xD
+ FIF
+xDyD
+ yD$
+xDyD
+ FIF
+xDyD
+@F!F
+bq#yD
+ yDzD
+XxD)F
+IxDyD
+H)FxD
+H)FxD
+H)FxD
+H)FxD
+H)FxD
+IxDyD
+IxDyD
+IxDyD
+H)FxD
+HxD)F
+I/F.F,FxD
+IxDyD
+!F@FRF
+7F&F4
+>FOF
+byD{Dw
+L{D|D
+	HxD
+	H	IxDyD
+ F1F
+ F1F:F
+{DiF
+F F)F2F
+J{DHh
+J{DHh
+HIhxD
+HIhxD
+{DIhhF
+"+h%
+IjFC
+0F+h
+F`h)F
+`h)F
+F`h9F
+`h)F
+X\"Mh1F#h
+ 2F+FyD
+(FiF
+XHh#h
+iF0F
+J{DHh
+{DHh
+hhiF
+'K(J
+XHh3h
+ch(F@
+`hiF
+T$3h
+F{DNh
+I0F+hyD
+zD{D
+a3FzD
+X\"Mh1F#h
+ 2F+FyD
+(FiF
+(6J-
+HhiF
+0FIF*F
+ FIF*F
+h@Bp
+h@Bp
+.K/J
+{DOh
+)I0F
+'I0FyD
+%I0FyD
+"I0FyD
+ I0FyD
+I0FyD
+ 2Fo
+ yDdB
+ F+h
+F#FzD
+!-Jp
+23hxD
+#+T(FyD
+ H IxDyD
+IxDyD
+IxDyD
+IxDyD
+IxDyD
+2;hxD
+$1F@
+4T1F
+jFyD
+/I0FyD
+-L|D
+-L|D-I0FyD
+jFyD
+ &NyD~D
+"N~D
+ N~D4F(F
+I~D4FyD
+H!FxD
+H1FxD
+H#hxD
+>T9F
+I FyD "
+P40yD "
+M " F}D)F
+P)F40 "
+>T9F
+40 "
+7(F9F@
+0yD "
+0 "yD
+wu(FyD
+eI(FyD
+cM}D
+^M^N}D~D
+]M^N}D~D]H!FxD
+\H!FxD
+ZH!FxD
+YH1FxD
+WH)F
+U45xD
+Q41xD
+Q41xD
+OI "(FyD
+MH)FxD
+LH)FxD
+JHKIxDyD
+FIyDFHxD
+CHCIxDyD
+P@J\!
++FzD
+2;hxD
+%1F@
+5T1F
+jFyD
+M}D	
+M}D F
+I}DyD
+H)FxD
+!PK~DPH
+XxD#h
+$(F9F@
+<T9F
+jFyD
+/HxD
+F.HxD	
+,HxD
+F*HxD
+ HxD
+H1FxD
+H!FxD
+!hJ-
+{DhF
+<!*F
+ <FyD
+/h&!
+8F(!
+ DFyD
+8Fs!
+"%M	
+}D)F
+!*F;F	
+*F#F
+"K#J0
+ K{D
+3\!hFzD
+I)"yD
+X#h	
+3FzD
+C!acis
+`i	!@B
+${D,3S
+J;FAF
+K(F{D
+hyD&
+ yD?
+ yD+
+0;`Z
+hYF8F
+I8FyD
+hhji
+!0"g
+QF0"HF
+J@!;Fs
+zD02
+ yD"F
+%0zD02
+agaC
+#i F
+(F:!
+ *FyD
+I FyD
+I FyD
+ yD*F
+ "FyD
+ *FyD
+L{D[j|D
+ F;h
+TX`!"h
+,K-J-
+m{D+L
+a)J|D
+3hzD
+hyD&
+PI F
+:K!F*h{D
+ 0HF
+# +h
+3+`kh
+%H!F
+"M!F}D(F
+(F!F
+K{D[h[
+ F1F
+H!FxD
+H1FxD
+ F1F
+OiF7O7K
+F(F	
+F+x*F
+MF(F
+NKOJ-
+{DML
+X|D F3h/
+"0FAF
+8FAFO
+ yD-
+[" F
+{DZ`/
+}K{D
+ F)F
+^IJF
+RIHF
+3IHF
+,KPE
+HFAF
+ *FyD
+DoLX
+0|D%h
+8F)F
+8FSO
+#(FO
+h)FJF
+c0F#`
++K)Fdi:F
+`)K F
+)L|D
+PROPvOCEDk
+XxD#h
+jpGzr
+hpG6l
+!EJ-
+m{DCH
+XxD#h
+{DyD
+e3`O
+2h+F
+)F{D
+	;XF
+M}DU
+`*F0F
+Y08Fh!3FzD
+ JI"F
+ =I2F
+~D0F
+ 1I2F
+JF)F0F
+QF0F
+ 2FSF
+5K6J-
+ yD*FO
+ FIF*F
+uHF)F
+2##@
+"!F3hA
+#9F#T F
+0FiF
+8F#h
+|D F
+1F(F
+F:K}D
+6H!FxD
+,I0F
+F0FyD
+&I@FyD
+#;Uf
+I0FyD
+(K)J-
+F{D'H
+!xD+h
+@F !
+@F1F
+iF*F#F
+(F!F
+8F3h
+*K+J-
+!F*F
+8F/!
+ F1F
+*K+J-
+X/!3hC
+!F8FBF
+:FyD
+(F!F
+*F;h
+#FyD
+(FiF
+ F3h
+{*h#
+:F#F
+pG6]
+0pGO
+TKUJ-
+{DSO#
+X "RN
+F~D+
+PK{DXh
+ 9F*F
+ *FyD
+	!hB
+"iea"
+#a#i
+hyD+
+a#b#i"F#
+!$Jp
+"+h	
+ F!F
+{DZ`"F
+K{DXhpG
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+I FyD
+~I FyD
+{I FyD
+xI FyD
+uI FyD
+rI FyD
+oI FyD
+lI FyD
+jI FyD
+gI FyD
+eI FyD
+bI FyD
+`I FyD
+\I FyD
+XI FyD
+TI FyD
+QI FyD
+I F:hyD
+I0FyD
+I0FyD
+I0FyD
+I(FyD
+I(FyD
+I(FyD
+I0FyD
+I0FyD
+|I0FyD
+wI0FyD
+eI0FjhyD
+_IyD
+^IyD
+0F]IyD
+NI0FyD=
+KI0FyD4
+khC`
+EI0FyD&
+CI@FyD
+AI@FyD
+?I@FyD
+=I0FyD
+9I0FyD
+'I0FyD
+#I0FyD
+kh#f
+ I0F*hyD
+{D[X
+0F$!
+!!"hF
+ FJF1FLD
+ yDj
+ yDd
+ yD?
+(,QFjF
+ yD-
+ jF+FyD
+DDIFBF
+ yD*F
+M}D,h
+YJzDYHxD
+SI FyD
+NKBFZ
+DI FBFyD
+AI FzhyD
+9I FyD
+`4K{D
+,H1FxD
+)K{D'
+(I FyD
+&I FyD
+H)FxD
+K{Dca
+ F)F:F
+F~DO
+`+h!`
++N F+M
+G~D<h}D:
+G:F FIF+F
+9F*F
+M}D,h
+F}D,h
+F~D5h
+F}DU
+H!FxD
+,K-J-
+{D+M
+QF	"@F
+=!XF
+ BFyD
+:FYF
+iQF	"0F
+@F	6
+F1F@F:F
+0FYF
+p(FyD
+ "xD
+X}D#h	
+J !+F
+pG%K
+!%Jp
+hF!F"F
+hF1F
+!~D0F
+N~D(F1F
+D;hS
+##`0F)F"F
+##`;h0F)F"F
+D;hS
+K(F!F2F{D
+""p(F!F~D3h
+3h(F!F
+F|D#hS
+0F)FBF
+F~D,
+F@F:F
+PFJF
+XxD+h!
+ F+h
+@#hG
+D4F{D
+I(FyD
+M}DU
+#hSE
+D`+h
+}I(F
+FqM}DU
+#hSE
+D`+h
+;hZ`?h
+3hZ`6h
+FxDyD
+K1F*F{D
+IxDyD
+"{DYh
+IxDyD
+K{D[h
+Xh!F:F3F
+K{D	
+Xh!F:F3F
+CK~DCH
+XxD+h
+Pg/+
+RFCF
+ F9F
+/proc/sys/kernel/domainname
+/proc/sys/kernel/hostname
+<3>init: cannot expand '%s' while assigning to '%s'
+rm -rf %s
+/sdcard/
+%s%s
+/accounts/1000/shared/misc/android
+<3>init: cannot expand '%s' while writing to '%s'
+true
+false
+<3>init: setsebool: invalid value %s
+<3>init: setsebool: could not set %s to %s
+ANDROID_SOCKET_
+NULL
+property=%s
+/pps/services/private/deviceproperties
+MEID
+ro.telephony.default_network
+telephony.lteOnCdmaDevice
+/pps/services/cellular
+persist.service.rild.enable
+Keyboard
+none
+QWERTY
+KeyboardType
+3ROW
+<3>init: could not find Keyboard property in /pps/services/hw_info/inventory
+<3>init: could not open /pps/services/hw_info/inventory
+ro.qnx.has_pkb
+ro.qnx.has_shift_key
+ro.build.version.release
+ro.build.id
+ro.build.version.incremental
+ro.build.type
+ro.build.tags
+/pps/services/deviceproperties
+modelname
+unknown
+modelnumber
+deviceserialnumber
+Processor_Name
+WINDERMERE
+CLASSIC
+<3>init: error: uname failed, errno: %d
+ro.product.model
+ro.product.device
+ro.build.product
+ro.rim.has_ckb
+ro.rim.has_onm
+ro.hardware
+ro.product.board
+BlackBerry
+ro.product.name
+ro.product.brand
+ro.product.manufacturer
+ro.serialno
+ro.board.platform
+wifi.interface
+%s/%s/%s:%s/%s/%s:%s/%s
+ro.build.fingerprint
+<3>init: could not find rotation_enabled property in /pps/system/navigator/config
+<3>init: could not open /pps/system/navigator/config to get rotation_enabled
+ro.qnx.rotation_enabled
+128m
+384m
+RAM_Size
+ro.qnx.vm.heapgrowthlimit.low
+ro.qnx.vm.heapsize.low
+ro.qnx.vm.heapgrowthlimit.high
+ro.qnx.vm.heapsize.high
+<3>init: could not find RAM_Size property in /pps/services/hw_info/inventory
+ro.qnx.vm.heapgrowthlimit
+ro.qnx.vm.heapsize
+dalvik.vm.heapgrowthlimit
+dalvik.vm.heapsize
+<3>init: qnx_get_lcd_properties: error creating context
+<3>init: qnx_get_lcd_properties: error getting display count
+<3>init: qnx_get_lcd_properties: error allocating display list
+<3>init: qnx_get_lcd_properties: error getting displays
+<3>init: qnx_get_lcd_properties: error getting rotation
+<3>init: qnx_get_lcd_properties: error getting screenSize
+<3>init: qnx_get_lcd_properties: error getting dpi
+ro.sf.lcd_density
+ro.qnx.screen_x
+ro.qnx.screen_y
+<3>init: init startup failure
+/dev/%s
+/initlogo.rle
+/dev/tty
+             A N D R O I D 
+init.svc.%s
+<5>init: service '%s' is being killed
+stopping
+stopped
+%s=%s
+<3>init: service '%s' requires console
+<3>init: cannot find '%s', disabling '%s'
+<3>init: service '%s' must be one-shot to use dynamic args, disabling
+<3>init: Out of memory while starting '%s'
+<6>init: computing context for service '%s'
+<3>init: could not get context while starting '%s'
+process
+<5>init: starting '%s'
+%d,%d
+ANDROID_PROPERTY_WORKSPACE
+ANDROID_PROPERTY_WORKSPACE_LOCK
+ANDROID_PLAYER_INIT_PROCESS_GROUP
+stream
+dgram
+<3>init: Failed to set pid %d ioprio = %d,%d: %s
+/dev/null
+media
+zygote
+installd
+<3>init: cannot setexeccon('%s'): %s
+<3>init: cannot execve('%s'): %s
+<3>init: failed to start '%s'
+running
+<3>init: no such service '%s'
+<3>init: unknown control msg '%s'
+<6>init: processing action %p (%s)
+<6>init: command '%s' r=%d
+<6>init: SELinux: Loaded property contexts from %s
+<3>init: SELinux:  Could not load property_contexts:  %s
+<6>init: SELinux: Attempting to reload policy files
+<3>init: error: setregid failed with %d(%s)
+<3>init: error: setreuid failed with %d(%s)
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/data/apdata/restore-complete
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/scripts/restore-cleanup.sh
+ueventd
+watchdogd
+ro.factorytest
+ro.bootmode
+ro.baseband
+ro.carrier
+ro.bootloader
+ro.revision
+<3>init: qnx_set_gpu_properties: error enumerating displays, using default values
+<3>init: qnx_set_opengles_version: Failed to get EGL default display
+<3>init: qnx_set_opengles_version: Failed to initialize EGL
+ro.opengles.version
+196608
+<3>init: qnx_set_opengles_version: GLES version 3.0 is supported
+<3>init: qnx_set_opengles_version: eglCreateContext couldn't create GLES 3 context: 0x%x
+<3>init: qnx_set_opengles_version: eglChooseConfig couldn't find GLES 3 renderable
+131072
+<3>init: qnx_set_opengles_version: GLES version 2.0 is supported
+<3>init: qnx_set_opengles_version: eglCreateContext couldn't create GLES 2 context: 0x%x
+<3>init: qnx_set_opengles_version: eglChooseConfig couldn't find GLES 2 renderable
+<3>init: qnx_set_opengles_version: eglDestroyContext failed: 0x%x
+<3>init: qnx_set_opengles_version: eglReleaseThread failed: 0x%x
+<3>init: qnx_set_opengles_version: eglTerminate failed: 0x%x
+65537
+<3>init: qnx_set_opengles_version: GLES version 1.1 is supported
+gpu-string
+GRAPHICS_ROOT
+<3>init: qnx_set_gpu_properties: error getting config value for %s from %s
+gralloc-module
+SGX540rev120
+SGX544rev112
+<3>init: qnx_set_gpu_properties: using old gralloc_module
+<3>init: qnx_set_gpu_properties: error getting config value for %s from %s, using default gralloc
+ro.rim.gpu_string
+ro.rim.gralloc_module
+<3>init: qnx_set_gpu_properties: using gralloc_module %s
+<6>init: loading selinux policy
+<6>init: SELinux: Disabled due to failed policy load
+<6>init: SELinux:  Disabled by command line option
+/dev
+/dev/socket
+/dev/__properties__
+charger
+<6>init: property init
+<6>init: reading config file
+ANDROID_PLAYER_HOME
+%s/init.cfg
+early-init
+console_init
+early-fs
+post-fs
+post-fs-data
+property_service_init
+signal_init
+check_startup
+early-boot
+set_late_qnx_properties
+queue_property_triggers
+<3>init: error: property set fd has closed
+<3>init: error: signal fd has closed
+<3>init: qnx_set_gpu_properties: %s is not from a known old OS but has no %s, using default gralloc
+ANDROID_PLAYER_ARGS
+LD_LIBRARY_PATH
+LIBC_STRINGS
+ORIENTATION
+DL_DEBUG
+LD_DEBUG
+LD_DEBUG_OUTPUT
+/dev/console
+/data/security/property_contexts
+property_service
+ctl.%s
+%s/.temp.XXXXXX
+/data/property
+<3>init: Unable to write persistent property to temp file %s errno: %d
+<3>init: Unable to rename persistent property file %s to %s
+net.
+net.change
+persist.
+selinux.reload_policy
+<3>init: Unable to open persistent property file "%s" errno: %d
+<3>init: fstat on property file "%s" failed errno: %d
+<3>init: skipping insecure property file %s (uid=%lu gid=%lu nlink=%d mode=%o)
+<3>init: Unable to read persistent property file %s errno: %d
+<3>init: Unable to open persistent property directory %s errno: %d
+<3>init: Unable to receive socket options
+<3>init: sys_prop: mis-match msg size received: %d expected: %d errno: %d
+ctl.
+<3>init: sys_prop: Unable to %s service ctl [%s] uid:%d gid:%d pid:%d
+<3>init: sys_prop: permission denied uid:%d  name:%s
+/dev/shmem/android/__properties__
+/dev/shmem/android/__properties_lock__
+%s/default.cfg
+/system/build.cfg
+dumpstate
+ril-daemon
+net.rmnet0.
+net.gprs.
+net.ppp
+net.qmi
+net.lte
+net.cdma
+ril.
+gsm.
+persist.radio
+net.dns
+sys.usb.config
+dev.
+runtime.
+wlan.
+bluetooth.
+dhcp.
+debug.
+log.
+service.adb.root
+service.adb.tcp.port
+persist.sys.
+persist.service.
+persist.security.
+persist.service.bdroid.
+selinux.
+player.
+com.qnx.
+/proc/mtd
+mtd%d: %x %x %15s
+<6>init: mtd partition %d, %s
+<3>init: too many mtd partitions
+1000_shared
+<3>init: Failed to open socket '%s': %s
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/tmp/%s
+<3>init: Failed to unlink old socket '%s': %s
+<3>init: Failed to bind socket '%s': %s
+<3>init:   fd: %d, socket path: %s, process uid=%d, gid=%d
+<3>init:   couldn't fstat fd %d: %s
+<3>init:   fstat fd %d: uid=%d, gid=%d, mode=0%o
+<3>init:   couldn't stat file %s: %s
+<3>init:   stat file %s: uid=%d, gid=%d, mode=0%o
+/accounts/1000/appdata/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/tmp
+<3>init:   couldn't stat dir %s: %s
+<3>init:   stat dir %s: uid=%d, gid=%d, mode=0%o
+<3>init:   Android Player gid %d
+<6>init: Created socket '%s' with mode '%o', user '%d', group '%d'
+<3>init: fstat failed for '%s'
+<3>init: skipping insecure file '%s'
+<3>init: clock_gettime(CLOCK_MONOTONIC) failed: %s
+/dev/__null__
+/proc/cpuinfo
+Hardware
+Revision
+/proc/cmdline
+<3>init: path too long for mkdir_recursive
+<3>init: Failed to create directory %s: %s (%d)
+<3>init: Failed to symlink %s to %s: %s (%d)
+system
+bluetooth
+graphics
+input
+audio
+camera
+compass
+mount
+wifi
+dhcp
+install
+mdnsr
+drmrpc
+shell
+cache
+diag
+net_bt_admin
+net_bt
+net_bt_stack
+sdcard_r
+sdcard_rw
+media_rw
+keystore
+inet
+net_raw
+net_admin
+net_bw_stats
+net_bw_acct
+loop_radio
+misc
+nobody
+clat
+mediadrm
+qnx_resarb
+qnx_ms_p
+%s: %d: 
+<3>init: %s
+<6>init: waitpid returned pid %d, status = %08x
+<3>init: untracked pid %d exited
+<5>init: process '%s', pid %d exited
+<5>init: process '%s' killing any children in process group
+<3>init: critical process '%s' exited %d times in %d minutes; rebooting into recovery mode
+restarting
+arguments
+argument
+invalid command '%s'
+%s requires %d %s
+class option requires a classname
+ioprio optin usage: ioprio <rt|be|idle> <ioprio 0-7>
+priority value must be range 0 - 7
+idle
+ioprio option usage: ioprio <rt|be|idle> <0-7>
+group option requires a group id
+group option accepts at most %d supp. groups
+keycodes option requires atleast one keycode
+could not allocate keycodes
+setenv option requires name and value arguments
+out of memory
+socket option requires name, type, perm arguments
+seqpacket
+socket type must be 'dgram', 'stream' or 'seqpacket'
+user option requires a user id
+seclabel option requires a label string
+invalid option '%s'
+<3>init: prop name too long during expansion of '%s'
+<3>init: unexpected end of string in '%s', looking for }
+<3>init: prop name too long in '%s'
+<3>init: using deprecated syntax for specifying property '%s', use ${name} instead
+<3>init: invalid zero-length prop name in '%s'
+<3>init: property '%s' doesn't exist while expanding '%s'
+<3>init: destination buffer overflow while expanding '%s'
+<3>init: single argument needed for import
+<3>init: error while handling import on line '%d' in '%s'
+<6>init: found import '%s', adding to import list
+[ %s %s ]
+services must have a name and a program
+invalid service name '%s'
+ignored duplicate definition of service '%s'
+default
+onrestart
+actions must have a trigger
+actions may not have extra parameters
+<6>init: importing '%s'
+<3>init: could not import file '%s' from '%s'
+property:
+<3>init: property name too long in trigger %s
+capability
+chdir
+chroot
+class
+class_start
+class_stop
+class_reset
+critical
+disabled
+exec
+export
+group
+import
+keycodes
+mkdir
+oneshot
+restorecon
+rmdir
+seclabel
+setcon
+setenforce
+setenv
+setprop
+setrlimit
+setsebool
+trigger
+proc_symlink
+user
+wait
+write
+copy
+chown
+chmod
+loglevel
+load_persist_props
+ioprio
+androidboot.hardware
+<6>init: starting ueventd
+/ueventd.rc
+/ueventd.%s.rc
+<6>init: Starting watchdogd
+/dev/watchdog
+<3>init: watchdogd: Failed to open %s: %s
+/proc/boot/libsocket.so.3
+accept
+bind
+getsockopt
+libkhronos: GRAPHICS_ROOT is not set
+%s/graphics.conf
+libkhronos: could not open %s
+begin khronos
+end khronos
+begin egl display
+begin wfd device
+end egl display
+end wfd device
+GCC: (GNU) 4.6.3
+aeabi
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/cdefs.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/compiler_gnu.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/arm/platform.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/_pack64.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/target_nto.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/_packpop.h $ $REV$
+$URL$ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/yvals.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/ctype.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/dlfcn.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/errno.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/arm/cpuinline.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/cpuinline.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/time.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/types.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sched.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/siginfo.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/services/system/public/sys/storage.h $ $Rev: 726401 $
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/arm/smpxchg.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/pthread.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/stdio.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/alloca.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/malloc.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/signal.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/wait.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/stdlib.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/string.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/strings.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/sys/slog.h $ $REV$
+$URL: http://svn.ott.qnx.com/product/trunk/services/slogger/public/sys/slogcodes.h $ $Rev: 700600 $
+$URL: http://svn.ott.qnx.com/product/trunk/lib/c/public/stdint.h $ $REV$
+$URL$ $Rev$
+.shstrtab
+.interp
+.note
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.gnu.version
+.gnu.version_r
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.init_array
+.fini_array
+.jcr
+.data.rel.ro
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes
+.ident

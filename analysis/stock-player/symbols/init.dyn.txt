@@ -1,0 +1,42 @@
+﻿
+Dynamic section at offset 0xcea8 contains 39 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libslog2.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [liblogwrap.so]
+ 0x00000001 (NEEDED)                     Shared library: [libcutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [liblog.so]
+ 0x00000001 (NEEDED)                     Shared library: [libselinux.so]
+ 0x00000001 (NEEDED)                     Shared library: [libEGL.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbionic.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm_android.so]
+ 0x00000001 (NEEDED)                     Shared library: [libsocket.so.3]
+ 0x00000001 (NEEDED)                     Shared library: [libscreen.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpps.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libcpp-ne.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x0000000f (RPATH)                      Library rpath: [$ORIGIN/../lib]
+ 0x0000000c (INIT)                       0x2a30
+ 0x0000000d (FINI)                       0x9250
+ 0x00000019 (INIT_ARRAY)                 0xcd0c
+ 0x0000001b (INIT_ARRAYSZ)               4 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0xcd10
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x180
+ 0x00000005 (STRTAB)                     0x107c
+ 0x00000006 (SYMTAB)                     0x26c
+ 0x0000000a (STRSZ)                      2834 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0xd000
+ 0x00000002 (PLTRELSZ)                   1480 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0x2468
+ 0x00000011 (REL)                        0x1d70
+ 0x00000012 (RELSZ)                      1784 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x6ffffffe (VERNEED)                    0x1d50
+ 0x6fffffff (VERNEEDNUM)                 1
+ 0x6ffffff0 (VERSYM)                     0x1b8e
+ 0x6ffffffa (RELCOUNT)                   212
+ 0x00000000 (NULL)                       0x0

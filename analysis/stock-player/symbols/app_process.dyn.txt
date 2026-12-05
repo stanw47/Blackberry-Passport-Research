@@ -1,0 +1,36 @@
+﻿
+Dynamic section at offset 0x2ed8 contains 33 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libslog2.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libcutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [libutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [liblog.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbinder.so]
+ 0x00000001 (NEEDED)                     Shared library: [libandroid_runtime.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbionic.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm_android.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libcpp-ne.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x0000000f (RPATH)                      Library rpath: [$ORIGIN/../lib]
+ 0x0000000c (INIT)                       0x1238
+ 0x0000000d (FINI)                       0x2074
+ 0x00000019 (INIT_ARRAY)                 0x3ea8
+ 0x0000001b (INIT_ARRAYSZ)               4 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0x3eac
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x1a0
+ 0x00000005 (STRTAB)                     0x968
+ 0x00000006 (SYMTAB)                     0x348
+ 0x0000000a (STRSZ)                      1725 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0x4000
+ 0x00000002 (PLTRELSZ)                   312 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0x1100
+ 0x00000011 (REL)                        0x1028
+ 0x00000012 (RELSZ)                      216 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x6ffffffa (RELCOUNT)                   17
+ 0x00000000 (NULL)                       0x0

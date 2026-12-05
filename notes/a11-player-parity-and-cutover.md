@@ -209,3 +209,46 @@ for visual verification.
 3. Install Skytube/Amazon and run Gate 2.
 4. Add the missing PPS lifecycle/`android_uri` handling to `a11dispd`.
 5. Only then run Gate 3/4 with the shell card.
+
+## 6. 720p render + on-demand integration (2026-11-06)
+
+- A11 renders app frames at **720x720** (`A11Bridge.FRAME_W/H`) and
+  `a11dispd` scales them to the 1440x1440 card.  Touch coordinates are mapped
+  back from card space to the 720x720 app surface.
+- The **native probe rebuild** with 720 constants crashed in
+  `ZygoteInit.main` (`liba11compat.so+0x70100`, `addr=0x19100024`).  The
+  2026-11-05 probe (`out/a11player_top/a11artprobe`) is restored as the
+  known-good binary; the 720 change is currently isolated to Java and the QNX
+  daemon.  Do not rebuild the probe until that regression is understood.
+- The A11 daemon cannot open `/pps/services/android/control` as `devuser`
+  (`errno 13`).  `control_relay.sh` runs from the root/player context, mirrors
+  `android_uri` and `group_name` into `/dev/shmem`, and starts
+  `a11_on_demand.sh` for a real `android://` launch.  `a11dispd` reads the
+  group from `/dev/shmem/a11_group_name`; `A11Bridge` reads the URI from
+  `/dev/shmem/a11_launch_uri`.
+- On-demand sequence: card tap -> stock shell starts the player/root chain ->
+  shell writes the control message -> relay stops only the 4.3 core through
+  the factory `shrink:-16` lowmemorykiller path -> relay starts A11 in player
+  mode as devuser -> A11 joins the shell card group and launches the URI.
+- The stock player start chain is still untouched.  AutoRoot applies root by
+  temporarily injecting a `btool`/mount symlink into
+  `start-android-core.sh` and restoring it; `/var/addons` is absent on this
+  image.  The relay boot hook must therefore be added as a reversible
+  `start-android-core.sh` append (with backup) only after the runtime gates
+  pass.
+- Card registration candidate: a normal BAR with
+  `Entry-Point-Type: Qnx/Android` submitted as `action::install`.  This avoids
+  the stock `install_apk` step that waits for the 4.3 package manager.  The
+  MapProbe BAR (`out/cards/mapprobe.bar`) is the test artifact.
+- Telegram official APK: `/accounts/1000/shared/downloads/Telegram.apk` is a
+  valid ZIP to Python's `zipfile` (7305 entries, CRCs pass) although `aapt2`
+  rejects the layout.  Staged untouched; package
+  `org.telegram.messenger.web`, activity `org.telegram.ui.LaunchActivity`,
+  minSdk 23, armeabi-v7a present.  Do not repack.
+- The A11 Home app child could not read `/dev/shmem/a11_launch_uri` even though
+  root wrote it (watcher logged `INPROC poll null`).  `A11Bridge.readLaunchUri`
+  now also reads `$ANDROID_DATA/a11_launch_uri` and the test/relay write both
+  locations.  This is required for the card handoff to actually launch an app.
+- Telegram boot reached system_server/Home (watcher poll 81) with ~305 MB free
+  at four minutes, but the app did not launch because of the URI-path bug.  The
+  720p render path is active; the next run tests the app itself.

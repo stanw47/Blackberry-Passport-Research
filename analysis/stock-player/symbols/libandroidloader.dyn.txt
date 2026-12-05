@@ -1,0 +1,32 @@
+﻿
+Dynamic section at offset 0x8ef8 contains 29 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libslog2.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libchost_log.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbionic.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm_android.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libcpp-ne.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x0000000e (SONAME)                     Library soname: [libandroidloader.so]
+ 0x0000000f (RPATH)                      Library rpath: [$ORIGIN/../lib]
+ 0x0000000c (INIT)                       0x10e0
+ 0x0000000d (FINI)                       0x5d38
+ 0x00000019 (INIT_ARRAY)                 0x9ed4
+ 0x0000001b (INIT_ARRAYSZ)               4 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0x9ed8
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x114
+ 0x00000005 (STRTAB)                     0x8c8
+ 0x00000006 (SYMTAB)                     0x2d8
+ 0x0000000a (STRSZ)                      1397 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000003 (PLTGOT)                     0xa000
+ 0x00000002 (PLTRELSZ)                   424 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0xf38
+ 0x00000011 (REL)                        0xe40
+ 0x00000012 (RELSZ)                      248 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x6ffffffa (RELCOUNT)                   12
+ 0x00000000 (NULL)                       0x0

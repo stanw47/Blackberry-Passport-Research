@@ -1,0 +1,35 @@
+Archive-Manifest-Version: 1.5
+Archive-Created-By: a11check-builder 1.0
+
+Package-Type: application
+Package-Author: A11 Research
+Package-Author-Id: gYAAgA11checkauthor000000000
+Package-Name: sys.a11check
+Package-Id: gYABgA11CHECK00000000000-ns
+Package-Version: 10.3.3.1
+Package-Version-Id: gYAAgA11checkappversion0000
+Package-Architecture: armle-v7
+
+Application-Name: A11 Check
+Application-Id: gYAAgA11checkapplication000
+Application-Version: 10.3.3.1
+Application-Version-Id: gYAAgA11checkappversion0000
+Application-Development-Mode: false
+
+Entry-Point-Name: A11 Check
+Entry-Point-Key: e1
+Entry-Point: app/native/sbin/checkapp
+Entry-Point-Type: Qnx/Elf
+Entry-Point-Icon: {86x86}native/icon.png
+Entry-Point-Orientation: auto
+Entry-Point-User-Actions: access_shared
+Entry-Point-System-Actions: run_native,permanent,hidden
+
+Archive-Asset-Name: native/bar-descriptor.xml
+Archive-Asset-SHA-512-Digest: 4sHJaT2m3ypiFiTiizXdsE9jYA_QhRLz0TmKrZBzyFkjU6tTRy7sGJ5saw8K88mXduGDXN8hQGWE-GO7jU1REA
+
+Archive-Asset-Name: native/icon.png
+Archive-Asset-SHA-512-Digest: Quter6-_3dBvPH80hN8jKqHe2Nb3kwq2xnTktOai-2CWwYs5xEw0QV6qehapB6bYHYcP6rp93Cenzs7MeQFsXQ
+
+Archive-Asset-Name: native/sbin/checkapp
+Archive-Asset-SHA-512-Digest: 7H8UkBf-ZLc-fJQ6wuM5e5IVxdIZOWyTz8O_aoEzlHfgbVJbB_znlsSuqPJasnTbS5jOIAAcuDrtgwJIebuSpQ

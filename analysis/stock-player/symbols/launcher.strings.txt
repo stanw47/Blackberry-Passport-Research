@@ -1,0 +1,5101 @@
+﻿/usr/lib/ldqnx.so.2
+bHP"J
+"AT@
+$hIXR
+  <w
+C;/.o
+G~r4
+y6JS
+NnAxc
+UW&}}
+o:g7
+A%ly
+:,<h
+	":X
+l8C8
+n.~8
+/8E>a7,
+s{lMI
+;X6o
+mtQw
+Zm@_cyMlk
+bFmR
+M12{
+~_^H'
+ /bBu/9
+0Q9F6T
+IW0Q
+'lOQ
+`n[k	C
+C1\'
+W,Vsv
+,5)R
+YiozQ
+"14?
+w4;	
+libpps.so.1
+strcpy
+__stack_chk_guard
+_Tolotab
+_Ctype
+__cxa_finalize
+__stack_chk_fail
+calloc
+fprintf
+__deregister_frame_info
+strncmp
+realloc
+strcmp
+sprintf
+strlen
+strchr
+fputs
+_Jv_RegisterClasses
+__register_frame_info
+pps_decoder_pop
+pps_decoder_initialize
+ppsparse
+pps_decoder_push
+pps_decoder_get_string
+pps_decoder_cleanup
+pps_decoder_parse_pps_str
+libtp.so.1
+hu_ECCParamsCreate
+hu_ECCKeySet
+bsearch
+tp_DateTimeValidate
+tp_ValidationAddProfile
+tp_X509CertDecodeEnd
+tp_X509CertDecodeGetFingerPrint
+tp_CmsSignedDecodeValidateSignerV2ByKey
+tp_X509CertDecodeBegin
+tp_CmsSignedDecodeUpdate
+tp_ValidationAddCert
+tp_ValidateEnd
+tp_CmsSignedDecodeValidateSignerV2
+TP_VALIDATION_PROFILE_PKIX_STANDARD
+tp_CmsSignedDecodeGetSignerCount
+tp_ValidationDestroy
+tp_DateTimeFromUnixTime
+tp_CmsSignedDecodeGetCertByIndex
+tp_ValidationCreateV2
+tp_ValidateGetCertFromPath
+tp_CmsSignedDecodeEnd
+tp_X509CertDecodeCheckSelfSigned
+tp_ValidationSetDateTime
+tp_CmsSignedDecodeBegin
+ctr_BufferAlloc
+sb_malloc
+sb_memset
+ctr_BufferAppend
+sb_memcpy
+ctr_BufferFree
+ctr_BufferCopy
+sb_free
+ctr_BufferCleanup
+ctr_BufferInit
+ctr_BufferSet
+ctr_BufferKeep
+ctr_PtrArrCreate
+ctr_SafeMalloc
+ctr_PtrArrDestroy
+ctr_PtrArrAdd
+ctr_PtrArrDelete
+ctr_PtrArrGetAt
+ctr_PtrArrSetAt
+uint16_ext
+uint16_int
+uint32_ext
+cod_OIDConvertASN1ToDER
+cod_OIDConvertDERToASN1
+cod_ParsePEM
+sbi_DatabaseAddNewRecord
+hu_RngGetBytes
+sbi_DatabaseClose
+sbi_DatabaseCursorCreate
+sbi_DatabaseCursorDeleteRecord
+sbi_DatabaseCursorDestroy
+sbi_DatabaseCursorGetRecord
+sbi_DatabaseCursorMove
+sbi_DatabaseCursorUpdateRecord
+sbi_DatabaseDelete
+SBI_DATABASE_ENGINE_DIRECTORY_BASED
+SBI_DATABASE_ENGINE_WINCE
+sbi_DatabaseOpen
+sbi_DatabaseRecordCreate
+sbi_DatabaseRecordDeleteData
+sbi_DatabaseRecordDestroy
+sbi_DatabaseRecordGetData
+sbi_DatabaseRecordSetData
+hu_GlobalCtxGet
+sb_memcmp
+sb_time
+hu_SymCipherEncrypt
+hu_SymCipherEnd
+hu_SymCipherDecrypt
+hu_MACKeyDestroy
+hu_KDFDerive
+hu_MACKeySet
+__aeabi_uidivmod
+hu_AESKeyDestroy
+hu_AESKeySet
+hu_AESKeyUnwrap
+hu_AESKeyWrap
+hu_AESParamsCreate
+hu_AESParamsDestroy
+hu_DESParamsCreate
+hu_DigestBegin
+hu_SHA1Begin
+hu_DigestCtxDuplicate
+hu_DigestCtxReset
+hu_DigestEnd
+hu_SHA1End
+hu_DigestGet
+hu_DigestInfo
+hu_DigestMsg
+hu_DigestUpdate
+hu_SHA1Hash
+hu_ECCKeyDestroy
+hu_ECCKeyGen
+hu_ECCKeyGet
+hu_ECCParamsDestroy
+hu_ECCParamsGet
+hu_ECCParamsModeSet
+hu_ECDHCofacRawSharedGen
+hu_ECDHRawSharedGen
+hu_ECDHSharedGen
+hu_ECDSANoHashSign
+hu_ECDSANoHashVerify
+hu_ECMQVRawSharedGen
+hu_ECMQVSharedGen
+hu_HMACSHA1Msg
+hu_HMACSHA224Msg
+hu_HMACSHA256Msg
+hu_HMACSHA384Msg
+hu_HMACSHA512Msg
+hu_IDLCDHParamsSet
+hu_IDLCDHRawSharedGen
+hu_IDLCDSANoHashSign
+hu_IDLCDSANoHashVerify
+hu_IDLCParamsGet
+hu_IDLCDSAParamsSet
+hu_IDLCKeyDestroy
+hu_IDLCKeyGen
+hu_IDLCKeyGet
+hu_IDLCKeySet
+hu_IDLCParamsDestroy
+hu_KDFPkcs12
+hu_KDFPkcs5
+hu_KeyPairDestroy
+hu_ParamsTag
+hu_MACKeyGet
+hu_ParamsDestroy
+hu_RSAParamsDestroy
+hu_SymCipherParamsDestroy
+hu_RSAKeyGet
+hu_RSAKeySet
+hu_RSAParamsCreate
+hu_RSAParamsGet
+hu_RSAPKCS1v15Dec
+hu_RSAPKCS1v15Enc
+hu_RSAPKCS1v15NoHashSign
+hu_RSAPKCS1v15NoHashVerify
+hu_RSAPKCS1v21SHA1Decrypt
+hu_RSAPKCS1v21SHA1Encrypt
+hu_RSAPSSNoHashSign
+hu_RSAPSSNoHashVerify
+hu_SymCipherBegin
+hu_SymCipherCtxReset
+hu_SymCipherDecryptMsg
+hu_SymCipherInfo
+hu_SymCipherKeyDestroy
+hu_SymCipherKeyGen
+hu_SymCipherKeyGet
+hu_SymCipherKeySet
+hu_SymCipherPadBegin
+hu_SymCipherParamsGet
+hu_SymCipherPadDecryptMsg
+hu_SymCipherPadEnd
+hu_SymCipherPadDecrypt
+hu_SymCipherPadEncryptMsg
+hu_SymCipherPadEncrypt
+hu_SymCipherParamsCreate
+hu_ECCKeyCompressionMode
+hu_PBEKDF
+hu_RSAKeyGetAlloc
+hu_KeyPairExportData
+hu_KeyPairImportData
+libc.so.3
+main
+strcasecmp
+strerror
+getprio
+posix_spawn_file_actions_destroy
+strsep
+stricmp
+sigfillset
+__get_errno_ptr
+__udivsi3
+atoh
+atoi
+mlockall
+atol
+sigwaitinfo
+geteuid
+strncasecmp
+posix_spawnattr_init
+strtoul
+__divsi3
+acl_set_tag_type
+readdir64
+pthread_setschedprio
+acl_from_text
+timer_settime
+optind
+exit
+_preinit_array
+fsync
+__aeabi_ldiv0
+strpbrk
+__aeabi_idiv0
+lstat
+fopen
+sigaddset
+acl_get_qualifier
+strspn
+_setjmp
+kill
+umask
+siglongjmp
+acl_calc_mask
+errno
+lstat64
+fstat
+open64
+acl_get_permset
+gettimeofday
+strstr
+posix_spawn_file_actions_adddup2
+setegid
+getopt
+write
+readlink
+fchmod
+posix_spawnattr_getschedparam
+strdup
+strtok_r
+SchedGet
+strlcat
+getpwnam
+acl_set_permset
+_fini_array
+strnicmp
+setuid
+acl_get_entry
+MsgSendPulse
+memmove
+chdir
+realpath
+vsnprintf
+fstat64
+mkdir
+read
+fstatvfs64
+confstr
+fclose
+sigaction
+acl_delete_entry
+pthread_mutex_lock
+strrchr
+sigdelset
+closedir
+acl_get_tag_type
+devctlv
+pathmgr_symlink
+fchown
+procmgr_ability
+timer_create
+_devctl
+nftw64
+MsgDeliverEvent_r
+fgets
+MsgSendnc
+signal
+strlcpy
+strncpy
+pathconf
+pthread_mutex_unlock
+MsgReply
+sigemptyset
+getegid
+delay
+slogf
+memset_s
+fstatvfs
+acl_set_file
+posix_spawnattr_setcred
+sigprocmask
+setprio
+opendir
+_init_array
+__aeabi_uidiv
+SignalProcmask
+rmdir
+acl_add_perm
+seteuid
+SchedSet
+posix_spawnattr_setxflags
+getpid
+__aeabi_idiv
+strtok
+strtol
+posix_spawnattr_setpgroup
+posix_spawnattr_destroy
+posix_spawn
+setgroups
+_init_libc
+MsgReceive
+waitfor
+MsgSendv_r
+getrusage
+__strcpy_chk
+strtoull
+acl_set_qualifier
+__aeabi_idivmod
+__div0
+memccpy
+__sigjmp_prolog
+pthread_create
+acl_clear_perms
+fnmatch
+pthread_self
+acl_get_fd
+__snprintf_chk
+acl_set_fd
+optarg
+access
+ionotify
+acl_free
+getgid
+setgid
+ChannelCreate
+clock_gettime
+procmgr_ability_lookup
+ConnectAttach
+getgrnam
+getenv
+posix_spawnattr_setsigmask
+waitpid
+readdir
+usleep
+unlink
+posix_spawnattr_setschedparam
+__sprintf_chk
+acl_create_entry
+procmgr_daemon
+_Touptab
+hu_UtilBlockMsg
+hu_Utilv2_Pkcs12Kdf
+hu_MD2CtxDuplicate
+hu_UtilHMACKeyDestroy
+hu_UtilAESECBDecrypt
+sbdef_free
+hu_UtilAuthEncDecryptMsg
+hu_UtilAESXTSEncrypt
+hu_SHA384Begin
+hu_AESMMOBegin
+seed_XorNoCompress
+sb_memHandleLock
+hu_MD5Msg
+rng_Unlock
+hu_MD4DigestGet
+hu_SHA256CtxReset
+hu_RngCreate
+cod_StrCat
+hu_Utilv2_Pkcs12KdfV2
+hu_SHA512CtxReset
+sbdef_memcmp
+hu_SHA384DigestGet
+hu_SHA512Begin
+SBI_DATABASE_RECORD_FIELD_UNIQUE_ID
+hu_AuthEncKeyDestroy
+hu_MD2Begin
+seed_Xor
+hu_UtilHMACKeyGen
+SBI_DATABASE_RECORD_FIELD_DB_ENCRYPTION
+hu_UtilHMACKeyGet
+hu_MD5Begin
+hu_UtilStreamMsg
+cod_MemCmp
+hu_GlobalCtxCreateDefault
+hu_MD4Msg
+hu_AESMMODigestGet
+sbdef_memcpy
+hu_UtilAESCBCDecrypt
+hu_UtilAESCTREncrypt
+hu_SHA384Hash
+hu_UtilRSAPSSNoHashSign
+hu_SHA256Begin
+hu_SHA256End
+hu_MD5CtxReset
+hu_UtilAESCFB8Decrypt
+hu_UtilRSAP1v15VerDepad
+f128_ex21_table
+cod_MemCpy
+hu_MD4Hash
+hu_UtilAESECBEncrypt
+hu_UtilRSAPKCS1v15SigPadExponent
+hu_SHA256DigestGet
+hu_UtilRSAPKCS1v15NoHashVerify
+hu_UtilHMACCtxReset
+hu_SHA512CtxDuplicate
+cod_decode_base64
+hu_AESMMOMsg
+hu_SHA224Msg
+hu_SHA1CtxReset
+hu_UtilAESCFB128Decrypt
+hu_SymCipherBeginV2
+hu_SHA512DigestGet
+hu_SHA256CtxDuplicate
+hu_UtilHMACMsg
+cod_decode_base64_pem
+hu_UtilMGF1
+cod_ConvertBase64ToBinary
+hu_ECCParamsModeGet
+derDigestInfo
+hu_SHA512Msg
+hu_AESParamsGet
+hu_UtilRSAP1v15SigPad
+hu_UtilRSAKeyPairCopy
+hu_KeyTag
+_f128polc
+hu_MD5End
+hu_AESMMOCtxReset
+hu_UtilAESOFBEncrypt
+hu_GlobalCtxDestroy
+hu_MD2Msg
+hu_ECCParamsInfo
+hu_AESMMOHash
+hu_SHA512Hash
+hu_SHA256Hash
+hu_MD4Begin
+hu_MACUpdate
+hu_UtilRSAP1v15DecDepad
+hu_UtilRSAPKCS1v15VerPadExponent
+cod_pem_find_bars
+hu_MACTagGet
+hu_UtilPkcs5Kdf2V2
+hu_UtilAESCTREncrypt_Bug8699BC
+hu_MACBegin
+knownOidTable
+hu_Utilv2_Pkcs5Kdf1V2
+hu_UtilAuthEncEncryptMsg
+rsa_DerDecode
+hu_MD5Hash
+hu_SHA1DigestGet
+hu_UtilAESCFB8Encrypt
+hu_SeedFromSystem
+_f128_byx
+hu_MD4End
+hu_RSAKeyDestroy
+f128_mul
+hu_UtilRSAPSSNoHashVerify
+hu_UtilRSAPKCS1v15NoHashSign
+rsa_DerEncode
+f128_powx21
+hu_SHA384Msg
+hu_MD2DigestGet
+hu_UtilPkcs5Kdf2
+rng_Lock
+hu_MACEnd
+hu_SHA224CtxDuplicate
+hu_ContextTag
+hu_AuthEncKeySet
+hu_MD4CtxDuplicate
+hu_SeedGet
+hu_SHA384CtxReset
+hu_UtilAESCFB128Encrypt
+hu_RegisterSystemSeed
+hu_DESParamsGet
+hu_UtilHMACBegin
+hu_SHA224DigestGet
+hu_UtilAESXTSDecrypt
+hu_SHA1CtxDuplicate
+hu_SHA1Msg
+hu_AESMMOEnd
+hu_SHA224End
+hu_UtilHMACUpdate
+sbdef_time
+sbdef_memset
+sbdef_malloc
+hu_UtilHMACEnd
+hu_MD2CtxReset
+hu_GlobalCtxCreate
+hu_SHA224CtxReset
+hu_UtilHMACTagGet
+hu_MD2Hash
+hu_UtilECCKeyPairCopy
+hu_SHA512End
+hu_MACCtxReset
+hu_ARC2ParamsGet
+hu_MD5CtxDuplicate
+f128_sqr
+hu_MD5DigestGet
+_f128_red
+seed_XorInit
+hu_SHA224Begin
+hu_RngDestroy
+hu_SHA384CtxDuplicate
+hu_UtilHMACKeySet
+hu_SHA256Msg
+hu_UtilRSAP1v15EncPad
+hu_UtilKDFNISTALT1Derive
+hu_MD4CtxReset
+hu_MD2End
+hu_UtilAESCBCEncrypt
+hu_Utilv2_Pkcs5Kdf1
+f128_cpy
+sb_memUnlock
+cod_GetPEMData
+ctr_PtrArrayEnsureFreeSpace
+hu_UtilAESModeCtxSet
+hu_UtilHMACMsgV2
+hu_UtilRSAKeyPairExportData
+hu_SHA224Hash
+hu_UtilRSAKeyPairImportData
+hu_UtilDigestMsg
+cod_GetPEMHeader
+seed_GetEntropy
+hu_SHA384End
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+husw_MD5End
+husw_HMACSHA512CtxReset
+husw_ARC4Begin
+husw_HMACSHA512EndV2
+husw_HMACSHA224Msg
+husw_SHA384CtxReset
+husw_SHA224CtxDuplicate
+husw_HMACSHA1Begin
+husw_HMACSHA384CtxResetV2
+husw_HMACSHA1BeginV2
+husw_AESParamsCreate_Bug8699BC
+husw_MD2Msg
+husw_AuthEncCcmKeySet
+husw_KDFANSISHA1Derive
+husw_ARC4Decrypt
+husw_DESBeginV2
+husw_HMACSHA256CtxResetV2
+husw_SHA224DigestGet
+husw_ARC4KeyGen
+husw_HMACSHA256KeyGen
+husw_ECDHRawSharedGen
+ff_ConvertToOS
+husw_AESParamsDestroy
+husw_Pkcs5Kdf2Sha1
+aes_Dec0
+husw_RSAKeyPairCopy
+z_multUnrolled
+husw_MD5DigestGet
+husw_HMACSHA512UpdateV2
+husw_DESCtxReset
+husw_ECQVPriKeyDerive
+husw_RSAPKCS1v21SHA1Encrypt
+fp_BorrowRed521a
+husw_HMACSHA384Msg
+husw_KDFIEEEDerive
+husw_ARC2Decrypt
+husw_RSAPSSSha256NoHashSign
+husw_ECIESDecrypt
+husw_SHA384DigestGet
+eca_combTableDestroy
+husw_RSAPKCS1v15Dec
+eca_fpIsPointAtInfinity
+aes_Dec4
+husw_DESDecryptMsg
+husw_ARC2KeyGet
+husw_RSAPSSSha224NoHashSign
+ANSIGetBytes
+husw_HMACSHA256KeyGet
+husw_ECCKeyPairCopy
+AESBlockDecrypt
+husw_HMACMD5KeySet
+husw_AESKeyGet
+husw_RSAKeyPairExportData
+husw_ECCKeyDestroy
+husw_ARC4KeyGet
+SECP521R1_G
+husw_HMACSHA1MsgV2
+husw_ARC4EncryptMsg
+husw_HMACSHA512MsgV2
+husw_ECSPEKEKeyGen
+ff_IsEqual17
+perim_names
+husw_AuthEncCcmStarDecryptEnd
+husw_AESKeyGen
+husw_AESKeyDestroy
+husw_MD2CtxReset
+husw_HMACSHA512KeyGet
+husw_AESEnd
+husw_ARC4Encrypt
+husw_HMACSHA512KeyGen
+husw_HMACSHA256Hash
+fp_Sqr17
+husw_AESCCMStarAuthEncrypt
+husw_RSAPKCS1v15SigPadExponent
+husw_ECCKeySet
+husw_HMACSHA256Msg
+husw_SHA256Begin
+fp_FinalRed521a
+husw_RSAKEMRawSecretDecrypt
+husw_MD5Begin
+husw_Pkcs5Kdf2Sha512
+husw_HMACSHA1CtxResetV2
+husw_ARC2KeyDestroy
+husw_MD2End
+husw_ECDHCofacRawSharedGen
+husw_AuthEncCcmStarEncryptMsg
+husw_AuthEncCcmStarEncrypt
+husw_HMACSHA384End
+husw_SHA1DigestGet
+husw_SHA1Hash
+husw_ECCKeyPairExportData
+husw_HMACSHA512TagGet
+husw_RSAPSSSha224NoHashVerify
+husw_AESKeySet
+husw_DESEncryptMsg
+fp_SizeRedGen
+husw_HMACSHA1TagGet
+husw_ECIESKDFXOREncrypt
+husw_HMACSHA512BeginV2
+husw_AuthEncCcmStarKeyDestroy
+fp_SizeRed521a
+husw_ARC2ParamsCreate
+husw_RSAPSSSha256NoHashVerify
+husw_HMACSHA224Begin
+husw_ARC4DecryptMsg
+rlimit_tab
+husw_AESKeyWrap
+husw_AuthEncCcmBegin
+husw_SHA1End
+husw_HMACSHA1EndV2
+husw_HMACSHA384Begin
+husw_KDFANSISHA384Derive
+husw_DESKeyGen
+husw_MD4Begin
+ff_Copy17
+husw_ECDSANoHashVerify
+husw_ECDHSharedGen
+husw_HMACMD5EndV2
+ff_SetToZero17
+husw_ARC2ParamsGetV2
+husw_AESDecryptKeySet
+husw_HMACMD5KeyDestroy
+husw_RSAPKCS1v15NoHashVerify
+husw_HMACMD5CtxResetV2
+husw_HMACMD5Hash
+husw_AuthEncCcmStarDecryptMsg
+husw_HMACSHA512Begin
+husw_ECQVPriKeyValidate
+husw_RSAPKCS1v21SHA1Decrypt
+husw_HMACSHA224TagGet
+husw_RSAKEMRawSecretEncrypt
+husw_RSAPKCS1v15NoHashSign
+husw_AESEncryptKeySet
+husw_HMACMD5BeginV2
+husw_DESEncrypt
+perim_mapping_names
+husw_HMACSHA384TagGetV2
+husw_HMACSHA1KeySet
+husw_ECCKeyGen
+husw_Pkcs5Kdf1Md5
+husw_RSAPSSSha1NoHashVerify
+husw_AuthEncCcmEncryptEnd
+husw_ECCKeyGet
+AESBlockEncrypt
+husw_ECNRNoHashSign
+husw_SHA512CtxDuplicate
+husw_HMACSHA224TagGetV2
+eca_fpNegate
+husw_HMACSHA1KeyGen
+husw_HMACSHA1KeyGet
+husw_ECDHKDFIEEESharedGen
+husw_ARC4ParamsDestroy
+CRYPT_MAX_DIGEST_LEN
+husw_AuthEncCcmDecrypt
+eca_fpCombLinMult
+husw_Pkcs5Kdf1Sha1
+husw_HMACSHA384KeyGen
+msglog
+husw_AuthEncCcmStarAuthenticate
+husw_RSAPublicDecrypt
+husw_ECIESKDFXORDecrypt
+husw_RSAPKCS1v15Enc
+husw_HMACSHA384KeyGet
+husw_AESDecrypt
+husw_ECMQVSharedGen
+fp_CarryRedGen
+husw_HMACSHA256UpdateV2
+husw_RSAParamsCreate
+husw_DESBegin
+husw_ECCParamsGet
+husw_MD4DigestGet
+husw_MD2Begin
+husw_SHA512Msg
+husw_HMACSHA256TagGetV2
+husw_RSAPSSSha1NoHashSign
+husw_SHA512Hash
+husw_RSAPSSSha384NoHashSign
+husw_SHA384Hash
+husw_ECCKeyPairImportData
+fp_WordRedGen
+husw_DESKeyGet
+SECP521R1_B
+husw_SHA256CtxDuplicate
+husw_HMACSHA512KeyDestroy
+husw_MD2Hash
+ff_IsZero17
+husw_SHA256Msg
+fp_SqrRoot521a
+husw_DESKeyDestroy
+fp_Mul17
+husw_HMACMD5MsgV2
+husw_RSAParamsDestroy
+husw_SHA512End
+husw_Pkcs12KdfSha384
+husw_HMACSHA256Begin
+husw_DESParamsGet
+husw_AESCCMStarAuthDecrypt
+husw_ECNRNoHashVerify
+husw_ARC2DecryptMsg
+husw_ARC2ParamsDestroy
+husw_SHA1Begin
+fp_MulGen
+husw_ANSIRngDestroy
+husw_ARC4KeySet
+husw_SHA256End
+husw_ANSIRngCreate
+husw_SHA256DigestGet
+husw_AuthEncCcmEncrypt
+husw_HMACSHA1CtxReset
+husw_SHA384CtxDuplicate
+husw_ECDHCofacRawXYSharedGen
+husw_SHA384Msg
+husw_RSAKeySet
+husw_SHA224CtxReset
+ff_SetToUnity17
+husw_ECCParamsModeGet
+husw_SHA1Msg
+husw_HMACSHA1End
+husw_ECQVPubKeyConv
+husw_AuthEncCcmStarEncryptEnd
+husw_SHA224Msg
+husw_DESEnd
+husw_ECCsecp521r1_2ParamsCreate
+husw_HMACSHA1Msg
+husw_RSAPSSSha512NoHashSign
+eca_combTableCreate
+husw_HMACSHA1UpdateV2
+husw_HMACSHA1TagGetV2
+husw_AuthEncCcmStarDecrypt
+husw_RSAParamsGet
+husw_ARC2KeyGen
+husw_SHA256CtxReset
+husw_AuthEncCcmStarBegin
+husw_AuthEncCcmDecryptEnd
+husw_AuthEncCcmKeyDestroy
+husw_MD4Msg
+husw_KDFANSISHA256Derive
+husw_SHA512CtxReset
+husw_AuthEncCcmEncryptMsg
+husw_HMACSHA1KeyDestroy
+husw_AESBegin
+ANSIReseed
+husw_AuthEncCcmDecryptMsg
+husw_HMACSHA384UpdateV2
+husw_ARC2Begin
+husw_ECCKeyExpand
+husw_MD5CtxReset
+log_verbosity
+husw_ARC4KeyDestroy
+husw_Pkcs12KdfSha256
+husw_SHA256Hash
+husw_MD4CtxDuplicate
+husw_Pkcs5Kdf2Sha224
+SECP521R1_CF
+fp_SclGen
+husw_HMACSHA256KeySet
+husw_HMACMD5TagGet
+fp_AddGen
+husw_AESDecryptMsg
+husw_AESBeginV2
+fp_Neg17
+SECP521R1_OID
+husw_HMACSHA384KeyDestroy
+husw_HMACSHA224CtxResetV2
+CRYPT_MAX_DIGEST_SIZE
+husw_MD2CtxDuplicate
+husw_Pkcs12KdfSha224
+eca_linMultX
+husw_HMACMD5CtxReset
+husw_HMACSHA256MsgV2
+eca_combTableSize
+husw_SHA512Begin
+husw_RSAPSSSha384NoHashVerify
+husw_RSAPKCS1v15VerPadExponent
+husw_HMACSHA384Hash
+husw_AESParamsCreate
+husw_HMACSHA256CtxReset
+husw_AESParamsGet
+eca_fpCombMult
+fp_BorrowRedGen
+husw_HMACSHA384BeginV2
+husw_DESDecrypt
+husw_ARC2KeySet
+husw_MD4End
+husw_HMACSHA224CtxReset
+husw_HMACMD5End
+husw_ECCPublicKeyValidate
+husw_HMACSHA224KeyDestroy
+husw_AuthEncCcmStarKeySet
+eca_fpMult
+husw_HMACSHA224UpdateV2
+eca_fppm3DoubleJacobian
+husw_MD5Hash
+husw_MD5Msg
+husw_KDFNISTAlt1Derive
+husw_SHA224Begin
+eca_fpAdd
+husw_ARC4End
+husw_ARC2EncryptMsg
+husw_HMACSHA224EndV2
+husw_HMACSHA224MsgV2
+husw_SHA1CtxDuplicate
+husw_HMACMD5KeyGet
+husw_DESKeySet
+husw_HMACSHA384KeySet
+husw_Pkcs12KdfSha1
+husw_HMACSHA512KeySet
+husw_ECIESEncrypt
+husw_ARC4ParamsCreate
+husw_AESEncrypt
+husw_HMACSHA224BeginV2
+husw_Pkcs5Kdf2Sha256
+husw_SHA512DigestGet
+husw_HMACSHA512CtxResetV2
+aes_Enc0
+husw_HMACSHA384CtxReset
+husw_HMACSHA512TagGetV2
+aes_Enc4
+husw_ECDHCofacSharedGen
+husw_HMACMD5KeyGen
+husw_ARC2BeginV2
+fp_WordRed521a
+husw_HMACSHA256TagGet
+husw_RSAKeyGetV2
+husw_ECQVPriKeyReconstGen
+husw_HMACMD5Begin
+husw_Pkcs5Kdf1Md2
+husw_SHA1CtxReset
+husw_HMACSHA256End
+fp_FinalRedGen
+husw_SHA384End
+husw_DESParamsDestroy
+husw_HMACSHA256BeginV2
+husw_HMACSHA224KeyGet
+husw_ECMQVRawSharedGen
+SECP521R1_SEED
+husw_SHA224End
+husw_HMACMD5Msg
+husw_HMACSHA224Hash
+husw_HMACMD5TagGetV2
+husw_HMACSHA384TagGet
+husw_MD2DigestGet
+husw_ARC2End
+husw_RSAKeyGen
+husw_AESEncryptKeyGen
+husw_HMACSHA512End
+husw_HMACSHA224KeyGen
+husw_RSAKeyPairImportData
+prm_SmallPrimesTable
+husw_RSAPrivateEncrypt
+fp_invSpecific
+husw_Pkcs5Kdf2Sha384
+husw_RSAKeyDestroy
+fp_SubGen
+husw_SHA384Begin
+husw_AESEncryptMsg
+z_multSameSize
+husw_HMACMD5UpdateV2
+husw_HMACSHA384MsgV2
+husw_HMACSHA224KeySet
+des_OddParity
+husw_MD4CtxReset
+husw_MD4Hash
+husw_RSANSizeGet
+husw_AuthEncCcmAuthenticate
+husw_HMACSHA256KeyDestroy
+husw_HMACSHA1Hash
+husw_ECQVPubKeyReconstGen
+husw_ARC2Encrypt
+husw_HMACSHA224End
+husw_KDFANSISHA512Derive
+husw_MD5CtxDuplicate
+husw_ECCParamsDestroy
+husw_HMACSHA384EndV2
+fp_InvGen
+SECP521R1_A
+husw_HMACSHA256EndV2
+fp_CarryRed521a
+husw_Pkcs12KdfSha512
+z_squareUnrolled
+husw_SHA224Hash
+z_square
+husw_ECCParamsModeSet
+husw_ECDSANoHashSign
+husw_RSAPSSSha512NoHashVerify
+husw_KDFANSISHA224Derive
+ff_IsUnity17
+husw_HMACSHA512Hash
+husw_HMACSHA512Msg
+husw_DESParamsCreate
+husw_AESKeyUnwrap
+eca_fpLinMult
+husw_AESCtxReset
+FMI@
+ ?I@J
+ 5I5J
+3h)FSE
+ *JyDzD
+Z9hO
+JyDzD
+D&{D
+DvzD
+)F:F F
+5)F F
+PFIF
+<5yD
+8FyD
+9FxD
+{DYh
+K{DX`
+FQF	
+ zDyD02
+ zDyD02
+ zDyD02
+ zDyD02
+ zDyD02
+|IyD
+lJmIzDyD02
+`I"FyD
+UIyD
+L{D|D
+	HxD
+	H	IxDyD
+ yD{D
+ 	I{DyD
+"{DZ`pG
+F|D/
+ *FyD
+%0K{D[h
+ *FyD
+1FhF
+abyD
+!YKO
+b|DXN
+ HI2F{D
+2I(FyD
+/I(FyD
+I3FyD
+JyDzD
+I(FyD
+F~D"M
+X}D+h
+JyDzD
+DkHX
+_K{D
+#YN}D
+5~D#T
+9F:F
+9F:F
+5K{D
+'3NX
+P~D+h
+8F1F
+$J$IzD
+IzDyD
+IzDyD
+(F1F
+hpG.
+Fxa:a[
+F0Fz`
+ xJ3FyDzD
+ cJCFyDzD
+SHxD
+>n@F
+n1Fxi[
+$I%JCFyDzD
+J3FyDzD
+J3FyDzD
+)F*F
+	"h0Fah
+T}Dch
+9F:F
+ AIzD
+ BF+
+1J1IzDyD
+"IJF+
+IzDyD
+IzDyD
+ 2FyD
+ 	IzDyD$2
+IzDyD42
+!NHC
+$*h0Fih
+!F"F
+,J,IzDyDd2
+"K(F
+ J IzDyDd2
+IzDyDL2
+IzDyDL2
+)FDF
+ yD+F
+9F0F
+ +FyD
+ RFYF
+0FIF
+RF+F
+)F2F
++(F1F
+$zDyD
+K FI
+"F(FAF
+$zDyD
+I(FyD
+IPFyD
+ RFyD
+%F{D
+qZF	
+p FQF
+I8FyD
+I8FyD
+I0FyD
+|IyD
+ nJ;FY
+zDkI
+zDfI
++FbM
+}D`IzD/Q
+"{DZQ
+zDNI
+zDGI
+zD?I
+ 1IO
+4zDyD
+%	h$X
+\D{D
+ 3|D}D
+I#FZF
+!F:F
+ zD	
+dyD 2
+#FZF
+!F:F
+IF"F
+I FyD
+I[FzD
+yD 2
+ zDyD 2
+ zDyD 2
+[JIF
+ WIzDyD 2
+ SIzDyD 2
+ KI[FzDyD 2
+ DI[FzD
+yD 2
+0!FoF
+jFyD
+0FAFjF
+)F F
+HF9F
+ zD82
+k|D!K~D
+ft{D
+ZFKF
+< 8F1F
+IzDyDT2
+apc(
+FxDB
+ VJyDzD
+:F(F
+8IyD
+4IyD
+-I.JyDzD
+(I(JyDzD
+#I#JyDzD
+JyDzD
+#L$K|D$M$O
+X}D$N
+ 1FzD
+!F*F
+I#FzDyD
+1K2J{D
+'0L0M3h|D}D F
+ F!F
+ F3h
+I8FyD
+I8FyD
+I8FyD
+@PD0
+#4h`F
+"F#F
+$zDyD42
+ BFyD
+VIRF#FyD
+FD1@
+D1(F
+FD1@
+D1(F
+4J4I#FzDyD42
+/J0I#FzDyD42
+ ,IzDyD(2
+'I"FyD
+ #IzDyD(2
+I"FyD
+F-hO
+@@ F
+!F*F
+KzhX
+J#FyD
+9F#F	
+I"FyD
+#B@K@R
+IHFyD
+IHFyD
+IHFyD
+T@F)F
+RF[F
+@F)F
+IHFyD
+IHFyD
+~IHFyD
+hIHFyD
+cIHFyD
+]IHFyD
+"PFYF
+$zDyD
+ 0IKFzD
+ ,IKFzD
+ )IKFzD
+ %IKFzD
+0F)F
+JK|D
+ zD(2
+@@(F
+PF)FBF
+K FzhY
+EB(F
+I+FzDyDL2
+PF)FJF;F
+yDp2+F
+#B@K@R
+epG-
+U85(F
+cYFzD
+cyDzD
+I*FyD
+cyDzD
+cyDzD
+JyDzD
+P(0yD
+uIyD
+jS`3
+1`0O
+YIYJ+FyDzD
+JIJJ
+cyDzD
+DIDJ
+cyDzD
+<JyDzD
+5JyDzD
+.JyDzD
+(I(J3FyDzD
+JyDzD
+I@#zDyD
+ zDyD
+(F-!
+IDkyD F
+I FyD
+I#FzDyD$2
+ pG-
+XP`1
+XPU`
+0F9F
+0F9F
+HxDpG
+HxDpG
+HxDpG
+HxDpG
+HxDpG0
+ ZkyD
+ 2hyD
+ rhyD
+jR`2
+ AF*F
+$%OO
+@F9F"F
+ 2h+FyD
+zrSC
+J{D-
+	IBF3FyD
+@@(F
+}D(H
+F%i"N
+@@(F
+}D"H
+@@(F
+ AFJF
+#FyD
+ IJ#hyDzD
+@HxD
+?I@JyDzD
+ ~DyD2F
+F F=h
+1I+FyD
+ (JyDzD
+!I!J3FyD
+?h8F
+I2F;FyD
+9`yh
+$zDyD
+`K F
+$zDyD
+3J3I
+"HF\
+ "F{hyD
+I#FzD
+$zDyD
+J	I3FzD
+yD$2
+"F#F@
+ *hyD
+	J	IzD+FyD82
+J{Dp
+IzD#hyDX2
+ F)F
+I4FzD+ht2yD
+ij*F
+I4FzD+ht2yD
++h	IyD
+JzDt2
+ F)F
+IzDyD
+F4K|D
+h.HxD
+-J.I+FzDyD
+JyDzD
+tIyD
+eIyD
+XIyD
+ :jyD
+ zjyD
+ :kyD
+%h{k
+-"F@FIF
+iziyD
+ :iyD
++zDp
+ "hyD
+bhCF
+ "hyD
+IzD#h
+IzD#hyD
+ "hyD
+HxDX0
+&'FW
+J{Dp
+%&FV
+(4|D
+{D03|D
+#@(FQF
+{D#a
+#FyD(F
+(FyD
+yD(F
+F(FyD
+I(FyD
+"(FC
+h#kac	
+I"dyD
+43(FIF
+(F:FyD
+(FyD
+(FyD
+(F%h
+lJmIzD+FyD
+MK0F
+aI(F
+8F2F
+F(FyD
+TI(F"FyD
+(F:FyD
+(F%h
+LJLIzD+FyD
+zq!FYC
+ >IzDyD
+ 9I&FzDyD
+ 6IzD#h
+ -IzDyD
+\+Sx*
+iX	h1
+pGt)
+J{Dp
+kh2F	I
+2.iX
+	0FyD
+0FyD
+!FLF
+8F1F
+0FQF
+I3FzDyD
+hWYhX7
+IKFyD
+0/+w
+`IPFyD
+]IPFyD
+ ZJyDzD
+ XIzDyD
+ UIzD
+ QIzD
+02yD
+ MI]FzDyDD2
+6YeE
+hfDF
+6]FH
+DF]F
+I#FzDyDT2
+nJoK-
+! FIF	
+*F F
+7CF	
+YF*F F	
+LIMK*F FyD{D
+@8F=IzD`2
+0F.F
+*K0F
+ -J;FyDzD`2
+'I'JyDzD
+#HxD	
+  IzDyD`2
+IzDyD`2
+I&FzDyD`2
+GKHJ{D
+EN+h~D
+(+h0F
+HxDpG
+ |D"F
+8#V/+
+yD F
+I FyD
+	HxD8
+HxD8
+HxD8
+HxD8
+HxD8
+F&KjF|D
+ :F+FyD
+ 3h:FyD
+ I:F
+I:F3F
+ :F3FyD
+MyD}D
+	K{D<
+ 2FyD
+ F2I%
+;yD.p
+.L|D
+K(FzjX
+ F0=
+ F1F:F
+`(Fe`p
+F)QC`
+F=!0F
+ F1F:F
+#.`k`
+"$hO
+0F)F"F
+KzhY
+@F9F"F
+`C`pG
+#C`pG
+f`(Fp
+3F)F:F F
+TF +
+IzDyD
+XF1Fzh
+ICFzDyD 2
+PFAF
+GIPFyD
+6IPFyD
+$KPF
+XFQF
+ CFyDzD
+FzDyD 2
+iLiK
+QK(Fzi
+hBFSF
+ BF+FyD
+)FHFBFSF
+ BF+FyD
+$&Y"
+VHY!O
+Y!0FO
+")F(FO
+Y!(FO
+KzhZ
+ *FyD
+ "F+F
+&h{D
+-h}`
+@@(F
+h)FBF
+KzhY
+JyDzD
+r(FB
+9i F
+F#KziY
+I+FzDyD
+I+FzDyD
+I+FzDyD
+!|D)M3h
+(F1F
+	IyD
+7`(F
+F F3`
+	JFyD
+@FyD
+@FyD
+@FyD
+k@FIF
+b:b@F9k
+ JFyD
+@FyD
+@FyD
+@FyD
+@FyD
+8cxj	
+X}D}c
+F8k;f
+j{fBdQ
+c$2yD
+PFzj
+ bFyD
+9j@F
+xkYF
+c$2yD
+c$2yD
+hYhB
+zD{kyD42
+c$2yD
+zDyD42
+c$2yD
+]!(F
+byD	
+(FyD
+(F:kyD
+5 !(F
+":a{D{a
+I(FyD
+=kky(+
+%=c/+/
+XLTLLLLL\LLLP
+MX0}D
+jyD	
+&zDyD42	
+c$2yD	
+":ayDyaY
+@F1F
+2F:c
+ |I"&zD$2yD	
+cI@FyD
+^I@FyD
+WM}D
+ QIzD
+c$2yD	
+ F" 
+X8FBF
+ BFyD	
+88FO
+PF1FJF
+1K F
+.J.IzDyDX2
+'IBF
+ yD	
+ J!IzDyDX2
+yDX2
+ICFzD
+yDX2
+ pGO
+0pGp
+p Fp
+F3K|D
+.J0F
+0Fyh
+JKFyD
+%zD	
+ JFyD	
+T(Fp
+ $DT
+5zDyD
+F&O&N
+D~D8F
+5hsh
+!@{D
+ zDyD
+ "FyD	
++K|D
++FhFQFJF
+0FiF
+%zDyD02	
+K(Fzh
+IzDyD02
+%zDyD02	
+F}J|D
+D{`	
+$4xKX
+=i!F
+FK(F
+yD3F
+=i!F
+h(h=j
+$M}D
+ yD	
+yD#F
+yD#F
+yh<b
+cyDh1
+$|b#F
+k!F*F
+kAXc
+#8i@
+F%F2
+IFBFO
+k!F2F
+ hIzD|2yD	
+8j,F5FP
+$P|k
+F<jo
+ QIzDyD|2	
+ NIzDyD|2	
+yh5Fzi
+nJnI
+ zDyD
+)F:F
+c`%`
+F}J|D
+JF;F0F)F
+BFyD
+XK8F
+ UIO
+	zD+h
+ =IyD
+ 8IzDyD
+@FzD
+IzDyD
+n|D>K
++KQF
+{a>a3F
+YF~hbF
+}j;i
+PFJF
+PFAF
+F `p
+ 	IzDyD
+CD FJF
+0I FJFyD
+,I FJFyD
+&IJF FyD
+I FJFyD
+JFyD F
+@F9F
+I FJFyD
+I FJFyD
+S_k?
+nI8FyD
+qX0zD(5
+8QX1(F
+@VX6
+(F1F
+0VX6O
+(F1F
+AK{D
+UX0{D
+8QX1(F
+@VzDX6
++I(FyD
+ yDzD
+ yDzD
+ yDzD
+I(FyD
+ yDzD
+ *FyD
+0++#
+ KIzDyD$2
+ AIzDyD
+ <JyDzD
+0F*F;F
+#yD!JzD
+JyDzD
+yDzD
+IzDyD
+1r@{@R
+yX-+
+0FyD
+0FyD
+0@+@
+%yDzD
+RF[F
+RF[F
+@FRF[F
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+I0FyD
+ 2FyD
+@FRF[F
+I0FyD
+ 2FyD
+@FRF[F
+@FRF[F
+@FRF[F
+@FRF[F
+cIyD
+	!@F
+F.`#`
+ "FyD
+yD"F
+I FyD
+L(F|D!F
+@F1F"F
+ *FCFyD
+(X`b
+rIrJyDzD
+ bJyDzD
+]I^JyDzD
+VIWJyD
+RISJ
+hh2(FAF
+!,KO
+@F)FJF
+)FHFBF
+F,K,!
+$M%O
+D F)F
+0-+%
+ F9F
+ FIF
+5I0F
+2I0F
++I F
+(I F
+&zDyD(2
+IzDyD
++(F1F
+ +IzDyD@2
+"K{D
+"F(F9F
+IzDyD@2
+I(FyD
+IzDyD@2
+%~D F1F*F
+c>d~d
+kP2yD
+zDyD(2
+fHFQF
+xi1F
+Dmma
+zDyDP2
+8yDzi
+HFQF
+HFQF
+axicl
+12hD4
+HFQF
+QF#hHF2h
+0hyD
+HFQF
+aHFzD
+3FzDO
+yDP2
+QFHF
+W0:+
+P!F(0
+zD{iyDP2
+46yD
+a{D`3
+ F=!
+ iX	h1
+zDyDP2
+zDyDP2
+#;g{g
+$)yD
+ ziyD
+ "FyD
+{h2F
+IzDyDP2
+IzDyDP2
+K0F{D
+P1F(0
+FP2yD
+IzDyDP2
+L|D]
+N~DT
+FP2yD
+IzDyDP2
+IzDyDP2
+I(4yD F
+I FyD
+IzD{iyDP2
+IzD{iyDP2
+}HxD
+|i0F
+<h1F
+ tIzD{iyDP2
+ qIzD{iyDP2
+nI FO
+ ziyD
+`JaIzDyDP2
+[J[IzDyDP2
+ !IO
+zD{iyD
+I#FyD
+ zDP2
+F8l}D
+	!@F
+hIFZF
+NKzi
+EJFI
+czDyD|2
+:J;IzD
+|2yD{h
+,J-IzD
+yD|2{h
+%J%IKFzD
+yD|2
+IzD|2yD
+IKFzDyD|2
+ F1F:FCF
+%1F:F F+F
+'h	"
+0F'`
+I3FzDyD
+ "FyD
+I FyD
+I FyD
+ "FyD
+I FyD
+ "FyD
+%@F9F
+I FyD
+ "FyD
+I FyD
+ "FyD
+I FyD
+ "FyD
+I FyD
+ "FyD
+I FyD
+ "FyD
+	4,! F
+# F;pyD
+I FyD
+I FyD
+ "FyD
+zI FyD
+NI FyD
+ "FyD
+ {DZ`
+ "FyD
+ :FyD
+ "FyD
+I FyD
+IzDyD
+ 	IzDyD
+IzDyD
+I#FzDyD
+K{D[h[
+(F1F"F;F
+zD4F
+3F/`zD
+.F/F
+ FQF
+I F	"yD
+IzDyD
+I^FzDDFyD
+I^FzDDFyD
+rCF^F
+I^FzDDFyD
+I^FzDDFyD
+I^FzDDFyD
+tM}D
+>J>I
+zDyD
+7J8I
+zDyD
+SD;`
+aLaJ
+UK0F
+F9FO
+ HIzDyD
+HF9F
+"HFyD
+IKFzDyD
+#{@r@R
+#{@r@R
+IyD@
+JyDzD
+4`(F
+JyDzD
+`A`pG@hX
+pGpG
+,h0F!
+%F0F,h!
++h,F;`(` F
+#h+` ` F
+ F1FBF;F
+ F1FBF;F
+)K~D
++*F@F9F
+9F*F
+aeY-h
+=K(F
+0Id"
+#0FyD
+(Od"(I
+%yD0F=`
+JCFyDzD
+J+FyDzD
+ HI#FzDyD
+DK{D
+ >I#FzDyD
+ F/!
+5I FyD
+3I8F
+0I8FyD
+&I#FyD
+"H!F*F+FxD
+I#FyD
+I#FzDyD
+FzDQiO
+F|D@
+ *F3FyD
+&K8F
+I+FzDyD 2
+ *F3FyD
+0F)F
+ zD 2
+^K0F
+CI@F
+@F)F
+(FAF
+(FAF
+F_NrFX
+l<lqi
+PK FziX
+qiPFo
+.N!F
+-hXF
+(FYF
+yD02
+&hxi
+SBxiC
+ZF#F
+8`>i
+i8hX
+3~D~a
+CBQFC
+ZF0F
+$hHF
+HF)F
+ *FKFyD
+%h`F
+KBZFC
+`F#F
+&>`~i
+&>`O
+I*FyD
+D;N<M
+*I Fo
+cyDIi
+!KzhY
+ FQF("
+I FyD
+I#FzD
+yDH2
+yDH2#F
+!L!N
+Y(F-"6h
+I0FyD
+BJ{D
+,I(FyD
+*IyD
+F*HxD
+)IyD
+F5F'HxD
+I0FyD
+D^IX
+WI F
+%zDyD`2
+HK(F
+DK{D
+ F1F
+<K{D
+IF F*F{D
+ F1F
+%,IzD`2~DyD
+%I FyD
+yD F
+IzDyD`2
+0F!F
+h~D{`
+"YFO
+q|D F
+"K(FzhY
+I#FyD
+I#FzDyD
+04}D
+ JFyD
+PFYF
+IzDyD
+K@F#
+PFIF:F
+IzDyD
+PFIF
+PFYF
+tJtIKFzDyD
+gJhIzDyD
+QFxD
+P"yD
+P"yD
+P"yD
+P"yD
+P"yD
+QFxD
+HHQF
+>J>IzDyD
+F5HxD
+&F1HxD
+HxD;
+5F F
+	K{D
+WMWK}D
+#hSJzD
+AFRF
+ 4I{DyD
+#h.JzD
+)O~D
+9FJF
+F}D{I{N
+~DHa
+h@F1F
+uK{D
+mI3F
+dK0F
+dI F:F
+ ^IzDyD
+ OIKFzD
+KI FyD
+AK{D
+BFYF
+#J#IzDyD
+IzDyD
+	J	IzDyD
+8F1F
+F|D=O
+!J!IzDyD
+7`(F
+ H|D N
+c FyDIi
+)I3F
+ AF:F
+ YF"F
+yh7F
+"&0F
+(71F
+WNJX7O
+qzD8F
+HK{D
+ zDyD
+ zDyD
+I+FzDyD
+I+FzD
+X'K-h{D
+ I2FyD
+1N{D
+@F;h
+FyD"h
+G4I0FbhyD
+G3I0FbiyD
+G1I0F
+G/I0F
+G-I0F"jyD
+:FIF
+bjyD
+BF;FIF
+cj0F
+BF;FIF
+I:FyD
+.I.J
+ yDzD
+%`(F
+``(F
+ yD4FzD
+`'aea F
+HxDpG
+IzDyD
+F:N~D
+ 9F"F
+DkhS
+ yDE
+ AF2F
+ *iyD
+ jiyD
+3J{D
+)F F
+ JF+F
++FJF
+;ea#a
+5chS
+= F%a
+"0ba
+cibh F
+0#bp
+!(` F
+0#bp
+##bp
+"J{D"N
+F{`CF
+chQF*FS
+zh@F
+-J{D
+KFhF
+ FiF
+chQF2FS
+^D F
+##byh
+ F)F
+ F)F
+ F)F
+ F1F*F
+ .I;FzDyD
+QF F
+ &IzDyD
+ :FyD
+:FKFQF
+IzDyD
+IzDyD22
+)F2F
+h\X:
+ 9Fjh
+F#hH
+JyDzD
+IzDyD
+F#hI
+IzDyD
+IzDyD)2
+ %KyD
+ #FyD
+JyDzD	
+JyDzD62
+0FiF
+IzDyD62
+IzDyDW2
+F*hH
+IzDyDW2
+ ""`8
+F?+	
+IzDyDb2
+F*hH
+IzDyDb2
+@""`8
+XxD;h
+$zDyDm2
+@#(F+bO
+JyDzDz
+JyDzDe
+JyDzDZ
+JyDzDO
+JyDzDD
+JyDzD9
+JyDzD.
+JyDzD#
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD
+JyDzD~
+JyDzDs
+JyDzDh
+(=*hR
+ yJyDzDV
+"F+h
+ qJyDzDC
+"FihD
+ kJyDzD2
+ fJyDzD%
+eK"F(i
+ bJyDzD
+aK!F"F{D~3
+ YJyDzD#Fm2
+(F;h
+LHxD
+F}D#
+0FYY
+F{DVH
+ NI&FzD
+JIHFyD
+ CIKFzD
+ @JyDzDD
+ ;JyDzD6
+ 7JyDzD)
+ 4JyDzD 
+ 1I3FzD
+ 'JyDzD
+ #IzD
+H3`xD
+0PFQF
+JyDzD
+!FxiJF
+JyDzD
+JyDzD
+I#FzDyD
+JyDzD
+JyDzD
+I#FzDyD
+Fxi)F
+JyDzDM
+JyDzD@
+JyDzD+
+JyDzD
+JyDzD
+JyDzD
+z%FyD9`
+ vJyDzD
+#F8j
+ oJyDzD
+0hQF
+0`bx
+#x0h
+0HxD
+$yh F
+ pG" pGK
+ pG" pG-
+I%FzDyD
+I+FzDyD
+I[FzD0%yD
+I3FzDyD
+{J{I3FzDyD
+ pI3FzD
+ BFyD
+`i1F
+`aci[
+a F{D
+UF5FH
+*Fai
+:J;I+FzD
+/M}D(F
+F'K F
+!HxD
+F{D)H
+ $I,FzDyD
+ zD0$yD
+O(FiF
+hiFJFSF(F
+hiFBF3F
+ pG"K#J{Dp
+X!M3h}D	
+A+`xD
+0;+`
+ yDzD
+K{DS
+`pG-
+9K{D
+``3K{D
+1K{DS
+$-KX
+{D*IS
+6 yD)K{DS
+JyDzD
+JyDzD
+HxDpGEA
+.F,FO
+bp0F
+K{D;`
+F9J{D
+(F!F2F
+ ##T FiF2F
+!F"F
+0iF2F	
+X#h{`
+""\!@
+kFhF
+"!Zp
+zh#h
+JyDzD
+`%`c`
+HxDpG
+IzD#hyD
+IzDyD
+^X3h
+IzD#hyD(2
+NH1FxD
+ :JyDzDX
+ 4JyDzDI
+F!` 
+JyDzD62
+ "F	KyD
+T`@hIh
+9F*F
+I@hS
+F L|D&h
+J #yD
+ pC#
+~Z`~h:h
+J#FyDzD
+#h+`
+F!I{D
+&]XO
+zs1F
+L`C3F
+I#FzDyD
+ F+h
+J{D0
+I#FzDyD
+ F+h
+m1IzD
+${D*J
+FXxY
+J{DzD
+J{DzD
+(HJ{Dp
+DK{D
+9I9J#FyDzD
+-I.J3FyDzD
+ &JyDzD
+$!KzDyD
+{D\`+h
+K{DXh
+K{DXh
+$K%J{D-
+.h0F
+ICFzD
+yD 2
+$ F;h
+IKFzDyD*2
+IF:F(F
+ F3h
+I3FzDyD22
+!FBF;F
+I3FzDyD22
+!FBF3F
+I;FzDyD<2
++FzD
+!F*F
+(F1F"F
+5(Fp
+I*FyD
+}I2FyD
+rI:FyD
+9oK{D
+ *F;FyD
+(FYF
+eI*FyD
+[IJFyD
+QIRFyD
+NK{D
+ *FyD
+(F9F
+ 9I*F
+yD;F
+ .I*FyD
+(FYF
+yD[F
+(` h
+(` h
+(` h
+F!IO
+FA"yDhF
+!HFR
+(F1F"F
+`KaJ{D-
+453F
+SJTIM
+zDyDK2
+JJJI3FzDyDK2
+#(F8I:F
+0Fyh:
+"0F:
+!$"D
+I$#D
+I3FzDyDK2
+ BFyD
+4% F
+&K'J{D
+X"+h~D1F
+K F{D
+I"FyD
+H{DxD
+ F+h
+F0J{D
+	3h	
+I{DyD
+8F!h
+-K.J{D-
+I{DyD
+8F!h
+F0J{D
+	3h	
+I{DyD
+8F!h
+"K{D
+3FyD
+0F!h
+I{DyD
+0F!h
+FRKRJ
+'K{D
+&KBF&I{D
+QF2`*F
+IF*F[F
+I{DyD
+0F!h
+I{DyD
+"0#`
+0F!h
+F0J{D
+	3h	
+I{DyD
+8F!h
+I{DyD
+ppG-
+I{DyD
++`;h
+@F)h
+#XF*F
+I{DyD
+"FSF0F
+9F*F
+(K)J{D
+ 3h	
+I{DyD
+8F)h
+I{DyD
+0F)h
+F.J{D
+X3h	
+I{DyD
+8F!h
+HF3h
+HKIJ{D-
+!B@K@R
+T@{D
+I{DyD
+Z03`
+ F1h
+I{DyD
+0F!h
+F5J{D
+ ;h	
+I{DyD
+I{DyD
+@F)h
+F.J{D
+ 3h	
+I{DyD
+8F)h
+F:J{D
+6JzD
+5K"F5I{DyD
+'K{D
+%K(F{D
+#I"F+FyD
+ F9h
+K(F{D
+h3F0
+ F9FZF
+}K{D
+|IyD
+yJzD
+"FvKvI{DyD
+ F9F
+oK{D
+mK{D
+lIyD
+gK{D
+dK(F{D
+bIyD
+0F"F+F
+ZIZKyD
+ZI{D
+VK{D
+TKTI{DyD
+LK{D
+JK F{D
+HI"FyD
+3FyD
+(F9FRF[F
+F:J{D
+X3h	
+7K{D
+6KBF6I{DyD
+)K{D
+'K F{D
+%IBF#FyD
+#@F)h
+ F3h
+I{DyD
+0F!h
+F,J{D
+!K{D
+K(F{D
+I"F+FyD
+#9F+`2F+F F
+;K{D
+9K"F9I{DyD
+2K{D
+0K(F{D
+.I"F+FyD
+!JF@F
++h"F
+HF9h
+MY)h
+&K{D
+"JzD
+"JzD
+yD:F3F
+0F!h
+(F!FO
+hyD&2
+(F!FO
+{D)`
+(K{D
+'K{D
+'K{D
+;F2F
+C+`8F!h
+-K.J{D-
+I{DyD
+8F!h
+#XF*F
+I{DyD
+"FSF0F
+9F*F
+FNJ{D
+#XF*F
+%K{D
+$KBF$I{DyD
+IF2`*F
+@F)FRF
+FdJ#
+zDcI
+0KJF0I{D
+(F$I
+*0;`
+ F9h
+ZF+FHF
+I{DyD
+I{DyD
+I{DyD
+	K*F	I{DyD
+!"F3F
+I{DyD
+8JzD
+3IyD
+ +KI
+I{DyD
+"0#`
+0F!h
+LhU@
+nU@O
+		MD
+tLcd
+`BhBDB`
+0F " 4
+#I F
+ci F
+!*F F
+{D@/
+EK!F:F
+(F!F:F
+1I2F/K
+2FAF(F
+!F:F(F
+IVF\F`F
+{DRJ
+BF1F
+0+`eF
+%XFQFGF*F
+@FEF
+PF!F
+QZ^&
+vRQ>
+8STs
+LwH'
+SHA256 block transform for ARMv4, CRYPTOGAMS by <appro@openssl.org>
+D7q/;M
++Yo,
+&\8!
+* qW
+LwH'
+L*~e
+SHA512 block transform for ARMv4/NEON, CRYPTOGAMS by <appro@openssl.org>
+: pG
+:	0G
+ B2	!
+android_runtime_status
+Resetting restarts remaining to = %d
+Restarts remaining=%d
+Android Player exited with status %d
+Android Player exited due to signal %d
+Android Player was killed by launcher
+Restart allowed (time since launch > %d min)
+Restart allowed
+Restart denied
+/pps/services/android/status
+warning %s:Unable to check Android Player status via %s (errno=%d)
+read %d bytes [%s] from %s
+warning %s:parse_pps [%s] failed %d
+warning %s:get_string("state") [%s] failed %d
+android state - %s
+initializing
+crashed
+add_app
+al_load_app_priority_list
+%s::%d
+warning %s:Launcher failed to allocate application object (%s).
+/pps
+warning %s:failed to allocate PPS buffer (%s).
+/pps/system/launcher_priority
+warning %s:Launcher could not create verification priority object (%s).
+warning %s:Launcher could not read verification priority object (%s).
+al_load_app_priority_list:
+  app=%s, prio=%i
+batch_verify
+background_thread
+bv_batch_verify
+bv_background_verify
+bv_batch_verify_init
+init_application_list
+%s/%s/%s
+warning %s:verify of %s failed: path too long
+warning %s:verify of %s: stat failed (%s)
+warning %s:verify of %s: not a directory
+%s/%s/%s/META-INF/MANIFEST.MF
+warning %s:verify of %s: open() failed (%s)
+warning %s:verify of %s: read_fd() failed (%s)
+warning %s:Background thread failed to block signals (%s).
+starting background verification
+background verification completed in %u seconds.
+/pps/system/installer/registeredapps/.all?delta,wait
+warning %s:Launcher could not open applications object (%s).
+warning %s:Launcher could not read applications object (%s).
+warning %s:launcher install check of %s failed: path too long
+warning %s:launcher install check of %s: stat failed (%s)
+warning %s:launcher install check of %s: not a directory
+warning %s:Cannot batch verify after background verify is started
+performing batch verification, max_apps_to_verify=%d
+batch verification completed
+warning %s:Launcher failed to create background verification thread (%s).
+warning %s:failed to allocate batch_verify_t
+/pps/system/installer/registeredapps/.all
+apply_gid_uid
+capability_init
+cap_apply_capabilities
+cap_authman_getcap_allowed
+cap_legacy_adjust_requested_caps
+%s: granting capability %s for fixed group %d
+%s: granting capability %s for relgroup %d
+%s: granting capability %s for relgroup %d to hybrid app
+warning %s:%s: request for UID capability denied
+Request for UID capability %s denied.
+%s: granting capability %s for user %d
+[PrivateCapabilities]
+  none
+  cap=%s
+PrivateCapabilities
+warning %s:Config file section 'PrivateCapabilities' missing or empty
+warning %s:Out of memory
+warning %s:failed to load PrivateCapabilities section
+Loading launcher capabilities from %s
+warning %s:Out of memory loading capabilities
+warning %s:Missing capability type in "%s" in %s
+group
+warning %s:Missing group name or ID in "%s" in %s
+gain_nto_group
+warning %s:Invalid group in "%s" in %s
+relgroup
+warning %s:Missing relative group ID in "%s" in %s
+warning %s:Relative group ID %s is not a number in "%s" in %s
+user
+warning %s:Missing user name or ID in "%s" in %s
+warning %s:Unknown or invalid user in "%s" in %s
+warning %s:Unknown capability type "%s" in "%s" in %s
+warning %s:More than %d capabilities in %s
+nokillmem
+%s: DENIED %s
+warning %s:%s: capability %s was denied. Launch refused for this perimeter
+Capability %s was denied. Launch refused for this perimeter.
+warning %s:%s: capability %s was denied. Launch refused for this application
+Capability %s was denied. Launch refused for this application.
+%s: granting %s
+warning %s:%s: request to run privileged denied
+Request to run privileged denied.
+warning %s:unhandled CAP_ACTION_type %d
+access_shared
+whitelist_personal_networking
+gain_bridge_shared
+warning %s:authman config error, gain_bridge_shared not defined
+gain_enterprise_shared
+warning %s:authman config error, gain_enterprise_shared not defined
+warning %s:%s: Launch refused for service %s
+Launch refused for service %s
+warning %s:%s: not permitted to run native code
+Not permitted to run native code.
+warning %s:%s: services must be native code
+Services must be native code.
+_sys_register_global_servicepath
+getcap %s %s %s
+fake_author
+warning %s:Failed to send %s to authman, errno=%d(%s)
+Allow
+access_location_services
+warning %s:invalid cap context
+%s: replacing legacy requested cap %s with %s
+access_sys
+nokillall
+priohmi
+priohi
+priolo
+privileged
+run_native
+run_air_native
+_sys_run_service
+perimeter_*
+access_perimeter_personal
+access_perimeter_bridge
+access_perimeter_enterprise
+run_when_data_locked
+access_operational_data_domain
+access_startup_data_domain
+hybrid_app
+__nokillmem
+__nokillall
+__priohmi
+_priohi
+sys.
+com.rim.
+_sys_register_absolute_servicepath
+sys.cfs.flickr
+sys.cfs.smugmug
+_sys_register_library_servicepath
+sys.smartcard.
+sys.games.
+read_geolocation
+read_radio_modem_data
+read_cellular_data
+read_device_identifying_information
+devmode_is_author_valid
+(unknown)
+/pps/system/development/control?wait
+warning %s:Could not open development control server: %s
+msg::check_author
+id::%d
+dat:json:{"authorID":"%s", "authorName":"%s"}
+warning %s:Error creating check_author message for development control server
+warning %s:Error messaging development control server: %s
+warning %s:Error reading development control reply: %s
+dat:json:
+errstr::
+warning %s:Development control replied with error: %s
+"author"
+signal_handler_thread
+child_exited
+read_pps
+eventloop_main
+Received signal: signo %d, code %d, value %d, forwarding to eventloop
+warning %s:Signal is not supported
+warning %s:Process with unrecognized pid=%d exited
+EXITING - ChannelCreate failed
+EXITING - ConnectAttach failed
+EXITING - time_utils_init failed
+event_mainloop
+EXITING - Failed to create signal handler thread
+warning %s:Could not read from PPS object.
+EXITING - Read failed on launcher fd: errno=%d(%s)
+warning %s:control_request error=%d(%s)
+EXITING - Read failed on launcher appmon_fd: errno=%d(%s)
+warning %s:appmon_request error=%d(%s)
+warning %s:Unexpected pulse value %d
+warning %s:Waitpid for sigchld failed, errno=%d(%s)
+warning %s:Unexpected pulse %d received
+err::%d
+errstr::%s
+Sending response: %s
+send_clrapp
+process_launch_directives
+authorize_is_sig_required_for_dev
+authorize_validate_policy_context
+authorize_validate_defapp_results
+clrapp lazy %d
+warning %s:failed to send %s to authman, errno=%d(%s)
+%s: sending defapp=%s
+Error requesting application capabilities from authman: %d(%s)
+launch_spec: len=%d, '%s'
+Launch directive: %s %s %s %s %s
+sgid
+allow_sandbox
+qdata
+opdata
+startupdata
+warning %s:Unknown allow_sandbox %s specified
+headless_ok
+sharewith
+allow_android_launch
+warning %s:Unknown resource %s specified
+warning %s:Only RLIMIT_DATA currently supported (%s)
+warning %s:bad limit value %s %s %s
+warning %s:Unknown launch directive '%s'
+warning %s:Problem tokenizing the launch directive
+warning %s:Not authorized to launch in headless mode: %s
+warning %s:allow_android_launch could not add gid=%d
+is_sigreq %s %s %s
+true
+valpol %d %d
+warning %s:valpol failed: %d(%s)
+chkcap %d %d %s
+warning %s:Failed to send '%s' to authman, errno=%d(%s), len=%d
+launch_binary
+Launching native
+Unable to chdir(%s), errno=%d
+warning %s:Could not assume app GID=%d: %s
+/dev/null
+warning %s:%s: could not open /dev/null: %s
+warning %s:%s: could not add dup2 action for fd %d: %s
+CONSOLE_MODE
+%s: logging output to %s
+%s: logging output to /dev/null
+warning %s:%s: could not open log file: %s
+warning %s:Could not restore app to GID=%d: %s
+executable=%s
+warning %s:posix_spawn of %s failed with EBADF, retrying (%d)
+warning %s:could not restore launcher's sgids (%s)
+warning %s:%s: could not close /dev/null fd: %s
+warning %s:%s: could not close log file fd: %s
+warning %s:posix_spawn() of %s failed (%s)
+init_launch_context
+ctx_add_group
+ctx_get_perim
+warning %s:Failed to env_list_create
+warning %s:attempt to add invalid GID %d for %s
+warning %s:exceeded MAX_APP_SGIDS(%d) for %s
+%d-%s
+enterprise
+corp
+warning %s:unexpected value in ctx->perimeter_name (%s)
+%s: cache invalidated (manifest_timestamp couldn't be determined)
+%s: cache invalidated (time to live expired)
+%s: cache invalidated (failed to stat manifest)
+%s: cache invalidated (manifest timestamp has changed)
+%s: cache invalidated (manifest gid has changed, cached package_gid=%d, actual=%d)
+No perim
+Unknown
+Completed
+Partial completion
+%s: entryname '%s'
+  valid entry   %d
+  manifest      %s
+  launch time   %d
+  pri_sandbox   %d
+  sec_sandbox   %d
+  perim_name   '%s'
+  acct_perim   '%s'
+  uid           %d
+  primary_gid   %d
+  perimeter_gid %d
+  package_gid   %d
+  prio          %d
+  app_mem_limit %d
+  flags         0x%08x
+  sandbox_flags 0x%08x
+  sharewith_flg 0x%08x
+  appid         %d
+  appmon_clid   %llu
+  defapp        %s
+  defapp res    %08x
+  navuri        %s
+  logfile       %s
+  group %d
+  envv[%d] '%s'
+  argv[%d] '%s'
+spawn_delegate
+send_launch_message
+dgt_ensure_fd_open
+dgt_set_normal_resource_profile
+request_delegate_shutdown
+delegate_exited
+terminate_delegate
+timer_callback
+ready_delegate
+ldgt_launch_app
+launch_delegates_init
+Using delegate %s startup timeout_ms=%d
+Delegate %s state: %s->%s
+defapp %d %d %s "" "" "" %s
+defpid %d %d
+warning %s:Cant spawn_delegate from state %s
+Starting launch delegate %s as uid:gid=%d:%d
+warning %s:posix_spawn of %s launch delegate failed with EBADF, retrying after 100ms (%d)
+warning %s:Could not spawn %s launch delegate, err=%d(%s)
+warning %s:Failed on authman defapp %d
+warning %s:Failed on authman defpid %d
+warning %s:failed on authman clrapp, errno=%d(%s)
+warning %s:sigcont pid=%d failed errno=%d(%s)
+warning %s:%s: Failed to set the delegate shutdown timeout
+warning %s:Delegate post-spawn setup failed (%d), killing delegate
+warning %s:Serialization buffer too small at argv
+warning %s:Serialization buffer too small at envv
+warning %s:Serialization buffer too small at cwd
+%s: APPFORK SERIALIZATION BUFFER:
+Msg used %d of %d bytes
+warning %s:devctl failed, rc=%d(%s), status=%d(%s)
+warning %s:Could not open %s, errno=%d(%s)
+warning %s:devctl DGTMSG_RESPROF_NORM to delegate %s failed, rc=%d(%s)
+set delegate %s to normal resource profile
+boot_timeout_grace_period_callback
+warning %s:Failed on authman::clrapp msg for delegate %s, errno=%d
+warning %s:%s: Failed to set the delegate restart delay
+warning %s:Denying restart of %s
+warning %s:terminate_delegate called from unexpected state %s
+warning %s:Delegate %s interface %s failed to appear after spawn
+Interface path %s ready
+warning %s:Shutdown timeout occured for %s
+warning %s:Received unexpected timer callback for %s in state %s
+boot_timeout_grace_period_secs=%d
+is_device_booting             =%d
+LAUNCH DELEGATES
+DELEGATE NAME: %s
+  kind:                 %s
+  interface_path:       %s
+  supports_abilities:   %d
+  mode:                 %s
+  can_be_managed:       %d
+  state:                %s
+  launches_remaining:   %d
+  launches_per_instance:%d
+  pid:                  %d
+  restart_delay_ms:     %d
+  exe_path:             %s
+  start_timeout_ms:     %d
+  debug:                %d
+  argv[%d]=%s
+  security uid:gid=      %d:%d
+  security package_name: %s
+  security authman_caps: %s
+  using_normal_resprof:  %d
+Delegate %s exited
+Launch using delegate %s
+Waiting for delegate interface
+warning %s:Could not ready launch delegate %s
+Delegate %s became an app on last launch
+Delegate %s did not become an app on last launch
+Cant manage delegate %s
+ldgt_set_lifecycle_mode_all=%s
+ldgt_start_all_delegates
+warning %s:failed malloc
+Launcher
+boot_timeout_grace_period_secs
+debug
+[LaunchDelegate]
+name=firstgen-airfork
+kind=appfork
+interface_path=/dev/airfork
+[LaunchDelegate]
+name=firstgen-webkit
+kind=appfork
+interface_path=/dev/webkit
+[LaunchDelegate]
+name=firstgen-cascades
+kind=appfork
+interface_path=/dev/cascades
+warning %s:Number of LaunchDelegate sections exceeds %d
+warning %s:Failed to malloc delegate_t
+is_launch_delegate
+sys.launch_delegate
+unknown
+kind
+interface_path
+exe_path
+restart_delay_ms
+launches_per_instance
+group_name
+warning %s:LaunchDelegate %s section missing '%s='
+warning %s:Group '%s' not found, cannot determine gid for %s
+capabilities
+package_name
+start_timeout_ms
+argv
+LaunchDelegate
+embryo
+zygote
+1stgen
+appfork
+UNMANAGED
+MANAGED_NORMAL
+MANAGED_LEAN
+NOT_STARTED
+SPAWNED
+READY
+SHUTTING_DOWN
+WAITING_TO_RESTART
+process_entry_point_type
+process_env_vars
+ldsp_setup_entry
+process_args
+ldsp_launch
+launch_dispatcher_init
+  %-16s: launch_method=%s,%s, cmd_template:'%s'
+ENTRY-POINT-TYPES
+%s: is service
+launch_type=application
+warning %s:%s: Unexpected Entry-Point-Type attribute
+qnx/airfork
+warning %s:bad envvar %s
+warning %s:Env var %s not allowed
+warning %s:unable to set envvars
+warning %s:command format invalid: %s
+template=%s, entry=%s, args=%s
+warning %s:too many arguments
+Unrecognized launch_method %d
+launch_type=service
+qnx/air
+warning %s:%s: unsupported type '%s'
+warning %s:bad launch method %d
+[EntryPointType]
+type=qnx/elf
+cmd_template=%b %a
+launch_method=native
+[EntryPointType]
+type=qnx/cascades
+cmd_template=%e %a
+launch_method=delegate,firstgen-cascades
+[EntryPointType]
+type=qnx/air
+cmd_template=%e %a
+launch_method=delegate,firstgen-airfork
+[EntryPointType]
+type=qnx/webkit
+cmd_template=%e %a
+launch_method=delegate,firstgen-webkit
+[EntryPointType]
+type=qnx/airdebug
+cmd_template=/bin/adl -runtime /air/runtimeSDK -debug %e -- %a
+launch_method=binary
+[EntryPointType]
+type=qnx/python
+cmd_template=/usr/bin/python3.2 %e %a
+launch_method=native
+#The following are needed for compat with the Playbook 2.x platform[EntryPointType]
+type=qnx/browser
+cmd_template=/bin/adl -runtime /air/runtimeSDK /apps/qnx.browser/browser-app.xml -- %e
+launch_method=binary
+[EntryPointType]
+type=qnx/cbrowser
+cmd_template=/bin/adl -runtime /air/runtimeSDK /apps/qnx.cbrowser/cbrowser-app.xml -- %e
+launch_method=binary
+#The following are deprecated on all platforms but retained for backwards compat
+[EntryPointType]
+type=qnx/airfork
+cmd_template=%e %a
+launch_method=delegate,firstgen-airfork
+[EntryPointType]
+type=qnx/airspawn
+cmd_template=/bin/adl -runtime /air/runtimeSDK %e -- %a
+launch_method=binary
+warning %s:failed malloc default config
+warning %s:Number of EntryPointType sections exceeds %d
+type
+cmd_template
+launch_method
+warning %s:EntryPointType section missing %s
+warning %s:Unknown delegate '%s' in EntryPointType %s
+EntryPointType
+warning %s:No EntryPointTypes found in configuration
+binary
+delegate
+LD_*
+DL_DEBUG
+EXTRA_AIR_CONFIG
+AIR_DEBUG
+AIRDEBUG_MEMORY
+FLASH_ENABLE_EXIT
+MMGC_HEAP_LIMIT
+MMGC_HEAP_SOFT_LIMIT
+MMGC_PROFILE
+ADL_PR83470
+ADL_PR83470stop
+ORIENTATION
+MM_INIT
+is_adarp_policy_enabled
+extract
+cap_add
+/proc/%d/as
+EXITING - cannot read proc FS (%s)
+EXITING - launcher image path too long
+EXITING - cannot detect FS ID (%s)
+launcher
+apps
+apps-corp
+apps-enterprise
+.corp
+.entr
+fs_crypto_file_get_domain %s failed, rc=%d
+fs_crypto_file_get_domain %s failed, reply=%d
+crypto: path='%s', current domain=%d
+fs_crypto_file_set_domain %s to %d failed, rc=%d
+fs_crypto_file_set_domain %s to %d failed, reply=%d
+crypto: set '%s' domain to %d
+requires
+does not require
+1000
+Perimeter /accounts/%s %s ADARP capable encryption domains
+1000-personal
+/pps/system/perimeter/settings/%s/policy
+warning %s:Unexpected attr val, %s%s
+policy_enable_work_data_lock::
+env[%d]=%s
+warning %s:eol==NULL, errno = ERANGE
+warning %s:left==0, errno = ERANGE
+warning %s:defapp string overflow adding cap:'%s'
+lookup_in_localization_manifest
+lookup_in_localization_buf
+MANIFEST.MF
+warning %s:Bad manifest_path '%s'
+Localization manifest %s not found
+lookup_in_localization_manifest: %s
+Entry-Point-Localization
+Entry-Point-Key
+Entry-Point-Name
+warning %s:Entry-Point-Name missing
+MANIFEST_%s.bbr
+Name '%s' localized to '%s'
+MANIFEST_%c%c.bbr
+No localization found for '%s'
+login_current_user
+setup_launcher_pps_paths
+main
+iofunc/chown
+EXITING - Unable set procmgr abilities: ret = %d
+/dev/airfork
+/accounts/%d/appdata
+/accounts/%d-corp/appdata
+Dropping root to uid:gid=%d:%d
+EXITING - drop root setgid(%d) failed errno=%d (%s)
+EXITING - drop root setuid(%d) failed errno=%d (%s)
+msg::auto_start
+dat::%s
+setacc %d
+warning %s:Unable to set active account: %s
+%s/appmon?server,cred
+warning %s:Unable to open %s: %s
+%s/control?server,cred
+warning %s:Unable to chown %s: %s
+HOME=/tmp
+EXITING - env_list_create() failed (%s)
+EXITING - env_copy() failed (%s)
+EXITING - env_batch_setenv() failed (%s)
+launcher started
+/pps/services/launcher
+personal_network
+warning %s:Unable to lookup the gid for the %s group
+enterprise_network
+1000_invoke
+1200_invoke
+corp_liable
+/var/perimeter_mgr/corpliable
+EXITING - unknown option '%c'
+lbin:p:s:U:vkt:m:
+warning %s:mlockall failed (%s)
+EXITING - drop root setgroups failed errno=%d (%s)
+/dev/authman
+EXITING - Unable to open /dev/authman: %s
+/etc/system/config/launcher.cfg
+EXITING - Failed to load config file
+headless_heapsize_limit_mb
+EXITING - Invalid headless_heapsize_limit_mb
+/etc/system/config/launcher_caps
+EXITING - cap_init failed
+EXITING - sandbox_init failed
+EXITING - runlist_init failed
+EXITING - pv_package_verify_init failed
+EXITING - request_init failed
+EXITING - bv_batch_verify_init failed
+EXITING - launch_delegates_init failed
+EXITING - launch_dispatcher_init failed
+EXITING - launcher init failed
+EXITING - procmgr_daemon() failed (%s)
+parse_capabilities
+package_get_gid
+parse_manifest
+package_find_entry_point_section
+package_load
+warning %s:%s: illegal characters present in capname '%s'
+warning %s:%s: manifest illegally requested private cap %s
+warning %s:ncaps >= AUTHMAN_NUM_CAPS_MAX
+warning %s:Caps listed in manifest exceed defapp max msg size
+warning %s:snprintf '%s' failed (%s)
+warning %s:stat '%s' failed (%s)
+warning %s:%s: not a directory
+/enterprise
+/sys/csm
+/dev
+/pps/services
+__def
+Package-Author
+warning %s:%s: missing Package-Author
+Package-Author-Id
+warning %s:%s: missing Package-Author-Id
+dev app %s requires signature verification
+Application-Development-Mode
+warning %s:%s: a valid debug token is required to launch development mode application
+warning %s:%s: installed as test app but does not declare development mode
+Selected Entry-Point-Name '%s'
+warning %s:Entry-Point-Key attr not found
+Selected Entry-Point-Key '%s'
+warning %s:Entry-Point-Key %s not found
+warning %s:Entry-Point-Name not found
+Entry-Point-Type
+warning %s:%s: Missing Entry-Point-Type
+Entry-Point-Permissions
+Entry-Point-User-Actions
+Entry-Point-Signing-Controlled-Permissions
+Entry-Point-System-Actions
+Entry-Point
+warning %s:%s: missing Entry-Point
+%s: Entry-Point bracket section='%s'
+path=
+flags=
+dDfFpP
+cdflpCDFLP
+%s/apps/%s/public/lib/%s
+%s%s/%s
+/pps/accounts/1000%s/appserv/%s/%s
+%s/accounts/1000/appserv/%s%s/%s
+_SERVICEPATH=%s
+%s: is a service
+defapp ext %s %s %s %d %d %s %s %s %s
+warning %s:defapp msg init exceeds max msg size
+sys.android.gYABgKAOw1czN6neiAT72SGO.ns
+warning %s:%s: Entry-Point format invalid
+warning %s:package_get_manifest_path() failed (%s)
+app/MANIFEST
+%s: old MANIFEST found -- no longer supported
+%s: reading BAR manifest
+warning %s:package_open() failed (%s)
+warning %s:%s: could not read MANIFEST buffer errno=%d(%s)
+warning %s:%s: could not parse_manifest MANIFEST buffer (size %d) - errno=%d(%s)
+verify_file
+fixupEOF
+pv_mark_app_verified
+verify_manifest_digest
+RDK.SF
+verify_manifest
+RDK.EC
+Archive-Asset-Name
+get_assets
+Archive-Asset-Type
+verify_assets
+verify_package
+pv_package_verify_init
+Verifying %s
+warning %s:%s: digest mismatch
+warning %s:Cannot fixup EOF at end of manifest: buffer too small
+warning %s:pv_mark_app_verified failed to allocate new_table
+pv_getattr: name=%s
+SHA-512-Digest-Manifest
+warning %s:missing SHA-512-Digest-Manifest
+warning %s:base64 encoding failed (%s)
+warning %s:manifest file failed hash check
+%s/%s/%s/META-INF/%s
+warning %s:%s: couldn't read %s (%s)
+warning %s:%s: buffer digest failed (%s)
+warning %s:%s: error validating .MF digest against %s
+warning %s:%s: manifest file failed signature verification
+warning %s:manifest parse failed
+warning %s:missing EOL in manifest
+%s: 
+Archive-Asset-%s-Digest: 
+warning %s:missing hash
+qnx/elf
+warning %s:verify_assets failed to allocate asset buffers
+warning %s:%s: malformed manifest file asset list
+%s/%s/%s/%s
+warning %s:%s: File %s failed verification: %s.
+warning %s:asset failed
+warning %s:%s: cryptographic algorithms not available.
+warning %s:%s: Manifest failed verification.
+%s: Application manifest verified in %u milliseconds
+%s: Application verification took %u milliseconds (%llu files for %llu bytes)
+warning %s:%s: Application has bad signature, device is running secure, launch denied
+warning %s:%s: Application has bad signature, device is running insecure, launch proceeding
+warning %s:pv_package_verify_init failed to allocate struct package_verify_tag
+*.so
+*.so.*
+*.swf
+*.dll
+*.exe
+*.sh
+*.config
+*.cfg
+*.conf
+*.js
+*.[hH][tT][mM]
+*.[hH][tT][mM][lL]
+*.py
+*.pyc
+*.[xXtTqQ][mM][lL]
+*.lua
+perimeter_set_envvars
+access_pimdomain_messages
+personal
+NET_PPS_ROOT=/pps/services/networking
+warning %s:%s: could not set env NETPPSROOT
+PERIMETER=%s
+warning %s:%s: could not set PERIMETER env
+PERIMETER_HOME=%s/accounts/%s
+warning %s:%s: could not set PERIMETER_HOME env
+WEBKIT_IT_POLICY=DISABLE_WEBGL
+warning %s:%s: could not set WEBKIT_IT_POLICY env
+WEBKIT_IT_POLICY=
+NET_PPS_ROOT=/pps/services/networking/%s
+access_pimdomain_personalmessages
+access_pimdomain_enterprisemessages
+access_pimdomain_calendars
+access_pimdomain_personalcalendars
+access_pimdomain_enterprisecalendars
+access_pimdomain_contacts
+access_pimdomain_personalcontacts
+access_pimdomain_enterprisecontacts
+access_pimdomain_notebooks
+access_pimdomain_personalnotebooks
+access_pimdomain_enterprisenotebooks
+manage_pimdomain_accounts
+manage_pimdomain_personalaccounts
+manage_pimdomain_enterpriseaccounts
+read_phonecall_details
+read_phonecall_details_personal
+read_phonecall_details_enterprise
+read_phonecall_details_corpliable
+_sys_manage_pimdomain_external_accounts
+_sys_manage_pimdomain_personalexternal_accounts
+_sys_manage_pimdomain_enterpriseexternal_accounts
+access_managed_credentials
+access_managed_credentials_personal
+access_managed_credentials_enterprise
+manage_credmgr_service
+manage_credmgr_service_personal
+manage_credmgr_service_enterprise
+access_pimdomain_calllogs
+access_pimdomain_personalcalllogs
+access_pimdomain_enterprisecalllogs
+allow_request_lock
+allow_request_personallock
+allow_request_enterpriselock
+_sys_allow_extend_data_lock
+_sys_allow_extend_personal_data_lock
+_sys_allow_extend_enterprise_data_lock
+appmon_connect
+appmon_disconnect
+appmon_request
+RX appmon: %s
+warning %s:pad pps pid
+warning %s:no context with pid=%d
+warning %s:bad pps clid
+warning %s:unexpected connect, ctx %s with appmon_clid %llu got new connection %llu
+warning %s:no context with clid=%llu
+warning %s:unexpected pps msg
+control_request
+RX control: %s
+Added privileged client connection:clid=%llu, uid=%d, gid=%d
+warning %s:Too many privileged client connections: clid=%llu, uid=%d, gid=%d
+Added android launch connection: clid=%llu, uid=%d, gid=%d
+warning %s:Too many android launch connections: clid=%llu, uid=%d, gid=%d
+Dropping android launch connection: clid=%llu
+Dropping privileged client connection: clid=%llu
+request: PPS_ATTRIBUTE %s=%s
+warning %s:We got a parsing error.
+res::%s
+id::%s
+start
+start_system
+auto_start
+prepare
+get_app_status
+stop
+freeze
+thaw
+abort
+query
+makesandbox
+finish_sandboxes
+set_lifecycle_mode
+start_all_delegates
+start_delegate
+dbg_cmd
+getcertchain
+config_mkdir
+is_cap_allowed
+service_check
+msg::%s unrecognized
+msg::%s unrecognized for unpriv clients
+msg::%s not allowed
+is_cap_allowed
+request_make_sandbox
+parse_start_key_vars
+request_init
+request_start
+process_start_msg_envvars
+request_handle_exit
+request_get_app_status
+request_set_delegate_mode
+request_start_all_delegates
+request_start_delegate
+request_signal
+parse_getcertchain_msg
+request_get_certchain
+parse_config_mkdir_msg
+,"running":[
+%s{"pkg":"%s","appid":%d}
+Sending signal 0x%x to %s %d
+Failed signal 0x%x to pkg '%s', appid=%d, errno=%d
+_sys_register_vpnextensions_servicepath
+request_is_cap_allowed: dname = %s, entry = %s
+warning %s:get_manifest_path() failed (%s)
+warning %s:cannot open manifest %s
+warning %s:init_launch_context failed
+warning %s:error determining package GID for pkgname %s
+warning %s:error parsing or cannot find entry in manifest %s
+warning %s:sandbox_determine_data_domain() failed (%s)
+dat::0x%04llx,
+dat::
+perimeter=
+entry=
+kind=
+launch-mode=
+Invalidating stale launch context for '%s'
+Application package name is longer than %d chars
+start command parameter 'entry' too long
+hybrid
+dual
+headless
+warning %s:pkgname missing
+[StartCmdEnvVarWhiteList]
+  env=%s
+StartCmdEnvVarWhiteList
+warning %s:Config file section 'StartCmdEnvVarWhiteList' missing or empty
+warning %s:failed to load StartCmdEnvVarWhiteList section
+uri=
+STALE 
+CACHED 
+PREP
+LAUNCH
+,dev_mode
+warning %s:parse_cache_key: exceeded max key_sz, pkg=%s
+FOUND %sCACHED LAUNCH CONTEXT
+Too many applications running. Cannot start another.
+Launch not required because Android Runtime is running
+warning %s:launcher has no record of starting Android Runtime
+Android Runtime crashed but is in a bad state
+warning %s:Bad Android Runtime status code %d, assuming not running
+Assuming Android Runtime has been started already
+Have its appid but cant open its pps obj yet
+warning %s:Client restricted from launching anything but %s
+warning %s:package_assign_gids() failed (%s)
+warning %s:package_load() failed (%s)
+Error loading application package: %s
+warning %s:sandbox_setup_envvars() failed (%s)
+Could not obtain launch permissions
+warning %s:%s: failed to apply all capabilities (%s)
+warning %s:sandbox_setup_logfile_path() failed (%s)
+HOME_ENTERPRISE=%s/accounts/%d-enterprise/appdata/%s/data
+warning %s:%s: could not set env_2nd_home
+warning %s:%s: could not set _SERVICEPATH env
+CONSOLE_MODE=file
+warning %s:%s: could not set CONSOLE_MODE env
+LD_LIBRARY_PATH
+LD_LIBRARY_PATH=/usr/lib/appserv
+warning %s:%s: LD_LIBRARY_PATH string overflow
+warning %s:%s: could not set LD_LIBRARY_PATH env
+Unable to set envvar %s: %s
+warning %s:%s: start cmd environment variable %s not allowed
+start cmd environment variable %s not allowed
+warning %s:%s: unsupported setting '%s'
+warning %s:launch failed (%s)
+Failed to create application process: %s
+Setting headless RLIMIT_DATA=%llu
+warning %s:Failed to set RLIMIT_DATA: %s
+warning %s:Failed to set RLIMIT_FREEMEM: %s
+%s: Performing defpid and sigcont
+Sending %s
+warning %s:defpid failed: %d(%s)
+%s: defpid/sigcont not supported for this package
+android runtime appid set to %d
+%s%s TIME=%d ms, defapp=%d ms, defpid=%d ms
+warning %s:Failed assertion rl_free_list_pop_least_recently_used != ctx
+dat::%d%s
+Start %s produces %d
+%s:%s with appid=%d exited
+warning %s:Could not assume GID %d of package %s to clean up its sandbox: %d(%s)
+warning %s:Could not assume EUID %d of package %s to clean up its child processes: %d(%s)
+warning %s:Could not terminate children of package %s: %s
+warning %s:Could not restore previous effective UID: %s
+warning %s:Could not restore GID %d: %s
+@control.%llu
+msg::stopped
+dat::%d
+Android runtime exited
+warning %s:Pid %d not found in running list
+dat::ok
+dat::requires_restart
+empty command
+invalidate_cache
+fake_stop
+Debug command: %s
+verbosity=
+Debug command: verbosity=%d
+print_lists
+print_misc
+android_launch_gid=%d
+print_free=
+Debug command: print_free=%d
+print_running=
+Debug command: print_running=%d
+print_delegates
+print_dispatcher
+dgt_mode=
+Delegate name missing from %s
+lean
+normal
+unmanaged
+Bad lifecycle mode in %s
+Could not find delegate %s
+help
+Unrecognized dbg_cmd '%s'
+Valid debug commands
+  verbosity=<val>
+  print_lists
+  print_free=<id>
+  print_running=<id>
+  print_delegates
+  print_dispatcher
+  print_misc
+  dgt_mode=[unmanaged|normal|lean]
+  invalidate_cache
+  fake_stop
+warning %s:Expected: request_set_delegate_mode normal or lean
+warning %s:Unexpected parameter
+warning %s:Missing delegate name
+warning %s:Unrecognized delegate name '%s'
+warning %s:Send signo 0x%x to appid %d request but appid not found in running list(already exited?)
+dat:json:{
+dname=
+warning %s:dname parameter is too long
+warning %s:incorrect duplication of dname parameter
+file=
+warning %s:fname parameter is too long
+warning %s:incorrect duplication of file parameter
+type=hash
+warning %s:incorrect duplication of type parameter
+warning %s:unsupported setting %s
+warning %s:incorrect number of parameters
+warning %s:getcertchain: could not read %s: %s
+%s/%s/%s/META-INF/%s%s
+.RSA
+numcerts::%d
+dat::%s
+Invalid command parameters or certificate validation failed
+Specified package or .sf or .rsa files do not exist
+Command not supported
+warning %s:config_mkdir: dname parameter is too long for provided buffer
+perimeter=personal
+perimeter=enterprise
+warning %s:config_mkdir: unsupported perimeter parameter %s
+/accounts/%d
+/enterprise/perimeter
+Invalid command parameters
+Not authorized
+Perimeter not yet created
+runlist_init
+id %d not found
+warning %s:Failed to alloc runlist
+warning %s:Failed to alloc context_t
+RUNNING LIST (SUMMARY):
+  %d: pid=%d, cache_key=%s
+FREE LIST (SUMMARY):
+_package_clean_dir
+_nftw_clean
+sandbox_symlink
+setup_domain_recipient
+setup_config_sharing
+load_data_domains
+ensure_encryption_domain
+setup_sandbox_container
+sandbox_setup_perim
+setup_all_sharewith_recipients
+load_sharewith_recipients
+sandbox_calc_path
+sandbox_read_primary_perim_gid
+sandbox_set_sharewith_flags
+sandbox_setup_envvars
+sandbox_write_exit_code
+warning %s:Could not become directory owner %d: %s
+warning %s:Could not revert to saved euid %d: %s
+/logs/
+.log
+warning %s:failed to delete sandbox file/link %s: %s
+warning %s:failed to delete sandbox directory %s: %s
+warning %s:could not enter directory to clean it: %s
+warning %s:failed to stat directory that could not be entered: %s
+warning %s:could not stat path to delete it: %s
+warning %s:%s: readlink failed (%s)
+lnk ok: %s -> %s
+mk lnk: %s -> %s
+warning %s:could not symlink %s to dir %s (%s)
+../../%s/appdata/%s
+logs
+warning %s:%s: failed to add ACL for app gid %d
+sharewith/%s
+../%s
+../../%s/sharewith/%s
+_startup_data
+_operational_data
+../../sharewith/%s
+../_startup_data/sharewith/%s
+symlnk: not needed %s -> %s, errno=%d
+%s/config/%s
+../..
+warning %s:%s: failed to add ACL r-w for gid %d
+warning %s:%s: failed to chmod to %lo, (%s)
+config
+../../../%s/shared
+pshared
+../../../../%s/%s
+../../shared
+../../db
+/pps/accounts/%s/appserv/%s
+bslauncher_runmask_start_when_operational
+NonDefaultDataDomains
+warning %s:Config file section 'NonDefaultDataDomains' missing or empty
+warning %s:Unrecognized data_domain
+warning %s:failed to load NonDefaultDataDomains section
+warning %s:get_encryption_domain %s failed, rc=%d
+%s/accounts/%s/appdata/%s
+warning %s:%s: mkdir failed (%s)
+warning %s:%s: chdir failed (%s)
+%s: %s, %s, %d, sharewith: 0x%04x
+Sandbox flags: 
+QDATA 
+OPDATA 
+STARTUPDATA 
+DEFAULT_OP 
+DEFAULT_STARTUP 
+Sandbox flags: none
+Switching to pkg primary_gid %d
+warning %s:Could not assume app GID %d to create its sandbox: %s
+warning %s:setup_sandbox_container failed (%s)
+_queue_data
+warning %s:setup_sandbox_storage failed (%s)
+warning %s:setup_sharewith_recipient for %s failed, err=%d
+warning %s:setup_all_sharewith_recipients failed (%s)
+warning %s:setup_config_sharing failed (%s)
+Restoring original gid %d
+1000-enterprise
+[ShareWithRecipients]
+  sharewith: gid=%03d, %s, %s, %s, dname=%s
+bslauncher_runmask_start_when_operational=0x%08llx
+[NonDefaultDataDomains]
+  data_domain=%s,%s
+/.*/logs/([[:alnum:]_-])+(\.[0-9]*)?\.core(\.gz)?
+regex compile error: %s (%s)
+ShareWithRecipients
+warning %s:Config file section 'ShareWithRecipients' missing or empty
+warning %s:Too many sharewith directory entries for our internal data structures (have = %d)
+warning %s:failed to load [ShareWithRecipients] section at '%s'
+/etc/system/config/data_domains.cfg
+warning %s:snprintf failed (%s)
+logs/log
+logs/%s.log
+%s/accounts/%s/appdata
+warning %s:%s: stat failed (%s)
+Sandbox completion status=%s(%d),%s
+Secondary sandbox completion status=%s(%d),%s
+warning %s:Run out of room in sharewith_flags: too many sharewith directories
+Adding nondefault data domain flags to %s
+start_when_operational_data_unlocked
+TMPDIR
+SANDBOX=%s
+warning %s:%s: could not set SANDBOX env
+HOME=
+warning %s:%s: could not set HOME env
+warning %s:Error setting %s environment variable: %s
+logs/devmode_exitcode.txt
+warning %s:Could not write exit code %d to %s: %s
+DEMAND
+ALWAYS
+NOFORCE
+STARTUP
+startup
+operational
+TEMP
+ver   %d
+flag  %d
+prio  %d
+uid   %d
+gid   %d
+sgidc %d
+sgid[%d] %d
+argc  %d
+argv[%d] '%s'
+envc  %d
+envv[%d] '%s'
+cwd   '%s'
+pid=%d
+config_init
+config_string_init
+config_strtab_load
+config_strtab_fnmatch
+warning %s:config_file_init out of memory
+No context available
+warning %s:config_string_init strdup failed
+%03d: %s
+No current section
+--> START SECTION <--
+--> END SECTION <--
+section_start=%d
+section_end=  %d
+section_pos=  %d
+Unknown print kind
+[%s]
+warning %s:Config file section '%s' missing
+warning %s:Out of memory
+Config file section '%s' empty
+warning %s:failed to load _path_whitelist section
+warning %s:String table not loaded from config file
+  %s=%s
+false
+sha256_update
+sha256_begin
+sha512_update
+sha512_begin
+set_validation_context_date_time
+sha256_end
+sha512_end
+crypt_initialize
+JvhL
+pK/8
+qj#F
+crypt_verify_named_signature
+crypt_verify_signature_and_cert_chain
+crypt_digest_file
+crypt_digest_buffer
+warning %s:hu_SHA256Hash failed with rc %d
+warning %s:hu_SHA256Begin failed with rc %d
+warning %s:hu_SHA512Hash failed with rc %d
+warning %s:hu_SHA512Begin failed with rc %d
+Clipping system time of %d to min of %d
+Clipping system time of %d to max of %d
+warning %s:tp_DateTimeFromUnixTime failed (%d)
+warning %s:tp_DateTimeValidate failed (%d)
+warning %s:tp_ValidationSetDateTime failed (%d)
+warning %s:digest buffer too small: %d
+warning %s:hu_SHA256End failed with rc %d
+warning %s:hu_SHA512End failed with rc %d
+warning %s:crypt_initialize failed to allocate struct crypt_tag
+warning %s:hu_GlobalCtxCreateDefault failed with rc %d
+using static crypto (PR315428)
+warning %s:hu_RegisterSbANSIRng failed with rc %x
+warning %s:hu_RegisterSbECC failed with rc %x
+warning %s:hu_RegisterSbECCSecp521r1_2 failed with rc %x
+warning %s:hu_RegisterSbRSA failed with rc %x
+warning %s:hu_RegisterSbAES failed with rc %x
+warning %s:hu_RegisterSbDES failed with rc %x
+warning %s:hu_RegisterSbARC2 failed with rc %x
+warning %s:hu_RegisterSbARC4 failed with rc %x
+warning %s:hu_RegisterSbSHA1 failed with rc %x
+warning %s:hu_RegisterSbSHA224 failed with rc %x
+warning %s:hu_RegisterSbSHA256 failed with rc %x
+warning %s:hu_RegisterSbSHA384 failed with rc %x
+warning %s:hu_RegisterSbSHA512 failed with rc %x
+warning %s:hu_RegisterSbMD2 failed with rc %x
+warning %s:hu_RegisterSbMD4 failed with rc %x
+warning %s:hu_RegisterSbMD5 failed with rc %x
+warning %s:hu_RegisterSbHMACSHA1 failed with rc %x
+warning %s:hu_RegisterSbHMACSHA224 failed with rc %x
+warning %s:hu_RegisterSbHMACSHA256 failed with rc %x
+warning %s:hu_RegisterSbHMACSHA384 failed with rc %x
+warning %s:hu_RegisterSbHMACSHA512 failed with rc %x
+warning %s:hu_RegisterSbHMACMD5 failed with rc %x
+warning %s:hu_RegisterSbKdfDerive failed with rc %x
+warning %s:hu_RegisterSbPbeKdf failed with rc %x
+warning %s:hu_SeedFromSystem failed with rc %d
+warning %s:hu_RngCreate failed with rc %d
+warning %s:hu_ECCParamsCreate failed with rc %d
+warning %s:tp_ValidationCreateV2 failed with rc %d
+warning %s:tp_ValidationAddProfile failed with rc %d
+warning %s:hu_ECCKeySet failed with rc %d
+warning %s:cryptographic algorithms not available.
+warning %s:unknown named key '%s'.
+warning %s:tp_CmsSignedDecodeBegin failed (%d)
+warning %s:tp_CmsSignedDecodeUpdate failed (%d)
+warning %s:tp_CmsSignedDecodeGetSignerCount failed (%d)
+warning %s:signer count %d !=1
+warning %s:set_validation_context_date_time failed (%d)
+warning %s:tp_CmsSignedDecodeValidateSignerV2ByKey failed (%d)
+warning %s:signature is not valid
+warning %s:tp_CmsSignedDecodeUpdate failed (%d) (likely not valid PKCS#7 data)
+warning %s:verify_named_signature: signer count %d !=1
+warning %s:tp_ValidationCreateV2 failed
+warning %s:tp_ValidationAddProfile failed
+warning %s:tp_X509CertDecodeBegin error
+warning %s:tp_X509CertDecodeCheckSelfSigned error
+warning %s:tp_ValidationAddCert error
+warning %s:tp_CmsSignedDecodeValidateSignerV2 error
+warning %s:signature failed verification
+warning %s:cert chain validation failed
+warning %s:tp_X509CertDecodeGetFingerPrint error
+%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X%02X,
+warning %s:somebody gave us a bad throttle value: %d
+warning %s:hash alg out of range %d.
+warning %s:%s: open failed (%s)
+warning %s:%s: fstat failed (%s)
+warning %s:%s: file not S_ISBLK or S_ISREG
+us_delay_per_read=%d
+warning %s:failed to allocate cp->buf
+warning %s:Could not read file (read_size=%d) - errno=%d(%s)
+sha-512
+sha512
+sha-256
+sha256
+get_activation_mode
+/pps/system/perimeter/settings/1000-enterprise/settings
+warning %s:Unexpected attr val, balance_mode::%s
+perimeter_balance_mode::
+unknown
+single
+dual
+hybrid
+personal
+enterprise
+bridge
+save_policy_entry
+policy check: %s, %s=%d
+warning %s:FAILED ASSERTION: pctx->entry[ i ].result != result
+warning %s:reached cached policy limit %d
+  POLICY: %s:%s=%d
+/pps/system/perimeter/settings/1000-personal/policy
+/pps/system/perimeter/settings/1000-corp/policy
+/pps/system/perimeter/settings/1000-enterprise/policy
+/pps/system/sapphire/corporate/settings
+policy_nac_corp_app::0
+policy_disable_webgl::1
+policy_restrict_work_contacts::1
+policy_restrict_work_contacts::2
+policy_block_application_use_camera::1
+policy_block_application_read_geolocation::1
+policy_block_application_use_camera::on
+policy_block_application_read_geolocation::on
+policy_enable_work_access_to_personal_network_interfaces::1
+policy_block_pim_enhancement::1
+enterpriseConnectivity::true
+strbuf_init
+strbuf_strcpy
+strbuf_strcat
+strbuf_append
+tokenize
+Invalid
+warning %s:failed assertion: size > 0 && buf == 0
+warning %s:string '%s' truncated
+warning %s:Malformed line - unexpected end of buffer after open quote
+warning %s:Malformed line - argument is not terminated before end of buffer
+warning %s:Malformed line
+tu_alloc_timer
+tu_arm_timer
+tu_cancel_timer
+delay_ms errno=EAGAIN
+delay_ms(%s) exceeded loop_guard of %d
+warning %s:alloc_timer max %d exceeded
+warning %s:timer_create failed, errno=%d(%s)
+warning %s:timer_settime failed, errno=%d(%s)
+device_secure
+set_security_mode
+open_safe
+read_fd
+read_file
+read_file_safe
+set_thread_priority
+%s: 
+%s...truncated
+INSECURE
+Getting security mode from NVRAM
+/dev/nvram
+warning %s:Cannot open NVRAM, errno=%d(%s)
+warning %s:Error from NVRAM, errno=%d(%s)
+warning %s:Bad reply from NVRAM, resp=%u
+warning %s:Error determining if device is secure. Assuming %s
+Setting security mode to %s
+/base/
+warning %s:Could not open %s, errno=%d(%s)
+warning %s:read_fd failed to allocate bufsz=%d
+warning %s:open(%s) failed (%s)
+warning %s:read_fd(%s) failed (%s)
+%s/%s
+%s: stat failed (%s)
+setegid(%d) failed (%s)
+seteuid(%d) failed (%s)
+mk dir: %s, uid=%d, gid=%d
+%s: mkdir failed (%s)
+seteuid(%d) restore failed (%s)
+setegid(%d) restore failed (%s)
+dir ok: %s
+%s: exists but not a directory (mode=%lo)
+%s: exists but bad owner (want=%d, have=%d)
+%s: fixed bad owner (was=%d, now=%d)
+%s: exists but bad group (want=%d, have=%d)
+%s: fixed bad group (was=%d, now=%d)
+%s: exists but bad permissions (want=%lo, have=%lo)
+%s:fixed bad permissions (was=%lo, now=%lo)
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_
+/proc/%d/as
+warning %s:Could not open '%s', rc=%d
+warning %s:Could not stop pid %d, rc=%d
+warning %s:Could not restart pid=%d, errno=%d
+Changed %d thread priorities
+RLIMIT_CPU
+RLIMIT_FSIZE
+RLIMIT_DATA
+RLIMIT_STACK
+RLIMIT_CORE
+RLIMIT_NOFILE
+RLIMIT_OFILE
+RLIMIT_AS
+RLIMIT_VMEM
+RLIMIT_RSS
+RLIMIT_MEMLOCK
+RLIMIT_NPROC
+RLIMIT_NTHR
+RLIMIT_FREEMEM
+fs_crypto_domain_whitelist_pid_remove
+fs_crypto_domain_whitelist_pid_add
+@  <out-of-bounds reply>
+SYSTEM FAILED: (%d) - '%s'
+INTERNAL NOTICE: (%d) - '%s'
+SUCCESS
+Logging verbosity set to %d
+DESTROY_DOMAIN(Path:'%s', Domain:%d) 
+DESTROY_DOMAIN_DYNAMIC(Path:'%s') 
+QUEUE
+ENFORCE
+CANCEL
+UNSUPPORTED
+HARD_LOCK_DOMAIN(Path:'%s', Domain:%d, Flags:0x%08x, Action:%s) 
+UNLOCK_DOMAIN(Path:'%s', Domain:%d) 
+CREATE_DOMAIN(Path:'%s', Domain:%d, Type:%d) 
+CHECK_DOMAIN_KEY(Path:'%s', Domain:%d) 
+CHANGE_DOMAIN_KEY(Path:'%s', Domain:%d) 
+QUERY_DOMAIN(Path:'%s', Domain:%d) 
+READ_FILE_KEY(Path:'%s') 
+WRITE_FILE_KEY(Path:'%s') 
+ENCRYPTION_CHECK(Path:'%s') 
+ENABLE_DDAR(Path:'%s', Option:%d) 
+DISABLE_CRYPTO(Path:'%s', Option:%d) 
+qnx6
+ENABLE_CRYPTO(Path:'%s') 
+ENABLE_CRYPTO(Path:'%s', Option:%d) 
+GET_DOMAIN(Path:'%s') 
+RESULT = %d 
+SET_DOMAIN(Path:'%s', Domain:%d) 
+MIGRATE_TAG(Path:'%s', Domain:%d) 
+Failed to open '%s' for access mode: (%d) - %s
+Failed to stat '%s' (%d) - %s
+Skipping '%s' (not on original device %d (%d))
+Failed to tag '%s' for migration (%d) - %s
+Unsupported file type: '%s/%s' (%d)
+Failed to set domain of '%s' (%d) - %s
+Failed to open directory '%s' (%d) - %s
+Allocation for path name failed with (%d)
+Readdir failed to complete (%d) - '%s'
+Path too long: '%s/%s' (%d) - %s
+MIGRATE_STATE(Path:'%s') 
+MIGRATE_CONTROL(Path:'%s') 
+MIGRATE_TREE(Path:'%s', Domain: %d, Device: %d)
+MIGRATE_STATUS(Path:'%s', Version: %u) 
+grant
+revoke
+invalid
+WHITELIST(Path:'%s' Domain:%d Action:%s Type:%s (0x%02x)) 
+%s is DEPRECATED; update your code to use fs_crypto_domain_whitelist_ctrl_access_revoke()
+%s is DEPRECATED; update your code to use fs_crypto_domain_whitelist_ctrl_access_grant()
+WHITELIST(Path:'%s' Domain:%d Action:%s Type:%s (0x%02x) Flags:0x%08x)
+configure
+UNLOCK_DOMAIN_DYNAMIC(Path:'%s') 
+CREATE_DOMAIN_DYNAMIC(Path:'%s', Type:%d) 
+MIGRATE_DOMAIN(Path:'%s', Domain:%d, Type:%d) 
+DAR_PREPARE_OTA_SWITCH(Path:'%s') 
+DAR_OTA_UPGRADE_COMPLETE(Path:'%s') 
+DAR_OTA_COMPLETE_SWITCH(Path:'%s') 
+DAR_OPERATIONAL(Path:'%s' Domain: %d) 
+DAR_DESTROY(Path:'%s') 
+<invalid-reply>
+Unknown command
+Unknown domain number
+Unknown encryption type
+Bad length
+Bad file
+Bad key data
+File is not zero length
+Domain exists
+Not assigned
+Read-only file system
+Already done
+Supported
+No entry found
+Domain locked
+Domain unlocked
+complete
+See errno
+No support
+Not a mount point
+Try again
+Need an additional key
+BEGIN 
+6c|w{
+9JLX
+~=d]
+P00`
+}++V
+=j&&LZ66lA??~
+\44h
+S11b?
+e##F^
+i''N
+t,,X.
+M;;va
+}{))R>
+q//^
+`  @
+gK99r
+U33f
+D<<x
+!H88p
+c!!B0
+G==z
+f""D~**T
+V22dN::t
+l$$H
+Y77n
+o%%Jr..\$
+B>>|
+_55j
+x((Pz
+)w--Z
+SHA-256 part of OpenSSL 1.0.1c 10 May 2012
+g&3g1
+SHA-512 part of OpenSSL 1.0.1c 10 May 2012
+OPENSSL_armcap
+lpHP
+QSeA~
+!tX)i
+XhHp
+NrZl
+='9-6d
+:.6$
+aiKwZ
+;fD4~
+[v)C
+cB@"
+_jbF~T
+11#?*0
+,4$8_@
+I<(A
+t\lHBW
+!"\kN
+5Mj*
+6[%U
+=Mk`
+p<5a
+,f>'
+xj)9
+|[	]
+F	=^
+(x.u42iW
+/wG>
+qQiI
+v	x0f
+s,q/i!
+pu&3X
+-(?/lv
+#5o'
+XI5	
+%Gh 
+mR}x
+	y}	
+%y+X
+AjrK
+?N(B
+V\{8#
+h}HQe
+`}F8
+=|+n
+*^Pu
+e.D,o
+r	Ay
+5h92sVY
+g0f/
+bK8R
+w/dE
+r?o7vG
+g0[IH
+G(eJT
+Q>W]
+/AHK
+mKjbh
+*D8m
+0f4&
+hhVl
+Z<5|
+<M	/R
+Z.tG
+jdjs
+gxbq
+	Q-1
++L5:/
+Q[Dk
+h$wz
+1SzF
+:1:,G
+uD0`
+9&pS2
+\e&a
+3D4_
+)Ge%|@V
+vN*P
++\"w
+5TY[
+4}hd
+UD6+
+ s7fo
+hu/3
+C'Gn
+ogh+M
+Bqs!
+pz@r
+b_:^$~
+u~vG
+7CJ"
+9dI1
+@@R#
+*2Y6%
+@3`#u
+=]t+
+S8`.$
+|we}X
+mUtoHRt
+q x7y
+F.0a
+*nmHD
+SnLh
+rrGW
+k/y	sg
+%\3x
+*9@@
+H9yd
+r_nT({
+L,vJpU
+)I^>
+Z	0<3_K
+]><xJ>@
+mGZoE
+6v$2
+%}{)
+t\%Lw 
+MV'D
+~bTB	
+"oo0
+!H0Z
+AEO!
+)>]>
+uf:tN
+'e|M
+	!,M
+V_&o
+ZaO_rmF9
+Ap,^
+yQ:\
+	a&7
+T86V
+n'Mm
+6pTa
+"t(K
+1`m(
+!%&X
+'W_(YV
+|[{&
+P'^ni
+~2f>
+U#sa*Re
+S&c{
+q@o7
++],j
+u$F3
+*R&S
+g.u+
+!))U%
+sQ`""
+(f`$
+G:4F
++I&-(
+kw?[
+co$8
+9-:8
+fZ;?
+(l]K&e
+W+wY$
+",`\
+5[ v
+GGyy
+/-q7
+Tpn=
+J.19
+AooA
+&H3k
+Qg{k
+:&a9
+A@?b/
+8HpE
+TB'2Z
+Ih"X
+HcS>r
+~(d/
+oWLN
+#?*`
+vw8VH
+ |0W
+@Fn,7
+^KkJ
+~{v|9
+.X&_3"<E
+vCm"
+z9O}M
+rH?>Hq7
+#<	Oe
+vTrz!k
+NZy R
+K2jSb
+r8zQ
+2mEx
+T^b9
+N	6m!,
+FUs	
+1)fa
+`8J#
+8 \7
+w4i6-
+nl='
+~YkgI
+W][N!:
+.[ v
+Qf2A~9
+6~6o	
+/G-y
+2;hR
+<!xO
+?AeK
+7kOI
+xu|Ny
+>'rzKVG<.)
+;w88
+6KTl
+&|oE
+|lmll
+@|SBh
+:bjc|Ge
+}<0^3*=
+R8Nl
+u}BL
+z	z9
+3MQv&
+^?*O
+KFWQqA
+^{IRX
+d[<.
+mp<R
+OrIm
+O,(o
+x`%b
+cNr2:[
+A.KTd
+l8/l
+]+;F4
+Q@uCH)
+(#kT'
+tk>L
+lKxU
+3bO6
+8>yP
+dS~9
+LRVF
+g<m/Y-
+}A3$2#
+{	:<|
+A)d\
+_ikuE
+DdlK
+$TK3
+7Y"k
+iD/s`3
+z<X`B
+j$ro
+*m/Q
+PvG5
+\$;\
+8n:A
+oG	=|
+,(Tu
+0]5}5
+z5 I?5
+surJ
+CDI:4
+'A~\
+vS'Y>
+WQ!X!
+=M+R
+!TyJ
+:=B(;
+dXkA
+hH-E
+YoC 
+XL8@;dk
+Xy9I
+_,-Z
+,I}0
+I-O\"g_
+<pmD
+0G@*
+xSj@m
+1}A3
+CaR'
+`4	g
+XxDf+j
+HFO_
+?LHi
+m.nWT`92
+{.;!YQ
+w?U)P
+-O>g
+pjc7((
+,Py++
+QD0 
+^g	y\
+rFi4
+/n_d
+$C#V
+hvL?
+'aST
++S8}
+,23U
+^F/g
+2brU
+E^`[;
+Pr6:[
+5)R^
+\s2g
+ ;W*
+U#B0VF
+Y*KU,D
+NPFK
+tZFt
+8 1?
+3 "x
+REYm!
+v~G*Q#
+YD{{
+Z#*UyF_i
+BRxd=
+;alG~J
+N8TO
+}\)N
+t0Gz
+nStQj|
+5{5U
+^-pjh
+	m;7
+~m3K
+I+d&H
+9>BPG
+,)fPE
+a)]}
+5r+$
+O>wt
+:n}U
+Z*tm
+%7( j
+_-C~NS
+=.g,
+_}qf
+&u@(
+q&BU
+S2<)
+TM:|l
+M'Ws
+qLF=
+&K'7
+e<&as
+GHu\
+3m/XM
+,?i4\t
+.d,I
+g /]
+67zEG
+S9rP
+*;v"U
+v,kHK)
+zB[d0
+^@^{
++lTR
+Plwp
+b$1S
+/UWo
+&'?1
+/DB<
+&$++
+(@x*
+<+h&
+1@N3
+XFtR
+>VJB
+oOIA
+G42H#
+z_*g
+I$C75
+K`UD(
+@1C4
+Quh.8
+i(H"
+WuT@vf
+i.enq
+D~Bsc
+Pg(],
+(LZ8<
+.9,3#
+7o(uL
++D'M
+)cZh8G
+ZGb-3
+#,1}
+S	g_
+<v`[
+"OCC
+/L	|P
+J	y4K
+^|Gee
++Z2D
+7_GE
+RR|)
+<?_\m
+r=F}
+tyZO@
+`r46`}
+}+(d
+([xK
+	Poo^
+'aCl
+| gA
+:_9d
+^Uq1
+qX)6N~
+=w r
+j8P2
+C!pw
+0}Qy
+#|$t`
+T3^@
+uxYu
+/-.b
+w]30
+rZYqq-
+J|+~s
+z{J_
+KcJs
+`68+
+S"|K
+mgv S_
+[A-B
+Lh1_~
+;B$	
+.aKM
+,x$j
+4{."
+^@K;
+*6h	
+_ _"
+vcI 
+n5]t
+Kfe{
+BH5	
+CIFc
+*:p(s
+pqUM
+Cl~W	
+<Z5}
+j9gx
+BUdW
+WN;]
+c&@B
+Im3 
++V{|<}
+_nWf
+7:5X
+D,dK
+xn%~IE
+Tx]H"
+d1Bw
+kmBv
+%O)N
+s0kn
+DA5"
+<_^@
+iH/r
+%"Wk
+&gW4
+:;_;
+PX!\
+}V6Na
+(J MR
+H;9VO
+rcd!(M9
+MiqF
+z{Z8
+Yu<J*
+w;NA9
+@n#'p
+=^I_T
+po+f+
+V_thJ
+/ *m
+pQ)@
+u8;0-
+pl(|
+.j\^;
+iO~r
+	B]O
+Y7S7&
+so%I
++'mYR
+\5HOO
+0y+?V
+qiw?
+~)]1
+$LyQ.
+sI]2
+$L3Ao
+@ZEu`<LjN
+sC(sL
+W#8P
+Zf?"
+%e*QT
+F}(K
+4BI?
+>3BZr
+d4tG
+%;q>
+`|s)
+Nt~ 
+eUF\
+4V	-
+D	9E
+cXbu
+1@hy
+{ovXu
+X,YmX
+xshfgkC
+nM0&
+M5\T
+^SQi#P
+RuDs
+XL4](%
+w*Sw)
+zc+O
+"*Ac}::
+O#y'F
+aN,N
+$vkr
+aP3d
+THoXiW7#n
+*\E%
+!{&l
+?6`"
+4QbSD"
+:e=$?Y
+9L~>=
+m7nI
+,IH-
+}(!xm 
+&s5&
+A 1<\
+b^T%
+`_xvp6
+xS!\
+=))'X
+N1d4
+NwJe
+A.1uA+
+\|=)
+kmg)`J
+na`m.
+D/{B
+`%Ad\
+7Xq(
+~.e(
+`(R'}&~
+Rk+%
+a3gT
+8/}ji
+_Huq
+P~&n
+a07m
+iM|j
+ZH8?J
+>Ie5*6
+s!mr'z
+TgkE
+S('S
+lCTb-
+YW#Tk
+sI1Y
+s.63
+{!	kf/
+0E`<H
+n@zt	
+x^e	b
+/$ZO
+v)7-
+E(_C
+20*$
+g]3!
+[|x9
+&>?t
+rUT7<Q
+-aF8
+nZ4-
+9>U$R
+(`o`
+ys?eL
+4uB<
+?s\e}
+sFp-y
+jUeQ
+	EJ}[F
+uOX:j
+f8}8l(G
+;llk
+\u.l
+XDQIU
+@1M\
+7 sO\I:
+v:+B}
+*>yH
+-&^s
+<_Hg
+jS{=d^ebG
+(6{"
+XvKp
+,D 8
+oRVP
+|'$~
+,#C8D
+rAV}
+mm.c
+)05z
+L1<T
+nmsG
+D}F9D
+Xl0'
+.;05*
+EuCw
+@qN^
+LpV"i
+7{c=/
+Kxe_D)
+Gx'gVm
+fH+u
+FzB$
+/6/DQ
+v`FlG#S
+*zsM
+fi|h
+-3T#
+NYoV
+w=lZ
+SM$+
+RJ	}h
++)HRL
+PPNI
+872S
+H(5d
+&^?cFo
+1N0$
+c2j/
+[ioO
+Bvanh
+9V:?
+x%+u
+S7X@
+iC]Q#
+)*GI
+`JY>
+Y5mz
+qJ;I
+um|y~u(
+4<sq~5@[
+FAxt`
+?WbZnc
+|;}p
+?6e5
+ls{ykN"	;
+[JG@j
+_":?
+15p@
+tMOi3
+^@8''
+'xa:Y
+jCk(
+'*9g
+[1h"
+}~l4m
+{"(~LM
+0ur`
+U@X/
+iyt 
+q]eZa7
+~urKn
+r\\s
+5P]Ri^>
+&UQ]#
+B~j~
+ww&W
+4DF?=
+5DNu[
+NLl"
+i"33+
+	y<v
+zc`b
+\e`>
+6tdJ
+Iy#<p6
+/XSFA
+e8G8W=
+"!dB
+ F+^0$
+9An7	
+5,f}=
+dRw*Z
+kPD.xx3j
+q<Tj
+1w\'=w
+CCs-U
+p.i~C:
+r)}T
+I$55\
+Wc_L7
+"(sr2$
+2g5D
+[OuT5H
+sLjd
+}Tf/
+^nO"rV
+N&]iy"V
+.x@"
+	gxU
+YZ&4
+%)qO
+8B(&Nq
+[2_C
+M-zZ2
+hAKz
+V2@"
+dBw2
+|T,,
+I?I]
+ihW]
+pu_q
+N|J4
+4's?
+&hOv9
+t'@I
+ZsWEh!%
+0SL5
+ju4z
+vEM_Kd
+fzVc
+GZ\&j
+J=<3N0
+#A+x
+*eep5
+K(C8
+/YUO
+S`O_8
+N@x<
+VOj_(
+#*r$
+?!!l
+&R&r
+G>$}
+s Sr
+(\^!
+_-ue
+JKVU
+	z>{
+o}~w0
+rT5o
+|d T
+Vq{}
+$u7c
+cF]b
+scUl
+KW7U
+G`<(
+<rHa:{b>
+_=]2
+"b3zzgB[,s
+>Rqh
+7aLA
+.T|<
+V1X oGl
+CT{Q\J
+Zcm9
+z)HKZ#
+Q>:1
+}FRnNgX
+Jg>Fl
+5|k}
+p"8+
+bv{:
+z=N=
+)^TB
+Q"#*
+#iK6
+SUO'
+i!x%d
+[QDD
+QYZ;
+D'VmSB
+q@\l
+]=sWf
+^+fX
+-Y(v
+fr$>
+s*z)c
+vq(U 
+"DB[b
+~HpR
+=juXf
+QDP&)[MD
+VRMx
+}o~db
+IO8]
+;Ec2g>N
+^(HBrm/
+PuUN
+ T[I
+q!VZ
+0xaH\f
+"-x_
+FS++A
+D~f\)
+ o#Y
+!Ak2Nz
+f^j;)M
+x('s
+t8).c
+4@Ft
+Q]B/X
+v%t;
+p2dj_
+K3q<
+0O~](
+1Znyg
+}<wH
+R+M`
+Q'?J
+%.P 
+KHCN
+[81Y
+k ^d
+d{At
+'d]X
+Hd_ 
+v;3_4
+;:?F
+@U^|:l
+x|w^
+yZkJ
+kT~"K
+xm[|W|#
+bT}!
+,{D%u)
+ ~Tf]
+'i/h
+]*sS4
+3k1V
+DL_o
+z=o%
+=Mk`
+p<5a
+,f>'
+xj)9
+2'5>
+pYdq
+Fai4@~
+  ##%%&&))**,,//1122447788;;==>>@@CCEEFFIIJJLLOOQQRRTTWWXX[[]]^^aabbddgghhkkmmnnppssuuvvyyzz||
+/dev/urandom
+/etc/
+/tmp/
+/var/log/utmp
+/var/log/wtmp
+@@@A@D@E@P@Q@T@U@
+A@AAADAEAPAQATAUA
+D@DADDDEDPDQDTDUD
+E@EAEDEEEPEQETEUE
+P@PAPDPEPPPQPTPUP
+Q@QAQDQEQPQQQTQUQ
+T@TATDTETPTQTTTUT
+U@UAUDUEUPUQUTUUU
+@PUP
+ATDP
+@PUP
+pMTDP
+@PUP
+ATDP
+@PUP
+pMTDP
+J>4j2DO
+;pA\
+G"J>4j2DO2
++)#NM
+	WRF
+lwI0i9x
+`(Xp 
+nF!$}
+`9an+"
+F!$}
+''=*
+S[7u7E
+N5Q3y=r
+|ONzT
+|ONz1X
+"J>4j2DO
+;mg\
+G"J>4j2D
++)#NM
+	WRF
+lwI0i9x
+`(Xp 
+F!$}
+an+"
+F!$}
+''=*
+S[7u7E
+|ONzT
+0!0	
+alnum
+[:<:]]
+[:>:]]
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
+alpha
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+blank
+cntrl
+digit
+graph
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
+lower
+abcdefghijklmnopqrstuvwxyz
+print
+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~ 
+punct
+!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
+upper
+ABCDEFGHIJKLMNOPQRSTUVWXYZ
+xdigit
+0123456789ABCDEFabcdef
+alert
+backspace
+newline
+vertical-tab
+form-feed
+carriage-return
+exclamation-mark
+quotation-mark
+number-sign
+dollar-sign
+percent-sign
+ampersand
+apostrophe
+left-parenthesis
+right-parenthesis
+asterisk
+plus-sign
+comma
+hyphen
+hyphen-minus
+period
+full-stop
+zero
+three
+four
+five
+seven
+eight
+nine
+semicolon
+less-than-sign
+equals-sign
+greater-than-sign
+question-mark
+commercial-at
+left-square-bracket
+backslash
+reverse-solidus
+right-square-bracket
+circumflex
+circumflex-accent
+underscore
+low-line
+grave-accent
+left-brace
+left-curly-bracket
+vertical-line
+right-brace
+right-curly-bracket
+tilde
+REG_0x%x
+REG_NOMATCH
+regexec() failed to match
+REG_BADPAT
+invalid regular expression
+REG_ECOLLATE
+invalid collating element
+REG_ECTYPE
+invalid character class
+REG_EESCAPE
+trailing backslash (\)
+REG_ESUBREG
+invalid backreference number
+REG_EBRACK
+brackets ([ ]) not balanced
+REG_EPAREN
+parentheses not balanced
+REG_EBRACE
+braces not balanced
+REG_BADBR
+invalid repetition count(s)
+REG_ERANGE
+invalid character range
+REG_ESPACE
+out of memory
+REG_BADRPT
+repetition-operator operand invalid
+REG_EMPTY
+empty (sub)expression
+REG_ASSERT
+"can't happen" -- you found a bug
+REG_INVARG
+invalid argument to regex routine
+*** unknown regexp error code ***
+GCC: (GNU) 4.6.3
+aeabi
+NAME=launcher
+DESCRIPTION=Package Launcher Daemon
+DATE=2016/10/05-11:47:41-EDT
+STATE=prod
+HOST=br517cnc
+USER=production
+TAGID=21074858
+%C (QNX) - Package Launcher Daemon
+%C -p <path prefix> -s <service prefix> -v -b -e -k -U <uid>[:<gid>,<sgid>,...]
+ -b                          Disable background launch (ie. launch in the foreground)
+ -k                          Disable background verify
+ -U <uid>[:<gid>,<sgid>,...] Set explicit uid and optionally gid and any number of sgids
+ -p <path prefix>            Location of system root. Default "/"
+ -s <service prefix>         Location of launcher pps interfaces. Default "/pps/services/launcher"
+ -t <num_apps>               Number of most used apps to batch verify prior to starting navigator
+ -m <app_mem_limit>          RLIMIT_FREEMEM rlim_cur value (e.g. 970 is 97.0%)
+ -v                          Verbose. Each v becomes more verbose.
+.shstrtab
+.interp
+.note
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.text
+.rodata
+.eh_frame
+.init_array
+.fini_array
+.jcr
+.data.rel.ro
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes
+QNX_info
+QNX_usage

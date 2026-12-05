@@ -57,13 +57,15 @@ if ($LASTEXITCODE -ne 0) { throw "remote mkdir failed" }
 & $py "$a\bb.py" put $Apk $remoteApk
 if ($LASTEXITCODE -ne 0) { throw "push failed" }
 
-$script = @"
-mkdir -p $remoteDir
-chown -R devuser:devuser $remoteDir
-chmod 644 $remoteApk
-echo '$pkg|$act|$remoteApk' >> /accounts/devuser/a11art/root/app/index.txt
-ls -l $remoteApk
-"@
+$script = @'
+mkdir -p __DIR__
+chown -R devuser:devuser __DIR__
+chmod 644 __APK__
+echo '__PKG__|__ACT__|__APK__' >> /accounts/devuser/a11art/root/app/index.txt
+chmod 644 /accounts/devuser/a11art/root/app/index.txt
+ls -l __APK__
+'@
+$script = $script.Replace('__DIR__', $remoteDir).Replace('__APK__', $remoteApk).Replace('__PKG__', $pkg).Replace('__ACT__', $act)
 & $py "$a\bb.py" root $script
 if ($LASTEXITCODE -ne 0) { throw "staging failed" }
 

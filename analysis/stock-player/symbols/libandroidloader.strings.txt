@@ -1,0 +1,587 @@
+﻿]Bm!
+i7;L
+|vcT8
+_fini
+__cxa_finalize
+__deregister_frame_info
+__register_frame_info
+_Jv_RegisterClasses
+libslog2.so.1
+linker_dlerror
+linker_update_libpath
+pthread_mutex_lock
+strlen
+malloc
+snprintf
+linker_set_library_path
+free
+pthread_mutex_unlock
+dl_lock
+linker_dlclose
+linker_ensure_init
+unload_library
+linker_dladdr
+find_containing_library
+memset
+find_containing_symbol
+__stack_chk_fail
+__stack_chk_guard
+linker_get_error
+linker_dlsym
+lookup
+lookup_in_library
+linker_dlopen
+find_library
+libdl_info
+android_update_LD_LIBRARY_PATH
+dl_unwind_find_exidx
+pthread_self
+chost_logf
+debug_verbosity
+__aeabi_uidivmod
+strcpy
+strlcpy
+strcmp
+open64
+strncmp
+memcpy
+strsep
+notify_gdb_of_load
+rtld_db_dlactivity
+notify_gdb_of_unload
+notify_gdb_of_libraries
+phdr_table_protect_segments
+mprotect
+__get_errno_ptr
+strerror
+phdr_table_unprotect_segments
+phdr_table_unprotect_dynamic_segments
+phdr_table_protect_gnu_relro
+strrchr
+is_qnx_library
+read
+lseek64
+mmap64
+munmap
+fstat64
+getpid
+linker_is_ldpath_set
+linker_init
+linker_add_lazy_external
+linker_add_eager_external
+calloc
+linker_inject_symbols
+linker_init_exe
+linker_set_missing_hook
+linker_set_postinit_hook
+linker_set_debug
+linker_set_preload
+check_note
+libchost_log.so
+libbionic.so
+libm_android.so
+libm.so.2
+libcpp-ne.so.4
+libc.so.3
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+libandroidloader.so
+$ORIGIN/../lib
+L{DS
+a(FzD3F
+L{D|D
+	HxD
+	H	IxDyD
+zD{D
+K	J{D
+K J-
+,`0F
+ F;h
+,K-J-
+0FAFjF
+`Ch F
+pAH@
+D K{D
+&hTDs
+0zD{D
+x` F
+@qJJ|D#h
+GK{D
+?K{D
+=L|D
+@qzD
+4K{D
+,K{D7
+"0F)F
+"3`p`
+`2sss
+>F0F
+{DiF
+sKtJ-
+	}{D
+pI^X
+jK{D
+UK{D~
+q@FJF
+<K{DG
+q@FJF
+/K}D
+)K{D
+@q J}D+h
+K{D 3
+I FyD
+L|D F
+ZF8F
+FeFS
+,1EF
+UFFF
+KzD{D03
+@qmJ|D
+jK{D03
+aK{D
+|DWJ#h
+8LEF
+y6J|D
+1K{D@3
++FFFUF
+0~DS
+J}D+h
+K{DP3
+}D3h
+hFIF
+}D3h
+7?/	
+hFIF
+0pGR
+"	K{D
+L|D#a
+F"F0FQFKF
+8FQF"FKF
+0{D`3zD
+ F1F*F;F
+[#	H
+0{DzDx3
+'K(JxD
+ 4DE
+7(F'
+ 6FE
+7(F'
+Y0H1F0J{D
+8F/!
+PF)F
+&}D+h
+l6{D
+P&|D#h
+@6{D
+PFyD
+PFyD
+PFyD
+PFyD
+WF3h
+L5{D
+$%xD
+4{D.
+x4{D
+T4{D
+P4{D
+$|D#h
+0zD{D
+K{DP
+0zD{D
+J|D#h
+8F/!
+@qfJ
+bK{D
+WK{D
+my}D
+jJ{D
+F-h@F
+JK{D
+@qFJ}D+h
+CK{D
+:K{D
+1K{D
+0K{D
+!K{D
+X+i"
+0F{D
+FjhxD
+@q{D	
+sXFzD
+~hji
+WK{D
+FM>FWF
+?KzD
+(1>F
+}D*h
+@qzD
+ 5EE
+ 3CE
+5iKO
+@qiJxD
+\K{D
+RK{D
+IK{D
+@q<J}D+h
+:K{D
+1K{D4
+@q&J}D+h
+$K{D
+K{D-
+pK{D
+#hPF
+gK{D
+ZK{D
+@q:J}D+h
+7K{D
+.H.I
+0xDyDO
+&~D3h
+%~D3h
+d5{D
+$~D3h
+@r@F
+84zD{D
+ HF{D
+K{Dl
+0 FC
+@q~D2h
+~K{D
+uK{D
+mK{D
+aK{D
+WK{D
+@qUJxD
+KK{D
+"0F{D
+{K{D
+pK{D
+fK{D
+\K{D
+TK{D
+#s`WE
+8K{D
+%K{D
+<N=O}D
+0K{D
+%K{D
+;L{D
+@q8JxD
+/K{D
+(K$J
+0F{D
+,!{D
+FI8FjFyD
+I8FjF
+X F9F
+@q~J~D3h
+{K{D
+rK{D(
+_K{D
+@qXJ
+PF{D
+FI:F@FyD
+@q:J
+PF{D
+@q J~D3h
+X4{D
+0yDkh
+(4}D
+{DXF
+AczD
+"(F{D
+~grD8
+KzD{D
+1MBE
+J}D+h
+@qyJxD
+pK{D%
+$mKO
+@qmJxD
+cK{D
+%_KO
+@q^J|D
+s FzD
+TK{D
+$RKO
+@qRJxD
+IK{D
+HK{D
+@K{D
+`pGhE
+fKgJ-
+#4*s
+F%F{D
+CxE+Y
+xL+V
+xF+S
+ F1F
+ 6Kg!
+(hXD
+dlopen
+dlclose
+dlsym
+dlerror
+dladdr
+android_update_LD_LIBRARY_PATH
+dl_unwind_find_exidx
+%s:%s
+/system/native/lib
+%s: %s
+Cannot load library
+Invalid library handle
+Invalid symbol name
+Symbol not found
+Symbol is not global
+check_phdr
+alloc_info
+free_info
+reloc_library
+_do_lookup
+symbol_injector
+lookup_in_library
+lookup
+phdr_table_protect_segments
+phdr_table_unprotect_segments
+phdr_table_unprotect_dynamic_segments
+find_library
+load_library
+get_lib_extents
+is_prelinked
+alloc_mem_region
+load_segments
+find_phdr
+read_sections
+link_image
+call_constructors
+unload_library
+load_preloads
+linker_init
+linker_inject_symbols
+linker_init_exe
+load_segments_for_exe
+linker_set_postinit_hook
+linker_set_preload
+dtor
+ctor
+[ %5d Looking at %s *0x%08x == 0x%08x ]
+[ %5d Calling func @ 0x%08x ]
+%s[%d]: "%s" loaded phdr %x not in loadable segment
+%s:%d| ERROR: "%s" loaded phdr %x not in loadable segment
+bionic/host/androidloader/linker.c
+%s[%d]: %5d library name %s too long
+%s:%d| ERROR: %5d library name %s too long
+%s[%d]: %5d too many libraries when loading %s
+%s:%d| ERROR: %5d too many libraries when loading %s
+%5d name %s: allocated soinfo @ %p
+[ %5d opening %s ]
+[ %5d %s -> %s ]
+%s:%d| WARNING: Ignoring very long library path: %s/%s
+%5d name %s: freeing soinfo @ %p
+%s[%d]: %5d name %s is not in solist!
+%s:%d| ERROR: %5d name %s is not in solist!
+_ZN7android10MemoryBaseC1ERKNS_2spINS_11IMemoryHeapEEEij
+_ZN7android
+_ZN7android10MemoryBaseC1ERKNS_2spINS_11IMemoryHeapEEElj
+%s:%d| ERROR: %5d bad DT_NEEDED pointer in %s
+%s[%d]: %5d cannot locate '%s'...
+%s:%d| ERROR: %5d cannot locate '%s'...
+%s[%d]: %5d unknown weak reloc type %d @ %p (%d)
+%s:%d| ERROR: %5d unknown weak reloc type %d @ %p (%d)
+%s[%d]: %5d odd RELATIVE form...
+%s:%d| ERROR: %5d odd RELATIVE form...
+%s[%d]: %5d unknown reloc type %d @ %p (%d)
+%s:%d| ERROR: %5d unknown reloc type %d @ %p (%d)
+%s[%d]: %5d bad DT_NEEDED pointer in %s
+%s:%d| ERROR: %5d did not get a ref to sym %s
+%s[%d]: %5d did not get a ref to sym %s
+%s[%d]: failed to find symbol %s in library %s
+%s[%d]: failed to find symbol %s
+%s[%d]: set_load_prot for %s: mprotect(%08x, %08x, %08x) failed: %s
+%s:%d| ERROR: set_load_prot for %s: mprotect(%08x, %08x, %08x) failed: %s
+%s[%d]: This should not happen: no dynamic section in '%s'
+%s:%d| ERROR: This should not happen: no dynamic section in '%s'
+prelinked
+not pre-linked
+<invalid>
+%s[%d]: %5d '%s' failed to load previously
+%s:%d| ERROR: %5d '%s' failed to load previously
+%s[%d]: OOPS: %5d recursive link to '%s'
+%s:%d| ERROR: OOPS: %5d recursive link to '%s'
+libcrypto.so
+libssl.so
+[ %5d '%s' has not been loaded yet. Treating as external...]
+libc.so
+libstdc++.so
+libm.so
+[ %5d '%s' has not been loaded yet.  Locating...]
+[ %5d %s is a QNX library: treating as external ]
+%s[%d]: Library '%s' not found
+%s:%d| ERROR: Library '%s' not found
+%s[%d]: lseek() failed!
+%s:%d| ERROR: lseek() failed!
+%s[%d]: read() failed!
+%s:%d| ERROR: read() failed!
+[ %5d Computing extents for '%s'. ]
+%s[%d]: %5d - %s is not a valid ELF object
+%s:%d| ERROR: %5d - %s is not a valid ELF object
+%s[%d]: is_prelinked - lseek(..., SEEK_END) failed! errno=%d
+%s:%d| ERROR: is_prelinked - lseek(..., SEEK_END) failed! errno=%d
+%s[%d]: is_prelinked - lseek(..., SEEK_SET) failed! errno=%d
+%s:%d| ERROR: is_prelinked - lseek(..., SEEK_SET) failed! errno=%d
+%s:%d| WARNING: Could not read prelink_info_t structure for `%s`
+PRE 
+[ %5d - Prelinked library '%s' requesting base @ 0x%08x ]
+[ %5d - Non-prelinked library '%s' found. ]
+%s[%d]: %5d - No loadable segments found in %s.
+%s:%d| ERROR: %5d - No loadable segments found in %s.
+[ %5d - '%s' (%s) wants base=0x%08x sz=0x%08x ]
+%s[%d]: %5d cannot map prelinked library '%s' at 0x%08x: prelinked libraries unsupported in libandroidloader
+%s:%d| ERROR: %5d cannot map prelinked library '%s' at 0x%08x: prelinked libraries unsupported in libandroidloader
+%s[%d]: %5d mmap of library '%s' failed: %d (%s)
+%s:%d| ERROR: %5d mmap of library '%s' failed: %d (%s)
+%5d mapped library '%s' to pbase %08x (vbase %08x) via kernel allocator.
+%s[%d]: OOPS: %5d cannot map library '%s'. no vspace available.
+%s:%d| ERROR: OOPS: %5d cannot map library '%s'. no vspace available.
+[ %5d allocated memory for %s @ %p (0x%08x) ]
+[ %5d - Begin loading segments for '%s' @ 0x%08x ]
+[ %d - Trying to load segment from '%s' @ 0x%08x (0x%08x). p_vaddr=0x%08x p_offset=0x%08x ]
+%s[%d]: %d failed to map segment from '%s' @ 0x%08x (0x%08x). fd=%d flags=%d p_vaddr=0x%08x p_offset=0x%08x err=%s
+%s:%d| ERROR: %d failed to map segment from '%s' @ 0x%08x (0x%08x). fd=%d flags=%d p_vaddr=0x%08x p_offset=0x%08x err=%s
+[ %5d - Need to extend segment from '%s' @ 0x%08x (0x%08x) ]
+%s[%d]: [ %5d - failed to extend segment from '%s' @ 0x%08x (0x%08x) ]
+%s:%d| ERROR: [ %5d - failed to extend segment from '%s' @ 0x%08x (0x%08x) ]
+[ %5d - Segment from '%s' extended @ 0x%08x (0x%08x)
+[ %5d - Successfully loaded segment from '%s' @ 0x%08x (0x%08x). p_vaddr=0x%08x p_offset=0x%08x
+%s[%d]: %5d - Total length (0x%08x) of mapped segments from '%s' is greater than what was allocated (0x%08x). THIS IS BAD!
+%s:%d| ERROR: %5d - Total length (0x%08x) of mapped segments from '%s' is greater than what was allocated (0x%08x). THIS IS BAD!
+%s[%d]: can't find loaded phdr for "%s"
+%s:%d| ERROR: can't find loaded phdr for "%s"
+%s:%d| ERROR: %5d - Failed to find loaded phdr for '%s'.
+[ %5d - Finish loading segments for '%s' @ 0x%08x. Total memory footprint: 0x%08x bytes ]
+%s[%d]: %5d - read_sections - stat() failed
+%s:%d| ERROR: %5d - read_sections - stat() failed
+%s[%d]: %5d - read_sections - mmap() failed
+%s:%d| ERROR: %5d - read_sections - mmap() failed
+%s[%d]: %5d - %s has too many sections: %d
+%s:%d| ERROR: %5d - %s has too many sections: %d
+%s[%d]: %5d - %s has invalid shstrndx %d
+%s:%d| ERROR: %5d - %s has invalid shstrndx %d
+%s[%d]: %5d - %s has invalid section header address %p
+%s:%d| ERROR: %5d - %s has invalid section header address %p
+.text
+%5d - pid=%d: Library %s loaded at vbase 0x%08x, .text_addr 0x%08x, max addr 0x%08x
+[ %5d '%s' failed to load; attempting to load via basename '%s' ...]
+[ %5d '%s' successfully loaded.]
+[ %5d init_library vbase=0x%08x pbase=0x%08x psz=0x%08x name='%s') ]
+%s[%d]: %5d - Failed to find loaded phdr for '%s'.
+[ %5d linking %s ]
+%s[%d]: %5d missing PT_DYNAMIC?!
+%s:%d| ERROR: %5d missing PT_DYNAMIC?!
+%s[%d]: DT_RELA not supported
+%s:%d| ERROR: DT_RELA not supported
+%s[%d]: %5d DT_RELA not supported
+%s:%d| ERROR: %5d DT_RELA not supported
+%s[%d]: %5d missing essential tables
+%s:%d| ERROR: %5d missing essential tables
+%s[%d]: %5d could not load needed library '%s' for '%s' (%s)
+%s:%d| ERROR: %5d could not load needed library '%s' for '%s' (%s)
+%s[%d]: can't unprotect loadable segments for "%s": %s
+%s:%d| ERROR: can't unprotect loadable segments for "%s": %s
+%s[%d]: can't protect segments for "%s": %s
+%s:%d| ERROR: can't protect segments for "%s": %s
+%s[%d]: can't enable GNU RELRO protection for "%s": %s
+%s:%d| ERROR: can't enable GNU RELRO protection for "%s": %s
+[ %5d Calling preinit_array @ 0x%08x [%d] for '%s' ]
+[ %5d Done calling preinit_array for '%s' ]
+%s[%d]: %5d Shared library '%s' has a preinit_array table @ 0x%08x. This is INVALID.
+%s:%d| ERROR: %5d Shared library '%s' has a preinit_array table @ 0x%08x. This is INVALID.
+[ %5d Calling init_func @ 0x%08x for '%s' ]
+[ %5d Done calling init_func for '%s' ]
+[ %5d Calling init_array @ 0x%08x [%d] for '%s' ]
+[ %5d Done calling init_array for '%s' ]
+%s[%d]: failed to link %s
+%s:%d| ERROR: failed to link %s
+%5d unloading '%s'
+%5d not unprotecting '%s'
+[ %5d Calling fini_array @ 0x%08x [%d] for '%s' ]
+[ %5d Done calling fini_array for '%s' ]
+[ %5d Calling fini_func @ 0x%08x for '%s' ]
+[ %5d Done calling fini_func for '%s' ]
+%5d %s needs to unload %s
+%s:%d| ERROR: %5d %s: could not unload dependent library
+%5d not unloading '%s', decrementing refcount to %d
+%s[%d]: %5d %s: could not unload dependent library
+%s[%d]: %5d could not load preload library '%s' (%s)
+%s:%d| ERROR: %5d could not load preload library '%s' (%s)
+%s[%d]: linker_init called twice
+%s:%d| ERROR: linker_init called twice
+%s[%d]: postinit hook returned nonzero exit code %d
+%s:%d| ERROR: postinit hook returned nonzero exit code %d
+[ android loader initialized ]
+%s:%d| ERROR: %5d '%s' not yet loaded
+%s[%d]: %5d mprotect(%p, %d, R|W) failed: %s
+%s:%d| ERROR: %5d mprotect(%p, %d, R|W) failed: %s
+%s[%d]: %5d mprotect(%p, %d, R|X) failed: %s
+%s:%d| ERROR: %5d mprotect(%p, %d, R|X) failed: %s
+%s[%d]: %5d '%s' not yet loaded
+[ android linker & debugger ]
+%s[%d]: out of memory?
+%s:%d| ERROR: out of memory?
+/system/bin/linker
+%s[%d]: Can't load preloads!
+%s:%d| ERROR: Can't load preloads!
+%s[%d]: %5d multiple PT_DYNAMIC segments found in '%s'. Segment at 0x%08x, previously one found at 0x%08x
+%s:%d| ERROR: %5d multiple PT_DYNAMIC segments found in '%s'. Segment at 0x%08x, previously one found at 0x%08x
+%s[%d]: Can't load segments!
+%s:%d| ERROR: Can't load segments!
+%s[%d]: %s
+%s:%d| ERROR: %s
+%s[%d]: CANNOT LINK EXECUTABLE
+%s:%d| ERROR: CANNOT LINK EXECUTABLE
+[ %5d Ready to execute '%s' @ 0x%08x ]
+%s[%d]: postinit hook cannot be changed after initialization
+%s:%d| ERROR: postinit hook cannot be changed after initialization
+%s[%d]: preloads cannot be changed after initialization
+%s:%d| ERROR: preloads cannot be changed after initialization
+is_qnx_library: stat() failed
+is_qnx_library: file too short
+is_qnx_library: mmap() failed
+is_qnx_library: too many sections %d
+is_qnx_library: invalid shstrndx %d
+is_qnx_library: section header address %p is invalid
+QNX_info
+libdl.so
+GCC: (GNU) 4.6.3
+aeabi
+.shstrtab
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.note
+.init_array
+.fini_array
+.jcr
+.data.rel.ro
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes

@@ -17,7 +17,7 @@
 #include <unistd.h>
 
 #define MAGIC 0x41313144u
-#define OUT "/accounts/devuser/a11art/frame.ppm"
+#define OUT "/accounts/devuser/a11frame.ppm"
 
 static int read_all(int fd, void *buf, size_t len)
 {
@@ -89,13 +89,15 @@ int main(void)
                             }
                             fclose(f);
                             rename(path, OUT);
+                            close(fd);
+                            return 0;
                         }
                     }
                 }
             }
             close(fd);
         }
-        sleep(10);
+        sleep(2);
     }
     return 0;
 }

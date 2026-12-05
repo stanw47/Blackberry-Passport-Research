@@ -3,11 +3,11 @@
 # concurrent starts and the pidin checks prevent duplicate runtimes.
 cd /accounts/devuser/a11art || exit 1
 mkdir -p root/app incoming
-LOCK=/dev/shmem/a11_boot.lock
+LOCK=/accounts/devuser/a11art/a11_boot.lock
 if ! mkdir "$LOCK" 2>/dev/null; then
     exit 0
 fi
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+trap 'rm -rf "$LOCK" 2>/dev/null' EXIT
 if ! pidin ar 2>/dev/null | grep a11dispd | grep -v grep >/dev/null; then
     (A11_HEADLESS=1 ./a11dispd > a11dispd.log 2>&1 &)
     sleep 2

@@ -1,10 +1,10 @@
 /*
- * binder_a11.h — minimal Android 11 binder driver UAPI, 64-bit wire layout.
+ * binder_a11.h ??? minimal Android 11 binder driver UAPI, 64-bit wire layout.
  *
  * This is a redacted copy of the authoritative android11-5.4 kernel UAPI
  * (specimens/a11_binder_uapi.h), retaining ONLY the structures and numbers
  * the QNX resmgr must serve, with BINDER_IPC_32BIT NOT defined (the A11
- * arm32 libbinder does not define it — proof: WRITE_READ = 0xc0306201/48B,
+ * arm32 libbinder does not define it ??? proof: WRITE_READ = 0xc0306201/48B,
  * SET_CONTEXT_MGR_EXT = _IOW size 24, VERSION prod => 8).
  *
  * All values verified 3 ways: UAPI header, libbinder.so disasm (bacon +
@@ -30,7 +30,7 @@ typedef int32_t  __s32;
 typedef uint8_t  __u8;
 
 #define _IOC_SIZE(nr) (((nr) >> _IOC_SIZESHIFT) & ((1 << _IOC_SIZEBITS) - 1))
-typedef pid_t    binder_pid_t;   /* QNX pid_t is int (32-bit) — layout == arm32 */
+typedef pid_t    binder_pid_t;   /* QNX pid_t is int (32-bit) ??? layout == arm32 */
 typedef uid_t    binder_uid_t;   /* QNX uid_t is int (32-bit)             */
 typedef int32_t  binder_pid;
 typedef int32_t  binder_uid;
@@ -71,19 +71,20 @@ typedef int32_t  binder_uid;
 #define BINDER_COMMAND_PROTOCOL 0x04000000UL
 
 enum {
-    BINDER_TYPE_BINDER = 1,
-    BINDER_TYPE_WEAK_BINDER = 2,
-    BINDER_TYPE_HANDLE = 3,
-    BINDER_TYPE_WEAK_HANDLE = 4,
-    BINDER_TYPE_FD = 5,
-    BINDER_TYPE_FDA = 6,
-    BINDER_TYPE_PTR = 7,
-    BINDER_TYPE_CLEAR_BUF = 8,
-    BINDER_TYPE_WEAK_PTR = 9,
-    BINDER_TYPE_REDIRECTION = 10,
+    /* Android 11 bionic UAPI values (B_PACK_CHARS), not 1..N. */
+    BINDER_TYPE_BINDER = 0x73622a85,       /* 's','b','*',0x85 */
+    BINDER_TYPE_WEAK_BINDER = 0x77622a85,  /* 'w','b','*',0x85 */
+    BINDER_TYPE_HANDLE = 0x73682a85,       /* 's','h','*',0x85 */
+    BINDER_TYPE_WEAK_HANDLE = 0x77682a85,  /* 'w','h','*',0x85 */
+    BINDER_TYPE_FD = 0x66642a85,           /* 'f','d','*',0x85 */
+    BINDER_TYPE_FDA = 0x66646185,          /* 'f','d','a',0x85 */
+    BINDER_TYPE_PTR = 0x70742a85,          /* 'p','t','*',0x85 */
+    BINDER_TYPE_CLEAR_BUF = 0x63622a85,    /* 'c','b','*',0x85 */
+    BINDER_TYPE_WEAK_PTR = 0x77742a85,     /* 'w','t','*',0x85 */
+    BINDER_TYPE_REDIRECTION = 0x72656485,  /* 'r','e','d',0x85 */
 };
 
-/* binder object header — common to all flat objects (zero-extended to 8B in kernel infos) */
+/* binder object header ??? common to all flat objects (zero-extended to 8B in kernel infos) */
 struct binder_object_header {
     __u32 type;
 };
@@ -110,7 +111,7 @@ struct binder_fd_object {
     struct binder_object_header hdr;
     __u32 pad_flags;
     union {
-        binder_uintptr_t parent; /* "parent" fd — must be 0 on create */
+        binder_uintptr_t parent; /* "parent" fd ??? must be 0 on create */
         __u32 fd;
     };
     binder_uintptr_t cookie;
@@ -250,11 +251,11 @@ struct binder_frozen_state_info {
     __u32 async_recv;
 };
 
-/* ioctl numbers — these are the EXACT constants libbinder.so passes.
+/* ioctl numbers ??? these are the EXACT constants libbinder.so passes.
    Verified via disasm of bacon (build ce058344) & Passport (89b2606d).    */
 #define BINDER_WRITE_READ              _IOWR('b', 1, struct binder_write_read)
 #define BINDER_SET_IDLE_TIMEOUT        _IOW('b', 3, __u64)
-#define BINDER_SET_MAX_THREADS         _IOW('b', 5, __u64)
+#define BINDER_SET_MAX_THREADS         _IOW('b', 5, __u32)
 #define BINDER_SET_IDLE_PRIORITY       _IOW('b', 6, __s32)
 #define BINDER_SET_CONTEXT_MGR         _IOW('b', 7, __s32)
 #define BINDER_THREAD_EXIT             _IOW('b', 8, __s32)
@@ -267,7 +268,7 @@ struct binder_frozen_state_info {
 #define BINDER_ENABLE_ONEWAY_SPAM_DETECTION _IOW('b', 16, __u32)
 
 #ifndef BC_TRANSACTION
-/* command protocol (BC_) — the exact 32-bit words read from write_buffer.
+/* command protocol (BC_) ??? the exact 32-bit words read from write_buffer.
  * Each is the _IOW('c', nr, struct) / _IO('c', nr) encoding; the "size"
  * field (bits 29:16) tells the driver how many payload bytes follow.
  * Verified via the same _IOC math that yields the binder ioctl constants. */
@@ -297,29 +298,30 @@ enum {
 };
 #endif
 
-/* response protocol (BR_) — exact 32-bit words written into read_buffer. */
+/* response protocol (BR_) ??? exact 32-bit words written into read_buffer. */
 #define BR_ERROR 0x80047200
-#define BR_OK 0x80007201
+#define BR_OK 0x00007201
 #define BR_TRANSACTION_SEC_CTX 0x80487202
 #define BR_TRANSACTION 0x80407202
 #define BR_REPLY 0x80407203
 #define BR_ACQUIRE_RESULT 0x80047204
-#define BR_DEAD_REPLY 0x80007205
-#define BR_TRANSACTION_COMPLETE 0x80007206
+#define BR_DEAD_REPLY 0x00007205
+#define BR_TRANSACTION_COMPLETE 0x00007206
 #define BR_INCREFS 0x80107207
 #define BR_ACQUIRE 0x80107208
 #define BR_RELEASE 0x80107209
 #define BR_DECREFS 0x8010720a
 #define BR_ATTEMPT_ACQUIRE 0x8018720b
-#define BR_NOOP 0x8000720c
-#define BR_SPAWN_LOOPER 0x8000720d
-#define BR_FINISHED 0x8000720e
+#define BR_NOOP 0x0000720c
+#define BR_SPAWN_LOOPER 0x0000720d
+#define BR_FINISHED 0x0000720e
 #define BR_DEAD_BINDER 0x8008720f
 #define BR_CLEAR_DEATH_NOTIFICATION_DONE 0x80087210
-#define BR_FAILED_REPLY 0x80007211
-#define BR_FROZEN_REPLY 0x80007212
-#define BR_ONEWAY_SPAM_SUSPECT 0x80007213
+#define BR_FAILED_REPLY 0x00007211
+#define BR_FROZEN_REPLY 0x00007212
+#define BR_ONEWAY_SPAM_SUSPECT 0x00007213
 #define BR_FROZEN_BINDER 0x80107215
 #define BR_CLEAR_FREEZE_NOTIFICATION_DONE 0x80087216
 
 #endif /* BINDER_A11_H */
+

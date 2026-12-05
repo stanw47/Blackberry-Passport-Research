@@ -61,8 +61,9 @@
 ### BB10 Passport (primary)
 
 **Current unit (replacement board, `BLACKBERRY-E538`)** — bootable and **rooted
-(uid-0)** via the `pathtrust`/`btool` → `__root` ritual; reflashed repeatedly
-from the pre-rooted autoloader (≈3 min per cycle). Two 2026-10-08 results:
+(uid-0)**, now with **AutoRoot v4** (AppWorld DL hijack + C `btool`, persistent
+across reboots), superseding the `pathtrust`/`btool` → `__root` ritual; reflashed
+repeatedly from the pre-rooted autoloader (≈3 min per cycle). Two 2026-10-08 results:
 
 - **Live `ext_csd` read** (`tools/session29-extcsd`): `[170] BOOT_CONFIG_PROT =
   0x00` (not fused), `[173] BOOT_WP = 0x04` = **`B_PWR_WP_EN` — power-on /
@@ -169,6 +170,14 @@ treated as a read-only historical specimen: **no flash writes, ever.**
 
 ## In Progress
 
+- **v4-triggered QNX→Linux handoff (`session75`).** AutoRoot v4 is now the
+  persistence layer: devuser SSH is re-established (Dev Mode +
+  `blackberry-connect`, legacy RSA/hmac/kex), root is reached with
+  `echo <script> | /base/bin/__root`, and v4 `btool` runs
+  `/var/addons/<name>/init/start.sh` as root at boot. The session-59 ring0
+  targets are byte-identical on the v4 kernel, so the plan is: addon boot hook →
+  ring0 → kexec handoff, with Android rootfs on the 29 GB microSD (BB10 remains
+  the boot chain/fallback). See `notes/session75-autoroot-v4-kexec-replan.md`.
 - **No-desolder Android conversion (`session29`).** Phase 0 done (live
   `ext_csd`). Open: where the PBL expects SBL1 in the user area (user-area-boot
   vs boot0-only) — the piece that decides whether `boot0` must be written at
@@ -247,7 +256,7 @@ treated as a read-only historical specimen: **no flash writes, ever.**
 
 | Path | Contents |
 |---|---|
-| `notes/` | Passport session notes (BB10 driver forensics, dumps, EDL, FS_DIRTY; `session22`–`session26` Android prototype: identity/signing, autoloader + root path, hardening + Dirty COW, SELinux policy, vold-payload boot dump; `session27` prototype unlock + kernel-LPE groundwork; `session28` retail RAM-loader wipe + re-root; `session29` user-area-boot experiment spec) |
+| `notes/` | Passport session notes (BB10 driver forensics, dumps, EDL, FS_DIRTY; `session22`–`session26` Android prototype: identity/signing, autoloader + root path, hardening + Dirty COW, SELinux policy, vold-payload boot dump; `session27` prototype unlock + kernel-LPE groundwork; `session28` retail RAM-loader wipe + re-root; `session29` user-area-boot experiment spec; `session75` AutoRoot-v4 kexec replan + verified connection/root procedure) |
 | `recon/bootloaders-imggen/` | the `imggen` prototype-bootloader kit (MSM8974) |
 | `recon/dumps-passport/` | Passport eMMC dumps (`bb0_full.bin`, `os0_8M.bin`, …) |
 | `recon/passport-android-dump/` | prototype `/system` dump (large trees gitignored), root configs, `sepolicy-analysis/policy.cil.gz` |

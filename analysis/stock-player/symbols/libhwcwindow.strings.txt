@@ -1,0 +1,218 @@
+﻿WnO=
+ARf!
+YC)|
+]t]<
+_fini
+__cxa_finalize
+__deregister_frame_info
+__register_frame_info
+_Jv_RegisterClasses
+libslog2.so.1
+_ZN7android5MutexD2Ev
+pthread_mutex_destroy
+_ZN7android5Mutex12report_errorEPKci
+_ZN7android4ListINS_2wpINS_9HWCWindowEEEED2Ev
+_ZN7android7RefBase12weakref_type7decWeakEPKv
+_ZdlPv
+_ZdaPv
+_ZTVN7android4ListINS_2wpINS_9HWCWindowEEEEE
+_ZN7android4ListINS_2wpINS_9HWCWindowEEEED0Ev
+_ZN7android4ListINS_2wpINS_9HWCWindowEEEED1Ev
+_ZN7android9HWCWindowD2Ev
+_ZN7android7String8D1Ev
+_ZN7android7RefBaseD2Ev
+_ZTVN7android9HWCWindowE
+_ZN7android9HWCWindowD0Ev
+_ZN7android9HWCWindowD1Ev
+_ZN7android5Mutex8AutolockC2ERS0_
+pthread_mutex_lock
+_ZN7android5Mutex8AutolockD2Ev
+pthread_mutex_unlock
+_ZN7android9HWCWindow13getWindowNameEP14_screen_windowRNS_7String8E
+screen_get_window_property_cv
+__android_log_print
+_ZN7android7String85setToEPKc
+__stack_chk_fail
+__stack_chk_guard
+_ZN7android9HWCWindow13makeInvisibleEP14_screen_windowP15_screen_context
+screen_set_window_property_iv
+screen_flush_context
+_ZN7android9HWCWindowC2ERNS_7String8E
+_ZN7android7RefBaseC2Ev
+_ZN7android7String8C1ERKS0_
+_ZN7android9HWCWindow13sNextWindowIdE
+_ZN7android9HWCWindow8commit_lEv
+_ZN7android9HWCWindow14setInvisible_lEv
+_ZN7android9HWCWindow11setWindow_lEP14_screen_windowP15_screen_context
+_ZN7android2spINS_9HWCWindowEED2Ev
+_ZNK7android7RefBase9decStrongEPKv
+_ZN7android2spINS_9HWCWindowEEC2ERKS2_
+_ZNK7android7RefBase9incStrongEPKv
+_ZN7android2spINS_9HWCWindowEEaSERKS2_
+_ZNK7android2wpINS_9HWCWindowEE7promoteEv
+_ZN7android7RefBase12weakref_type16attemptIncStrongEPKv
+_ZN7android9HWCWindow12nextWindow_lERNS_4ListINS_2wpIS0_EEE13_ListIteratorIS3_NS4_18NON_CONST_ITERATOREEE
+_ZN7android2spINS_9HWCWindowEEC1ERKS2_
+_ZN7android2spINS_9HWCWindowEED1Ev
+_ZN7android9HWCWindow8sWindowsE
+_ZN7android9HWCWindow13firstWindow_lERNS_4ListINS_2wpIS0_EEE13_ListIteratorIS3_NS4_18NON_CONST_ITERATOREEE
+_ZN7android9HWCWindow6find_lEi
+_ZN7android9HWCWindow6find_lERNS_7String8E
+strcmp
+_ZN7android9HWCWindow19screenWindowCreatedEP14_screen_window
+_ZN7android5Mutex8AutolockC1ERS0_
+_ZN7android7String8C1Ev
+screen_get_window_property_pv
+_ZN7android5Mutex8AutolockD1Ev
+_ZN7android9HWCWindow5sLockE
+_ZN7android9HWCWindow12getHWCWindowERNS_7String8E
+_Znwj
+_ZN7android9HWCWindowC1ERNS_7String8E
+_ZNK7android7RefBase10createWeakEPKv
+_ZN7android7RefBase12weakref_type7incWeakEPKv
+_ZN7android9HWCWindow6commitEv
+_ZN7android9HWCWindow16sGeometryChangedE
+_ZN7android9HWCWindow7prepareEP22hwc_display_contents_1
+_ZN7android9HWCWindow21screenWindowDestroyedEP14_screen_window
+_Znaj
+__aeabi_atexit
+pthread_mutex_init
+_ZN7android5MutexD1Ev
+_ZN7android7RefBase10onFirstRefEv
+_ZN7android7RefBase15onLastStrongRefEPKv
+_ZN7android7RefBase20onIncStrongAttemptedEjPKv
+_ZN7android7RefBase13onLastWeakRefEPKv
+liblog.so
+libutils.so
+libbionic.so
+libm_android.so
+libscreen.so.1
+libm.so.2
+libcpp-ne.so.4
+libc.so.3
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+libhwcwindow.so
+$ORIGIN/../lib
+I(FyD
+K(F2F
+L{D|D
+	HxD
+	H	IxDyD
+`h!F
+5`0Fp
+X@"+h
+H=kF
+JyDzD
+0FiF
+F{D3!
+J3FyDzD
+J#FyDzD
+K}D F1F
+`#a#vcv
+\K]J0
+ =&!jF
+ >JyDzD
+ 9JyDzD
+#j#!
+ 2JyDzD
+j(!#j
+ )JyDzD
+36!B
+ "JyDzD
+JyDzD
+J#iyDzD
+X{h!h
+(FiF
+hF#`
+(F3h
+`{h!h
+(FiF
+hF#`
+(F3h
+ FiF
+#`hF
+ F+h
+ FiF
+#`hF
+ F+h
+'K(J0
+= F_!
+J#FyDzD
+#FyDzD
+*K~D
+ F9F
+(F!F
+(FiF
+!K|D
+X3xC
+0phF
+F^K|D
+,vlv
+BF[i
+0chC
+( #k
+, ck
+0#i(4
+"K#J0
+J+FyDzD
+I FyD
+`h!F
+ F4F
+I(FyD
+I(FyD
+(F!F
+%` F8
+Hh!F
++h#` F8
+Mutex::~Mutex()
+Mutex::lock()
+Mutex::unlock()
+HWCWindow
+create: error getting window id property
+error setting window %p invisible
+Failed to flush context %p
+error setting window rotation property
+error setting window mirror property
+error setting window position
+error setting window size
+error setting window zorder property
+error setting window visible property
+Failed to get SCREEN_PROPERTY_CONTEXT for screen window %p!
+no HWCWindow for screen window %p:[%s]
+!!We were instructed to skip HWCWindow %d [%s] with QNX Window, it will probably look wrong on the display!!
+screen window %p with no HWCWindow destroyed
+Mutex::Mutex()
+GCC: (GNU) 4.6.3
+aeabi
+.shstrtab
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.note
+.init_array
+.fini_array
+.jcr
+.data.rel.ro
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes

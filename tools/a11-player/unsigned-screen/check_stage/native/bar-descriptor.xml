@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<qnx xmlns="http://www.qnx.com/schemas/application/1.0">
+    <id>sys.a11check</id>
+    <name>A11 Check</name>
+    <publisher>A11 Research</publisher>
+    <packageId>gYABgA11CHECK00000000000-ns</packageId>
+    <authorId>gYAAgA11checkauthor000000000</authorId>
+    <platformArchitecture>armle-v7</platformArchitecture>
+    <versionNumber>10.3.3.1</versionNumber>
+    <buildId>1</buildId>
+    <icon><image>icon.png</image></icon>
+    <action>access_shared</action>
+    <action system="true">run_native,permanent,hidden</action>
+    <asset type="qnx/elf" entry="true">sbin/checkapp</asset>
+</qnx>

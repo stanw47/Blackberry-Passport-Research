@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) {
     Get-Content "$a\out\build_probe.log" | Select-String 'error:' -Context 0,1 | Select-Object -First 6 | ForEach-Object { $_.Line; $_.Context.PostContext }
     exit 1
 }
-& "$bin\arm-none-eabi-ld.exe" -pie -z now --allow-shlib-undefined --export-dynamic `
+& "$bin\arm-none-eabi-ld.exe" -pie -z now -z stack-size=0x800000 --allow-shlib-undefined --export-dynamic `
     --dynamic-linker=/usr/lib/ldqnx.so.2 -e _start -o "$a\out\a11artprobe" `
     "$a\out\start_min.o" "$a\out\note.o" "$a\out\a11artprobe.o" `
     -L "$bbt\armle-v7\usr\lib" -l:libscreen.so.1 `

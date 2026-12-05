@@ -387,3 +387,60 @@ DISPLAY: sent frame to a11dispd n=3
 So `nativeReadTouch` → `injectTouch` → `DecorView.dispatchTouchEvent` →
 MapProbe's `TextView.OnTouchListener` works, and the app updates its frame
 in response to touch.  Memory stayed at ~1.21 GB.
+
+## Visible-window limitation
+
+Running `a11dispd` as devuser creates the surface in
+`SCREEN_APPLICATION_CONTEXT`, not the WM context:
+
+```text
+wm context rc=-1 errno=1 (Operation not permitted)
+power context rc=-1 errno=1 (Operation not permitted)
+app context rc=0
+set sensitivity rc=0
+posted 1280x720 rc=0 vis=1
+win vis=1 focus=0 pos=0,0 size=1280,720 z=0
+input: event thread start window=0,0
+```
+
+The window is visible within its context (`vis=1`) and the touch thread is
+running, but `group set z` fails and the window z-order stays 0, so the
+stock navigator may cover it.  The root channel (`/base/bin/__root`) can
+move/copy files and run stock commands, but it cannot execute our
+`a11dispd`/`a11shell` binaries (`Operation not permitted`), including from
+`/tmp`, so it cannot grant a WM context that way.
+
+Visible output therefore needs one of:
+- a navigator/shell integration that gives the A11 surface the foreground
+  app's window group (the `a11shell` approach, which replaces the stock
+  `navigatorshell` for A11 apps), or
+- a child/overlay window under the stock shell's group, or
+- a user decision to permit swapping the stock shell for a dispatcher that
+  keeps the 4.3 shell for 4.3 apps and uses `a11shell` for A11 apps.
+
+The headless path is independently verified and memory-stable; the visible
+window path is not yet proven.
+
+## Stock-shell child window (android.framebuffer)
+
+The stock `navigatorshell` joins the literal window group
+`android.framebuffer`.  With a stock Android card open (the Amazon card,
+`com.amazon.mShop.android`), `a11dispd` can create a `SCREEN_CHILD_WINDOW`
+and join that group without a WM context:
+
+```text
+app context rc=0
+child window rc=0 errno=0
+child position rc=0
+buffers rc=0 errno=0
+join group android.framebuffer rc=0 errno=0
+posted 1280x720 rc=0 vis=1
+win vis=1 focus=0 pos=0,0 size=1280,720 z=1000
+input: event thread start window=0,0
+```
+
+The child surface is now inside the stock shell card, with z-order 1000.
+The A11 runtime is being started against it; the A11Home frame should appear
+inside the card without replacing `navigatorshell`.  The remaining checks
+are that the card remains on top/visible, the A11 frame is actually
+composited, and touch reaches the child `a11dispd` input thread.

@@ -1,0 +1,5 @@
+#!/bin/sh
+export A11_APP=1
+export A11_PORT=4472
+export A11_ZORDER=1000
+exec /apps/sys.a11screen.gYABgA11SCREEN00000000000.ns/native/sbin/a11dispd

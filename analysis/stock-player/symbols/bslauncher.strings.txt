@@ -1,0 +1,700 @@
+﻿/usr/lib/ldqnx.so.2
+O"Q;
+BMD@|
+|j	C
+libpps.so.1
+strcpy
+snprintf
+__stack_chk_guard
+_Tolotab
+_Ctype
+__cxa_finalize
+abort
+__stack_chk_fail
+calloc
+__deregister_frame_info
+strncmp
+memset
+strcmp
+strlen
+__assert
+strchr
+_Jv_RegisterClasses
+__register_frame_info
+free
+pps_decoder_get_int
+pps_decoder_type
+pps_decoder_pop
+pps_decoder_initialize
+pps_decoder_push
+pps_decoder_dump_tree
+pps_decoder_get_string
+pps_decoder_next
+pps_decoder_cleanup
+pps_decoder_flags
+pps_decoder_name
+libslog2.so.1
+strerror
+getpid
+strrchr
+__get_errno_ptr
+pthread_mutex_unlock
+_Stderr
+fwrite
+pthread_mutex_lock
+close
+slog2_register
+slog2_set_verbosity
+vslog2f
+libc.so.3
+main
+ConnectClientInfo
+atoi
+geteuid
+pathmgr_unlink
+posix_spawnattr_init
+strtoul
+pathmgr_link
+exit
+_preinit_array
+strpbrk
+pthread_cond_wait
+fopen
+sigaddset
+kill
+umask
+errno
+chmod
+strstr
+fcntl
+getopt
+sleep
+strdup
+getuid
+_fini_array
+setuid
+TimerSettime
+chdir
+devctl
+mkdir
+read
+closedir
+TimerDestroy
+pathmgr_symlink
+fchown
+procmgr_ability
+TimerCreate
+pthread_mutex_init
+__progname
+fflush
+MsgReply
+sigemptyset
+getegid
+delay
+posix_spawnattr_setcred
+opendir
+_init_array
+posix_spawnattr_setxflags
+posix_spawnattr_setpgroup
+posix_spawn
+_init_libc
+MsgReceive
+MsgError
+pthread_cond_signal
+pthread_create
+stat
+procmgr_event_notify_add
+optarg
+ionotify
+getgid
+setgid
+ChannelCreate
+clock_gettime
+__stackavail
+ConnectAttach
+posix_spawnattr_setsigmask
+waitpid
+fileno
+readdir
+pthread_cond_init
+posix_spawnattr_setschedparam
+procmgr_daemon
+_amblksiz
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+queue_get
+terminate
+L{D|D
+	HxD
+	H	IxDyD
+x`9`8h
+x`9`;h\i;h
+	K{D
+h[h;a
+h;a;i
+h{a{i
+x`9`;hO
+F{a{h
+{h[mO
+8iyi
+h;a;i
+~K{D
+xhzJzD
+xhuJzD
+xhpJzD
+xhkJzD
+FfK{D
+Cxh\IyD
+FXK{D
+CxhNIyD
+CxhIIyD
+FFK{D
+FBK{D
+F{b{h
+{hYm{j
+Cxh8IyD
+F4K{D
+F0K{D
+F;b{h
+{hYm;jo
+@xh%IyD
+ K{D
+t4;F
+jK{D
+/K{D:F
+'K{D
+x`{h
+`z`;`
+;n[h{f
+h{f{n
+h;f;n
+PK{D
+{h[i
+;hZi
+nZb{h
+nZa{h[h
+x`9`{h
+h1IyD
+	JzD
+x`9`;h
+cK{D
+_K{D
+j{`%L|D%K
+h{a{h
+#K{D
+F"K{D
+!K{D
+x`AL|DAK
+hAK{DZ`@K{DO
+`?K{DO
+r=K{D=JzD
+`=K{DO
+a;K{D;JzDZa;K{DO
+a9K{D
+F9K{D
+4K{D
+0K{DO
+-K{D
+(K{DZh{h
+#K{D
+h#JzD
+K{D[h
+JzDRi
+TL|D
+D:{D
+H)zD
+<(zD
+|7{D
+p7{D
+,7{D
+(7{D
+X&zD
+d%zD
+P4{D
+($zD
+^JzD
+{h[l
+x`9`O
+%K{D
+{hZj
+	K{D
+h{a{h
+j{hZb{hZj{h
+a{hO
+c{hO
+`z`;`
+h{a{i
+rzh{iZ`8h
+x`9`WL|DWK
+a{h[h;bO
+;h{bO
+AJzD
+i{c{h
+-K{D
+x`{h
+x`9`;h
+`AM}DAK
+YA3JzD
+x`9`TL|DTK
+h{b{h
+F;a;i
+{axiO
+a/K{D
+$JzD
+F;b;j
+x`xhO
+`z`O
+h[h{a]
+!JzD
+h{a{i
+{`{h
+x`9`8h
+F{a{i
+hZi{i
+x`9`{h
+xh9h
+x`9`O
+`;h#
+C;`{h
+hZi;h
+x`9`{h
+;h[i
+x`9`;h[i
+" ;hZ`{h
+L|D{hO
+ {hO
+e{hO
+e{hO
+Ze{hO
+FPK{D
+F{a{i
+F{hZd;
+F;a;i
+x`{h
+x`9`{h
+{h:h
+{h[o:h
+`{h:hZg{h
+x`xhO
+x`{h
+{h[j
+x`{h
+pGT>
+`z`O
+k{a)
+kziRi
+h{a{i
+`dM}DdK
+5K{D
+%JzD
+x`9`
+m{h[m
+xh9h
+xh9h
+m{h[m
+xh9h
+x`{h
+`z`;`{h
+{h:h
+{izh
+cxiO
+h{a{i
+x`9`{h
+{iZh{h
+{izhZ`
+h{a{i
+F{a{i
+{izhZ`
+x`9`{h
+x`9`{h
+MK{D
+LK{D
+KK{D
+JK{D
+IK{D
+HK{D
+{h[j
+EK{D
+EK{Dzh
+>JzD
+=JzD
+9JzD
+8JzDxh
+*JzD
+{h[j
+"K{Dzh
+{h[h
+xa9a
+`;n{`
+4{D;b
+4{D{b
+T4{D
+kzhZb
+F;d;l
+F{d{l
+5 xi
+qK{D
+8ijK{D
+;kxi
+JK{D
+2JzD
+hwK{D
+hjK{D
+cJzD
+BJzD
+*JzD
+x`9`{h
+x`{h[h
+xhyi
+nJzD
+EK{D
+/JzD
+aqK{D
+gJzD
+;f;n
+h{fxn
+T4{D
+<$zD
+ $zD
+qK{D
+eK{D
+NK{D
+BK{D
+,K{D
+ K{D
+hyhO
+D7{D
+05{D
+`4{D
+awK{D
+cK{D
+NK{D
+BK{D
+$JzD
+x`9`6L|D6K
+h{e5K{D
+c4K{D;d;h{dO
+`ZL|DZK
+T4;F
+aMK{D
+a@K{D
+.JzD
+=JzD
+xa9a
+h{b{i
+zK{D
+F;b;j
+nK{D
+_K{D
+/K{D
+"K{D
+`z`O
+h{io
+`z`;`
+K{D;a+
+K{D;a'
+K{D;a#
+K{D;a
+iK{D
+ 0p+
+aK{D
+`K{Dzh
+h]JzD
+hXK{D
+ 0p+
+hQK{D
+hLK{D
+ 0p+
+hEK{D
+ 0c+
+h>K{D
+7K{D
+ 0p+
+h/K{D
+ 0c+
+h(K{D
+!K{D
+,T}D
+F#`;F
+jJzD
+hbK{D
+YJzD
+hPK{D
+hFK{D
+h<K{D
+h2K{D
+h(K{D
+{PII_REMOVED}
+Returning ENXIO to client pid=%d, uid:gid=%d:%d waiting for %s
+Timeout waiting for %s..%s to attach to its service paths (Failed to launch? Crashed? Timeout too short?)
+Received cmd '%s'
+debug
+/print
+/verbose
+ondemand_mask=    0x%08x
+autostart_mask=   0x%08x
+system_state_mask=0x%08x
+OVERRIDES
+runmask override=0x%08x, name=%s
+LOADED SERVICES
+autostart
+Command: autostart
+ondemand
+add_ondemand_mask=
+add_autostart_mask=
+add_system_mask=
+setmask=
+system_state
+clr_system_mask=
+clrmask=
+Bad command
+Service running: %s..%s is now up and attached to service paths
+  csm path: chmod %c %s %o
+decode - fchmod on CSM object failed: path=%s, perms=%o, errno=%d(%s)
+Connecting client pid=%d, uid:gid=%d:%d waitlisted on %s for %s..%s
+Message %d
+Invalid handle passed back from client %p
+Pulse %d %x
+Out of memory queuing pulse %d
+Invalid pulse %d
+Dequeue %d
+Starting service ondemand %s..%s (%s/%s accessed by pid=%d, uid:gid=%d:%d)
+Waitlisting client pid=%d, uid:gid=%d:%d
+Connecting client pid=%d, uid:gid=%d:%d opening on %s/%s
+Invalid queue cmd %d
+NULL != fmt
+../../log.c
+buffer_no < SLOG2_BUF_NUMBER
+bsl-register
+bsl-intercept
+Error registering slogger2 buffer!
+Start of %s buffer
+log_msg
+/dev/bslauncher
+bslauncher is already running: exiting without making waves
+Unable to open %s: %s
+bslauncher logs have moved to slog2: consult 'slog2info -b bslauncher' instead
+procmgr_daemon() failed: %s
+Unable to attach channel: %s
+Unable to attach connection: %s
+Opened %s
+Opened %s (pid %d)
+/pps/services/launcher/control?wait
+/pps/services/launcher/control
+Unable to add procmgr event: %s
+Attach %s
+Failed reading %s: %s
+Failed reading %s: config file is larger than %d bytes
+pthread_create() failed: %s
+rcvid == -1: %s
+Msg %d from %d
+pid %d send a message > %d bytes
+Unable to set procmgr_ability: %s
+Shutdown signo %d
+  %d %s %s %s
+Unable to create a timer: %s
+timeout=%d
+path %s
+  authman %s returned %x
+/proc/mount/%s
+path2pid: can't opendir - errno=%d, path=%s
+Missing path=%s for %s..%s
+Path %s should be owned by pid %d not %d
+/pps/system/bslauncher?delta
+/pps/system/navigator/control
+/dev/authman
+/services
+/pps
+none
+a:bc:d:l:p:U:o:r:svt:
+/enterprise
+Removing %s..%s (pid %d)
+Removal of %s..%s was not found in service list
+Unable to read %s: %s
+Reading service config from %s
+Autostarting service %s..%s
+Changing %s mask from 0x%08x to 0x%08x
+Adding runmask override: 0x%08x %s
+Unable to alloc runmask override for service %s
+Removing runmask override: %s..%s
+UNATTACHED
+READY
+STARTING
+SHUTDOWN
+AUTHFAIL
+UNKNOWN
+%s %10s RM=0x%08x(0x%08x) FL=%s%s(0x%02x) T=%02ds %s..%s
+    caps='%s', cmd='%s'
+    Mount T=%c path='%s'
+Unable to alloc %d bytes for service %s..%s: %s
+Unable to strdup bytes for service name and entry %s..%s
+Error descending into service configuration for %s, skipping
+flags
+runmask
+timeout
+caps
+Invalid config: packaged services cannot specify cmd or caps (%s..%s)
+Invalid config: system service must provide a command path (%s..%s)
+Unable to strdup bytes for service cmd or caps %s..%s
+.entr
+%s: Unable to determine UID/GID
+path
+Skipping service %s..%s: has no valid service path
+Replacing %s (pid %d)
+Missing ..<entrypoint> in name "%s"
+Missing runmask in name "%s"
+Attempting removal of %s..%s
+%s: not permitted to register type %c (%s)
+%s: not permitted to register in scope %c (%s)
+Enabling ondemand launch for %s..%s
+  attaching %c %d %d %s
+/usr/lib/appserv%s
+service_attach - pathmgr_symlink(%s, %s) failed: errno=%d(%s)
+service_attach - service_pps_mkpath failed: errno=%d(%s)
+service_attach - pathmgr_link(%s,...) failed: errno=%d(%s)
+service_attach - fchown failed: errno=%d(%s)
+Detaching %s..%s (pid %d)
+Killing %s (pid %d)
+Unlink %s -> %s
+service_pps_mkpath - alloca(%d) failed, errno=%d(%s)
+%s?server
+service_pps_mkpath - bad mount path (not absolute) %s
+  mkdir %d %d %s
+service_pps_mkpath - mkdir(%s,0775) failed, errno=%d(%s)
+service_pps_mkpath - chown(%s,%d,%d) failed, errno=%d(%s)
+service_pps_mkpath - stat(%s) failed, errno=%d(%s)
+service_pps_mkpath - %s is not a directory, errno=%d(%s)
+service_pps_mkpath - failed on %s, errno=%d(%s)
+  touch %d %d %o %s
+service_pps_mkpath - open failed on %s, errno=%d(%s)
+bslauncher uid=%d,gid=%d,euid=%d,egid=%d
+service_pps_mkpath - chmod failed on %s, errno=%d(%s)
+service_pps_mkpath - chown failed on %s, errno=%d(%s)
+service_start: service is already up (%s..%s)
+service_start: service is already starting (%s..%s)
+service_start: service not ready to start: state %d (%s..%s)
+service_start: pathmgr_link failed, errno=%d(%s)
+service_start: pathmgr_link mop->path=%s, gop->chid=%d, mop=0x%p, flags=0x%08x
+service_start: fchown failed, errno=%d(%s)
+enterprise
+personal
+defapp ext %s %s single %d %d %s sys sys 0 %s
+Authman returned %x (%s)
+%s/%s
+service_start: Error building chdir buffer
+service_start: Chdir failed to %s: %s
+_SERVICEPATH=%s %s
+service_start: Error building cmd buffer
+service_start: error setting timer for %s..%s
+  start %s
+msg::launchService
+dat::%s,%s,entry=%s
+service_start: error constructing launchService(%s,%s) message
+  sending launch request to navigator %s..%s
+Launch of "%s" failed: %s
+/bin/sh
+%s/apps/%s
+Unable to stat %s: %s
+Out of memory saving path %s
+service_path_parse: invalid parameters
+service_path_parse: invalid bracket format (%s)
+service_path_parse: no type character (%s)
+service_path_parse: error parsing permission mode (%s)
+service_path_parse: misplaced bracket (%s)
+service_path_parse: no name provided (%s)
+service_path_fixups: permissions %o being normalized to %o
+/pps/services
+/sys/csm
+/dev
+%s/apps/%s/public/lib/%s
+%s: invalid path type flag (%c) for path %s
+%s: unexpected non-absolute path with absolute scope (%s)
+-enterprise
+/pps/accounts/1000%s/appserv/%s/%s
+%s/accounts/1000/appserv/%s%s/%s
+%s%s/%s
+%s/phoneline/%s
+%s%s/phoneline/%s
+%s: invalid type (%c) specified for phoneline scope (%s)
+%s/vpnextensions/%s
+%s%s/vpnextensions/%s
+%s: invalid type (%c) specified for vpnextensions scope (%s)
+%s: invalid scope for path (%s)
+msg::service_check
+id::bslauncher
+dat::%s,%s,%s,%s,%s,%s,%s,%s
+_sys_run_service
+_sys_register_absolute_servicepath
+_sys_register_global_servicepath
+_sys_register_phoneline_servicepath
+_sys_register_vpnextensions_servicepath
+_sys_register_library_servicepath
+Name or entry too long, skipping %s..%s
+Error writing to launcher (errno=%d), skipping %s..%s
+Error reading from launcher (errno=%d), skipping %s..%s
+err::
+dat::
+Error response from launcher (errno=%d), skipping %s..%s
+adding service_check runmask bits=0x%08x, new runmask=0x%08x %s..%s
+_sys_run_service,
+Service does not hold _sys_run_service, skipping %s..%s
+_sys_register_absolute_servicepath,
+_sys_register_global_servicepath,
+_sys_register_phoneline_servicepath,
+_sys_register_vpnextensions_servicepath,
+_sys_register_library_servicepath,
+%s: unknown scope identifier (%c)
+GCC: (GNU) 4.6.3
+aeabi
+NAME=bslauncher
+DESCRIPTION=Servce Starter
+DATE=2015/09/25-19:32:35-EDT
+STATE=prod
+HOST=br515cnc
+USER=production
+TAGID=18814472
+%C - Start background services on demand
+%C	[options]
+Options:
+ -a path     Authman path. Default: /dev/authman
+ -b          Don't run in background.
+ -c config   A file in pps format to load system services. Don't forget @name at the top.
+ -d dir      Set chdir to dir/servicename where servicename taken from pps file. Default: /
+ -l logfile  A file to log actions taken with their time in sec since we started.
+ -p mount    The mount point of pps. Use "none" to disable. Default: /pps
+ -U uid:gid  Downgrade from root to the specified uid and gid
+ -o ondemand_mask   Initial ondemand execution mask (default = 1)
+ -r mask     Initial autostart and ondemand execution masks (defaults are 0 and 1 respectively)
+ -s          All service autostarts allowed (default: 0)
+ -v          Be verbose. Increase the number of v's to increase verbosity.
+.shstrtab
+.interp
+.note
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.text
+.rodata
+.eh_frame
+.init_array
+.fini_array
+.jcr
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes
+QNX_info
+QNX_usage

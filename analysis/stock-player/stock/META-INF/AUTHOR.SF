@@ -1,0 +1,4455 @@
+Signature-Version: 1.0
+SHA-512-Digest-Manifest-Main-Attributes: LtDURHstaMttZU21stlPstnC7frRP
+ zoH8N8os8894Zu7R35JTABdg4PvyHP6Jno3f3TMQMiR_9NViCwEpr9xiQ
+SHA-512-Digest-Manifest: lleGx5k1bcpo5mOjkNY_Kl4oOw2aDiquICw2tTyDBko2D
+ FGwiYkzUWMzd6bpsFi3bB6ZBvvMe3qpixUUBqiGZA
+Created-By: 1.0 (RIM BarSigner Tool)
+
+Name: native/system/fonts/NotoSansMalayalamUI-Regular.ttf
+SHA-512-Digest: N67rffEGV52BhkDVJWGIWcxQlqJY6hYCG9y4w9ARljU6elI6ZXnDx-
+ tRdCWgCy9D6DjBJocElR1ojyElFJK0_w
+
+Name: native/system/app/BackupRestoreConfirmation.odex
+SHA-512-Digest: H3lLRfmwJwZDCrBJA4z0A-CBhvoN4WSauV8XcrkCsLtiE2HG4QqmiI
+ eqaVfG7hFY4UiPEz4AlfhWyOc0tv6qiw
+
+Name: native/system/etc/permissions/android.hardware.telephony.gsm.xml
+SHA-512-Digest: iUpPVL32Miw1lTp07TPy12LrUp0lJjS3ycXIUxbiPdbktxszR33cJK
+ 33Tx8l5mfmCalktwAc_SVM4K4y2MVIZw
+
+Name: native/system/lib/libFFTEm.so
+SHA-512-Digest: 1ie0LPjegd2RQnxxkHRLXZeQjQWECOrrVzT_L91fUaD0Cm4vwEcSl6
+ -bj10A5pLEMJeyDOuql71tCbA4Pfk1Lw
+
+Name: native/system/lib/libicui18n_android.so
+SHA-512-Digest: whmyHGeoweuJyIB_Lj-rrLPWUnzaHWZ2wD8IwLhvMNUd14LXXBN3Lx
+ 5v9csxCvB_wmXHduzP9Lnwhibqwxh7QA
+
+Name: native/system/app/Bluetooth.apk
+SHA-512-Digest: 7JdNVrYef1-X5M1xjC_uZT1vuslM9REylkrvNN-nNfO8nDpriWG3pn
+ ARtsg7AMsWVVr5XjAhp2qlAFLXibWR5Q
+
+Name: native/system/lib/libRSDriver.so
+SHA-512-Digest: wR-FoosclMq-IQz-Z5lE4W4j90A_a4ZFP5QdtO5b4M8jOegdf6Sbpn
+ NfP08-FdMqjO4rMHE-M-F6mZjIIhY48Q
+
+Name: native/system/tts/lang_pico/it-IT_ta.bin
+SHA-512-Digest: Wu7DQnzpAWRjYOYvo3xpIwxbZE375EN-L4X1B0l2Kxr0UAqPAL_R9Q
+ HTAB5uGlsfrn2oURbaYLavp366xFh2Vw
+
+Name: native/system/app/MagicSmokeWallpapers.odex
+SHA-512-Digest: C6MNXH5LcgKlOonkH4flER7H29LXGV_Gkii3g0Z59xDdor_CHiBA58
+ 5hzNa-YN26Pf5B_r0faMf91nulbwN-Uw
+
+Name: native/system/media/audio/notifications/moonbeam.ogg
+SHA-512-Digest: mKLkavxCsfXaH1gIAX_ndaZ_IjqRJaD7ehVDvHO0dFftyq0BpcOlpp
+ vrrU2w5Xjdv0VcvzOjq3Gdd8Xc5qIhKQ
+
+Name: native/system/etc/security/cacerts/cert_D69B561148F01C77C54578C1
+ 0926DF5B856976AD.pem
+SHA-512-Digest: 9z48pY-02EG1F0uGsjjkzURGvdF2gjyAOLm6qByGtsrYPjmlHu05SU
+ xq2BfbT9HfDkyIIgcTQg283UZbsAz_YA
+
+Name: native/system/lib/libvideoeditorplayer.so
+SHA-512-Digest: 5oM-CNd1FnvRO3VatQQ0jmi5mQKMza2Q1zrUb-QpOkKesmlLfLGoZ4
+ v4xu5gfnyKMIqTKsJW_F8hiasN-HZUjA
+
+Name: native/system/etc/security/cacerts/f081611a.0
+SHA-512-Digest: BOsay23JJyu5stG7mH_9MnnDN_iJUWfgjxJ6S3aelXpYq06FgPJWax
+ idMVdoHu3rSbIlBxZDUtW7rSkyAVv9Cg
+
+Name: native/system/app/MusicFX.odex
+SHA-512-Digest: WgZ3i-7jtBRNZWthD5VEZgFAZjJocsZr9IPQf1LMCahcLMBLC7L5Em
+ 7FQAmuPiNW9vgLnOnjhkLLRgZb3e6wXg
+
+Name: native/system/media/audio/ringtones/Pegasus.ogg
+SHA-512-Digest: PuI11KUMT9Ci1HWR9p4Or5ML2itIDld6zGZk_HJLXlSGB5CI2FT-AH
+ h-DdNGsOLTZ78_9oaW2Sqa2vlPxzAFUw
+
+Name: native/system/app/TelephonyProvider.apk
+SHA-512-Digest: Sa-3BeWyYvXi_jll6xaIx25K4KOnsc8CUpZzCTJ5n8Ub7vKD4MmFcP
+ xlvQrcq2ZuX0LxLOq67EEfbyhb78ihUw
+
+Name: native/system/media/audio/ringtones/UrsaMinor.ogg
+SHA-512-Digest: 6q-ylmhwIwcCnlEAnuUZZCPsjY5tEf-oQUjkj4h7OGI0uA8P9ARI--
+ Lc2mJkQvLbQLoGDLA1AyW7SoplHxyaXQ
+
+Name: native/system/fonts/DroidSerif-Bold.ttf
+SHA-512-Digest: 0Tfks9Nfyba56s6D9-YIyUqWCUgyfF9ooMOoo5G9P1B5wOZS7FgzyD
+ dXf4ZAZJ4s0LcXgtuTj4D5Moxs6Wgf3A
+
+Name: native/system/app/DefaultContainerService.apk
+SHA-512-Digest: 8QTHpfN1Vib1aZDzz5VRkUUpdkl6Py8QhxiV3UufRMMC4I7Bm8ktCv
+ AutpWbp4rgRjwxpTWqe5y7BvAm42FOqg
+
+Name: native/system/lib/hw/local_time.default.so
+SHA-512-Digest: GUbJ1BixC7rHmtvfDXnDrfWwMeKw_QNIN77EZ3nlpIj8LWd9n93E7Y
+ MFs9WVA7JK3IVVKn6OkHuRKp4RAjM_cw
+
+Name: native/system/app/PackageInstaller.apk
+SHA-512-Digest: rZ4Vj6Jy6bZ_C1D1iO7TKyMtU725xR1yMlW-8WB9_JGqjz03eRLhqD
+ TKqCB8jn_aZk_6kSjBWetrFxie3DHjNw
+
+Name: native/images/bucket_10/ic_left.png
+SHA-512-Digest: uwYA0uzMM1-kFY-k15w763BUnTDcqJ2jcRQJw7ZhReXnsebWPjLT8a
+ D66BzIJHdbblbDz1YkWoBEsn-WS9XXRQ
+
+Name: native/system/media/audio/ringtones/Scarabaeus.ogg
+SHA-512-Digest: WIEvTRfe4dBXdPlN-RTY9sEdybdJXYposhbTM4xIi5o8HY8YN4s_a_
+ pyuM5u7h_D8cKO5m4ekC9E29q1tdtZ_A
+
+Name: native/system/app/DrmProvider.apk
+SHA-512-Digest: ETQQ6zmjzu34Nxv4GrTzCtyFXrPC5wKC4a7jHy945P9EHAvzujq8Qa
+ SzKrGeBAWN5yXpiNaouRolkZGsx1rZqw
+
+Name: native/system/etc/security/cacerts/cert_31F1FD68226320EEC63B3F9D
+ EA4A3E537C7C3917.pem
+SHA-512-Digest: oieVls2saF-CwTuieHNax4cLwtAwat56H-uskYDKoALgBGJz8Lya12
+ VCHWl0Q09XUbCXQvdtqGuJnMZBsVn9TQ
+
+Name: native/system/etc/security/cacerts/442adcac.0
+SHA-512-Digest: cSoEepoS4FYSfLWB4QUA71-plwng0cQZNh5K1NM15MOkHm_crdHu6D
+ h5pMrdvJMiyR2vBbUE5Hzk5WveUKOWTg
+
+Name: native/system/etc/security/cacerts/cert_3679CA35668772304D30A5FB
+ 873B0FA77BB70D54.pem
+SHA-512-Digest: wAl8RF05bwTjr5pO3oUj8xcI9AelsAJszCfBQimE2NjT_hFDxy7fAy
+ DjopYb6zq2OkVataFjFMW4grYd8_PUEQ
+
+Name: native/system/bin/start
+SHA-512-Digest: NDdmxeCuuGk4RiBBjtIMRtPlBZ6_gJlGV-X5XSdMPkRef-o9C-sln4
+ MRF0DZPE4oQE0encOz8PKUoDVjSnWixg
+
+Name: native/splash-portrait.png
+SHA-512-Digest: cR7ROrjzgDjZLkhVfF2k0jBixJS5XI_Q8fjjAvgcV0W3wasU2PvcLf
+ OMp6C7D_tNVxzq06MYX6uM1f9OoNEudw
+
+Name: native/system/lib/libctest.so
+SHA-512-Digest: YKJTNKkMcpwAdcneO9jHGSPtSDv18XuewqLbiM5XiZnuusT3O7JC-C
+ --JRsGHPNczos5hm3AN01kE4bA-PrB5A
+
+Name: native/system/lib/libGLESv3.so
+SHA-512-Digest: 7AEG9eQihHJQYoB59kp1B107vWFBx_q9cH9HDhMa_nA9DK7JjI211X
+ R_6ojpPl26_Xl_TWCAfEWKz1yxzqrNHA
+
+Name: native/system/etc/security/cacerts/cert_91C6D6EE3E8AC86384E548C2
+ 99295C756C817B81.pem
+SHA-512-Digest: HQWvWuTC8Ndaq21KIxGL9yYLSbLSbpbbOcRKhFgc5ihsjvOhfVsPcT
+ B-EuhalEVVYj0wmiWCbgh4IiADw0sdSQ
+
+Name: native/system/media/audio/ringtones/Lyra.ogg
+SHA-512-Digest: VNLincKaeiKlLTsAoMFJtDhk7Sqe6kZ5JNKjfrJ1VHTAIcpWyXhuPI
+ 1XHeG7JIPURtH7tZtVvjQfVdRz-lW-bQ
+
+Name: native/system/app/SoundRecorder.apk
+SHA-512-Digest: is2GQOwmk1XF4Gc2wzJANU8MVqY6VkQFeyb0NL3hKkPA7NcCBHSII4
+ UWCDgzm9wF2EqyRvwPODaxkzId1ZP_Pw
+
+Name: native/images/bucket_12/ic_left.png
+SHA-512-Digest: prg_oIU-wKmUk5GbPgjnHRO46BIIcyBd_XmtqsRpj3C1rWDJHC1K3o
+ IL4RVeDnxRwV8Uc7PdE2PcIkmdiIDGQw
+
+Name: native/system/bin/rild
+SHA-512-Digest: El5Xm0Igonf4PMigS1YxYhdFh3sUC71qJAZOlxPjG9zAFyeUiRaVvF
+ qoRQrcSXBGdCPWj5IPbsbEo3pn4vSAug
+
+Name: native/system/lib/libGLES_trace.so
+SHA-512-Digest: SBC5W7z1Eq91OM7mpSCr3uScmh73fp5LXiedmVncKufDb7Wxq4bb0S
+ wWR-61txzGPLy3GCMm4BLwS1jY_pMusw
+
+Name: native/system/app/GSF.apk
+SHA-512-Digest: r-vcacqqgwjZU27Ujv-2JMdfP0yE0xlpi1ZqIaiXVeXRBcZQnetrcG
+ 7DVWivziS2QbRKB56pUHmd1ZXqDSy4lw
+
+Name: native/images/bucket_10/core_textselection_fcc_base.png
+SHA-512-Digest: stdmcwFKk9LR8wb4Xzjry9aCbgRyNgR_d4e3nL7wD9oldeRKfL8ZM_
+ me4O332AE5prFrQzdimDlqv5L5uuHLHA
+
+Name: native/system/media/audio/notifications/Highwire.ogg
+SHA-512-Digest: GwC3Dnvtap74EozSFXD6TaOY0uZaZqX-5z5ZcrfY6MlsrlQkBDvHJG
+ rj7thkyblPL-4v_ZtjUww3jEvb9Xub7A
+
+Name: native/system/app/HTMLViewer.apk
+SHA-512-Digest: 2xeoGwO-DFm15_YTkbgM2ylPEljAhkK_YDQAqMugDIak3nDc9lwPsF
+ 8fk7TJW4f6e1NvrrZdNbJ_pjjv0h4xPQ
+
+Name: native/system/lib/libsurfaceflinger.so
+SHA-512-Digest: IKS8XysKshRY3fI6KuUvKmSIEkPwqeFiqvbY4th38Oks36nGwb94Q6
+ uhrlD_Wri3lP80G_dStGZYCi9bvzhXWQ
+
+Name: native/system/lib/libLLVM.so
+SHA-512-Digest: b7ZgwxkZYE8KUBHXkl1kWaJXVTeies8woO8CLusVNYz6n6C1T-Sphx
+ mt2XLHV_XhBIOAmhbpXiSPZfNMCnSqsA
+
+Name: native/system/framework/framework.jar
+SHA-512-Digest: v0hQqXvKipyAjGcVVKQn1VMP3S1TuQovQTX3gmQz-w0raHMr1D214X
+ cK7x7kpRDCwjhKTpo8Zxw2fvNFzYW6JQ
+
+Name: native/system/etc/security/cacerts/cert_B172B1A56D95F91FE50287E1
+ 4D37EA6A4463768A.pem
+SHA-512-Digest: EG57vOoz3Q1AiaaQ6hi8WZYkRMdmMGMVDQ5d-RgeRD3UNQOWTMRDFP
+ MKA5rBEA57d9NUwNhSC6-0nXOBi13L-Q
+
+Name: native/system/etc/security/cacerts/76faf6c0.0
+SHA-512-Digest: hYamNcwvE3h-vsnoyIH7CW1KlYPa8UaOlLidXC3oc9U3joC3XP38mu
+ nE_a4rrtNTYnP4lUE9sqtsRAbzxQAcsQ
+
+Name: native/system/etc/security/cacerts/b727005e.0
+SHA-512-Digest: RWdmMpI95Xdh0t4_smbh0UACOP1-nYzo_40lm4EbNRJENftlBVRO_Y
+ laJ5G0lFPLfbtt_D8EH_PbGw60OrzGAA
+
+Name: native/system/media/audio/ringtones/World.ogg
+SHA-512-Digest: _jQlSv1LWbAplZJFB8wraKPt6q_1dDTlNtvksTylATmZBWYfTFMQrB
+ EI0SjvcHidmkcPrfXp9unJNU2CmxyUgw
+
+Name: native/system/framework/input.jar
+SHA-512-Digest: TiMfn46VSFNyHjKMsVdY0gnzOdZLawLE8FZ7VAeEM9uHkae2_cesHJ
+ Wa1gS9HrbL0yAiqYpO-dQSIURduhQ-1A
+
+Name: native/system/etc/security/cacerts/1ec4d31a.0
+SHA-512-Digest: GL45Cm-rk7ksFXwzQY0SUpgPkPxfHZkSu2iflDCmlaatdciKDETHg9
+ t7Hf7AkhHbLwAZ9MjscL0HSOsErXh1iw
+
+Name: native/system/app/NativeContactPicker.apk
+SHA-512-Digest: ECGbr0ngWrcRgmjxQc-Qhbww-eeJXIRag7u9-x8IsAPC4aSYeY-ji3
+ KAUolkazqms0BzOI6N8njWkH6gbE8S-w
+
+Name: native/system/fonts/AndroidClock_Solid.ttf
+SHA-512-Digest: YHlbSTZPjGuPqhno_iJI11cRWqZSOaL0qhphJSRuS5AGAYQ2wTWr_k
+ lR11efR7oCsnDx5DK1EAMmrODSBL5h7Q
+
+Name: native/system/etc/security/cacerts/cert_85A408C09C193E5D51587DCD
+ D61330FD8CDE37BF.pem
+SHA-512-Digest: l0rrCqunBiCblht4vuDedWdzea3QbvvzYJ4QB9MmfP5-5krQYaPdv7
+ aFWfumjlwl8vH28NHsPsuoyrpIDV7mHw
+
+Name: native/system/etc/permissions/handheld_core_hardware.xml
+SHA-512-Digest: 4oUb29hRyWIBwDg8NPfoG3aPiioE8eTdmdQvcQfOAMhzJugpG64qwW
+ LU7NvWSOEjGuE3cKlOBxIYPR63sQF_IQ
+
+Name: native/system/lib/libjni_BlackBerryIME.so
+SHA-512-Digest: m42fxIa4igqDR4zb6dXIL3_PqEjoHqF88eavmiQGRF4TbrsBIEAwhk
+ VV8JAmvygSAXaAHaE6rSPeHYsZwxoTWg
+
+Name: native/system/framework/requestsync.jar
+SHA-512-Digest: k0ygcvPBu06inTMkYE7xXjbO7rdF-5mBuiWIuOplrPPo5Yvi83Jprs
+ yISJbjLLP7lv_mg7oX5Pfa5rVa5Q_FFg
+
+Name: native/system/media/audio/notifications/Shaula.ogg
+SHA-512-Digest: PzKxnAi3dbDhrxfMl-i0iRx15vMOqNJcYZYG5qklRfuVG-q5loj2yd
+ 2wGdP8XGtFlh5P1P5yf9RIAO96cuIJrg
+
+Name: native/system/framework/wm.odex
+SHA-512-Digest: eT46AmKcI9rx5AFspmMFmCLzluk1CRz4fVaiMd6nEktqpg9Q_4nSet
+ JGhMz2TDpWSd3iPdH9ETGRuWllPS4-gw
+
+Name: native/system/lib/libandroid.so
+SHA-512-Digest: YcR71uxXVkMockw02YZiEsoL-ZsYcyxaSo36yl-mKJ08LdmYd0QSqf
+ vjs4m-rTpamt3YPq3TpDAKzBn3cB1abw
+
+Name: native/system/usr/keylayout/Vendor_046d_Product_c294.kl
+SHA-512-Digest: Th89NaaJIMT6NrLMWF7pBkeR39CSFm9Yj12RhX4Vr5zZWYj7QSetQE
+ cjqiCJ8gWWUSd6RXjsX7KmKdTMdZzKDg
+
+Name: native/system/bin/logwrapper
+SHA-512-Digest: he9tgigRkfXd3cBm7ockeitozoWJIy3NKEAQvIB2IhrV7_nvwjO_Oo
+ 6OoLthoFma8LhapOgdZb0jsoE8VYJIFw
+
+Name: native/system/etc/security/cacerts/cert_36B12B49F9819ED74C9EBC38
+ 0FC6568F5DACB2F7.pem
+SHA-512-Digest: 82a1fvA9SAyuhgSjJ8sDZieptoL6FNesh95b8V8G_GGRcEjysStFKR
+ TiVC3-tSW-4ZwrthhPWaAZEg-kmeMNpQ
+
+Name: native/system/lib/libselinux.so
+SHA-512-Digest: CLOARxni4ludVKnFS0ICvre2NdmZ8GBMXWThOvSw4HAAedOKh01aK4
+ 1v2xikeCITn7X7MPSBidhqb7I3s8J6_A
+
+Name: native/system/framework/settings.jar
+SHA-512-Digest: pqVLRGuyzQd-A4_r08gP6YLSLRq_0aYiydWJdWtCyhj5faWivWEmW9
+ C9OCgXZlmPjYvPTAzv9K6zdc4rsPu89w
+
+Name: native/system/lib/libstagefright_yuv.so
+SHA-512-Digest: 18KZ2Qlrx_Fk_6LOXLPfzQPdAOdiQLwEt6RCOfPBo7mDqQ23mOiyKw
+ 5a56G88pt5dlSV1_4DwF3y0DQLFXpkiw
+
+Name: native/system/etc/security/cacerts/ca6e4ad9.0
+SHA-512-Digest: RBzoNDOhYuztHnljWHofZNFaaXSs5h7gJWk-ZRhHCrmZWDfAdGf5E0
+ usd-Gm22RmiC6hm0A-1SOtFSV_MgjxqA
+
+Name: native/system/bin/am
+SHA-512-Digest: NC6q4lHrypKfCbAfMyIirsWGYvV03bvY-SrYuJ-xOgtFWkUqSe1bcm
+ 7YDAnEUJ2PTJOImQ6ou-X4-NoOy5wsPA
+
+Name: native/system/app/Bluetooth.odex
+SHA-512-Digest: o-rgv5BB4ekJQYPMWlgOgTtCcAUUcTVGn8CPBM86WytfcLCr67KnA_
+ 6Y91HIYZYNA1xfBm_c4tZBgsbUnL8Rcw
+
+Name: native/system/etc/security/cacerts/cert_5F3B8CF2F810B37D78B4CEEC
+ 1919C37334B9C774.pem
+SHA-512-Digest: 0kuIYHwdrUOjLePxvaGii7_QNHKms153cRU6aD1uvAt8O04NsOcT6s
+ 9qBohWXX4IIYLYZOwYKj6PWeYKaxBBNA
+
+Name: native/system/etc/security/cacerts/cert_925A8F8D2C6D04E0665F596A
+ FF22D863E8256F3F.pem
+SHA-512-Digest: 2wapGQn6n5_IW7dewYkssVCJDkSp-1pj0ylCr-kNfV2ZLpZxpck4Wl
+ uvt7asBhx2asn5njOylGB4R0GX1kIPuQ
+
+Name: native/system/fonts/NotoSansBengali-Regular.ttf
+SHA-512-Digest: KlLvYB4AK63bw8nbOu2clgE8KIcrOY_OE-bRm-jLRpcI6UeERY5DIT
+ qVhjeX2-KzQ9iEZl0S9nJ1NuBQGum6Vg
+
+Name: native/system/fonts/DroidSansEthiopic-Regular.ttf
+SHA-512-Digest: 9WHDanZqfP14vXLaeLmbUZmnQdPHUMp0j1CBjRo26CBbBR5LzyhBK8
+ lW41njcK6bApl9PDcXDot8RiwO5lazUQ
+
+Name: native/system/media/audio/ringtones/Pyxis.ogg
+SHA-512-Digest: EllUiep-EQNJf_QyirgxPvsoQj_SM3uDGdDhSB_48TJj3Lw3KZ4Xzq
+ MkeLxP-7kc962cz2b6Bq6FNgQAcv6qxA
+
+Name: native/system/lib/libEGL.so
+SHA-512-Digest: Bb7jwu2mSEmOxtf8KvDNL0ct-Hxw8yoweTuL_5Jh8TBPPOQUBDsK1q
+ _KWciemN16q00SrnV-JeXm6YwQE-zHqw
+
+Name: native/system/lib/libm_android.so
+SHA-512-Digest: lSCzOFpbJJLRtKTILPqo78nStDG0rzqcdzTNzU3X_PAhfsBHZP5XeB
+ RpbUNqqVEF-ZETczNehPIqhlVu0UC_LQ
+
+Name: native/system/app/ContactsProvider.apk
+SHA-512-Digest: f6mLf1ofyQIjVk8J_V8FhbYinzxAgWtyJqZAlfxsyC-LlUGdxfp8CL
+ jPnq3-si6tXeGYgEla6P7Lx6RGsvEQag
+
+Name: native/system/fonts/DroidSerif-BoldItalic.ttf
+SHA-512-Digest: qPJxY3Rk83couqajCm-MEAS4XGGsO8owy-N1CxpNDewx6INTiEjxVg
+ ntTD64lKK2ogppOcZyIFdGkM_3Js4EnQ
+
+Name: native/system/lib/libemoji.so
+SHA-512-Digest: REkpX5DAvpQ6HIXpBYv0PBx2UnW9j0ay4WqgsqL72u1FuQEwwMWl5G
+ -ltVue6x4Ybc_G56ZEONdu-_PfskvOYg
+
+Name: native/system/lib/libhardware_legacy.so
+SHA-512-Digest: hg7Wv3KiqNjKcapw8h_EHTMErLZP3iyt-70cvz1X5QRyXo2AtYtp-6
+ VKuH4Z0hnnqbawyLGItnzXCBskaM0g3Q
+
+Name: native/system/framework/android.policy.jar
+SHA-512-Digest: _WQiQBkokBhNnDOhiwkHVWN1yjAPDu6kkJE29HMHT7nviYZ6b4ocze
+ 2ykcVwI98pju9W-JfV7wgqvYPWNwLu_Q
+
+Name: native/system/fonts/RobotoCondensed-Bold.ttf
+SHA-512-Digest: mdWgG4YBjRyv6dLDoftAXQUWrP93mmSCeL7lvwWNBK9CYkm38UgO2E
+ sHGyGQrVGft4YoDQuqSQhHYwRiwch4hQ
+
+Name: native/system/app/DownloadProviderUi.apk
+SHA-512-Digest: almGSkiCQ145_UGUOeDAsyTH9OFeyvqCM6zbOq2xAHpcnH0JMtLcBC
+ 2oUYC_rH_5zus2XyPJerYyguCLP6MSMQ
+
+Name: native/system/fonts/DroidSerif-Regular.ttf
+SHA-512-Digest: 6cn7IHsntkVTEoXPtyMPs96fxWeUEDRdPc5aoLmlq_XKF0McnqERVY
+ 4xLbUTA50da60l72XGOcDxBwKQSJ8NCg
+
+Name: native/system/app/PhaseBeam.apk
+SHA-512-Digest: 2r-9yNCdcIyDp8fnYasmG9HgMvYytmyHE_q2_9ul86Njs0MMngXtK3
+ 9DhuliaSk4CtlU0FKTYl8TJEYPFlH9yg
+
+Name: native/system/lib/libwebcore.so
+SHA-512-Digest: D9wBfUzxjgWuOZ7mgV6q4ALGQIf1a4KIt0wXkcPwVzxHcMmzFHRlIE
+ LY-zDrgXRfI1AcDMxAvaZSwSj2ZYtSdA
+
+Name: native/system/lib/libgralloc_screen.so
+SHA-512-Digest: g4GLUbm_S6tS70I-NTxoIt1DsgQr99eZF8n7-BfakTRK4asajyYspD
+ kAK_PF75oGI3AV7UeHJk5VxXIj1jvItA
+
+Name: native/system/etc/security/cacerts/cert_6782AAE0EDEEE21A5839D3C0
+ CD14680A4F60142A.pem
+SHA-512-Digest: l1FixsVkKmVsmvYnpxmUrN_c47uwqs6pmU7K3s8XapvV-VEKzpTz9o
+ E-N6gITTQgGgbEb_Zej6WKCEq4rVhiZw
+
+Name: native/system/media/audio/alarms/Krypton.ogg
+SHA-512-Digest: 1kGs3HnlzxZ6srn1zHRu3Ycwmnqz-9iMrVob2iZJSRSq2wH43-4e5D
+ IG2UDqalx7CnCCknNlLKcGVaCNRSlS-A
+
+Name: native/system/media/audio/notifications/pixiedust.ogg
+SHA-512-Digest: wHFyXka8vwJcqC4owH7uhVRvIYO3Iq521KgX4iUjAUx9sv-msTYkAa
+ KYyRsQlGZvSQR4pZUVL5KX9BS_a_AYGg
+
+Name: native/system/media/audio/ringtones/LoopyLounge.ogg
+SHA-512-Digest: AYE-KhpRKGdorT_hy4nzoo01r1uBKf2FjXQgYux8IZw14FrJosjzcK
+ 3DHgEysOLPQtTlDuiBGkkLi0IFPTPh9A
+
+Name: native/system/media/audio/ringtones/Andromeda.ogg
+SHA-512-Digest: -v9nmfKrcgcMg9_UqslvstixvaoOaEZaJa82pos_fbIpbPwXlZc1EP
+ xgTvhTgVZmef1Vp69rs8y5XSFxlwfyJw
+
+Name: native/system/fonts/Roboto-Light.ttf
+SHA-512-Digest: VYrHSYJYe9frc5nzuwQDBIj_nYvi9Zp2dW4pizg_PspwIA2FwqJ8fD
+ aZ83BCy6WAGr543OHibdc4ZF8zxo9DEA
+
+Name: native/images/bucket_9/core_textselection_enabled.png
+SHA-512-Digest: lYaFMZUeJm6oOrj_8X0AYEzARICGWaUeI6HeFDdY6xFX7ks7YbiABy
+ ASyY8WVNlwRwG3nKrHlXEh7_45rzBcCw
+
+Name: native/system/lib/libcompiler_rt.so
+SHA-512-Digest: 6rCl4KAuneDkZczS5EFJMGW1KrSTeILooYPrX13-7TSi3pR0ikSCfS
+ bRE6bMTk6OURU_Ulfp9xraQ6aLia5i6w
+
+Name: native/system/etc/security/cacerts/cert_02FAF3E29143546860785769
+ 4DF5E45B68851868.pem
+SHA-512-Digest: 5NsND3DfxYwbbLQ_sJ81_6zVtcdRq7cb141t4XPxRa9e_qpHb4rvqf
+ H7hvfvT2JKwRSZ_f7_TQEeY1W0sXf0ug
+
+Name: native/system/framework/bouncycastle.odex
+SHA-512-Digest: 0sT6rZYBcyThBCYygYBNa4oqlD5AqANTvy8pvolo_Y-OQ8BbrULbLI
+ 0w_AZLUv7ESjkyETatYrKCS5kFfOR9ow
+
+Name: native/system/etc/security/cacerts/cert_69BD8CF49CD300FB592E1793
+ CA556AF3ECAA35FB.pem
+SHA-512-Digest: uWgi5kAGJfqD_NRSTt8SaRO2xld-0NE53v-95JEsJNNzKjQPMyU4mf
+ kCsTTWS6yghZ0BpgaL1qQ2dMWjNXWmgg
+
+Name: native/system/lib/soundfx/libreverbwrapper.so
+SHA-512-Digest: Txlr4Qg7uhHR_fLi6MweU84ioq-GyH0wvIqFTgz8jkjwaFzkRFnRBC
+ s0vkmvlqZQpBwqeDW964cHUSpUjoniXg
+
+Name: native/system/media/audio/ringtones/Backroad.ogg
+SHA-512-Digest: SfWbFGZWyT2iyKW4Xj3J51XuteHwadUtr9TGJjqCyUTxX1OmMt0UbE
+ iQbuKy8ADv9cSmIsD-TpqQGYDVafdJ4w
+
+Name: native/system/bin/gzip
+SHA-512-Digest: Pr-nn9fb_CDf-olxToycOnz-F3YvNSPvy6JuXOYHfD8WmqwEwlPpVx
+ ze-k5amcqpRpKnqtVMKELvJhqoh8Dacg
+
+Name: native/system/media/audio/alarms/Scandium.ogg
+SHA-512-Digest: noWY7Kj4hmVINTWsBa0vVhbv3Uiseq59f4od_Ebc2Y1G0opd0dYIxV
+ TzY94AumNQG_0thuag7qORVf_27iT9ww
+
+Name: native/system/bin/bootanimation
+SHA-512-Digest: h3mMvwLJUyuVnvFycg3yOI-muMVX8hhjrvALTt1SsclTHwhgkLFYQ1
+ TMHwl4lN_mlFZE4wx6hVI6TMDKwDTefw
+
+Name: native/system/framework/voip-common.odex
+SHA-512-Digest: uSAso6BkbB9SLEFjLof5vyYwS9-LJQLOdSDN-F1VXfmJucuL_Kzq2X
+ 6kLRrx7STev6I-c5MPBEN41tMzmobN2Q
+
+Name: native/system/bin/bu
+SHA-512-Digest: 5LImeoEtKlKglkaKsfmWBCQbShUAOPBrCbAJeezZ0u5PXsmiNn8Tg8
+ pALa5VhzaaQ9Cl56vO2LLokFlmfrDidw
+
+Name: native/system/etc/security/cacerts/cd58d51e.0
+SHA-512-Digest: oE2y_Trpv7xoWixfZFYi6u5KWwmshSdA6DFowjR9jNH4Z37PnG5g94
+ p9VpTpkgvZfYcwMXAtkz3SmQxRbqIaXQ
+
+Name: native/system/etc/security/cacerts/c99398f3.0
+SHA-512-Digest: AxqHn44T1Ekx1K1tAJWP3HhUOo236Dz7x5cLCw7PLYGVkm-bv5SssV
+ C9iF4LDVziH9lvpdlM6Gdle_bfqWUw3w
+
+Name: native/system/app/QNXInvokeProxy.odex
+SHA-512-Digest: d7ktlQNHW8Q4cdI5zvxkp_09iMd3i3Egu2YL95jaAn6vG_aWb5YorC
+ Bynz6zPqoaDqv5nIczIIMZo64ak3U5Lg
+
+Name: native/system/media/audio/notifications/Capella.ogg
+SHA-512-Digest: 6BJEqhdu6n3_SGTtYPE_EEBYzvrXKEQwZqyV86DPZD59D80cOQMREi
+ EXz_MNAgcca3B-zHtgaS2KINJLI0Thng
+
+Name: native/system/lib/libsystem_server.so
+SHA-512-Digest: ldh7fHYAz64KzPbQB_vQWWZuh2JC2vTIbwSS1RtY6XTggXLxwd7Vmi
+ ZsIw2vLaf2_nTbIorl9QC6RPnL1WIGRw
+
+Name: native/system/media/audio/ringtones/Revelation.ogg
+SHA-512-Digest: 5w4u_XdtMdCV-ctXJbKZ-HQLjxDc6wRhEzWrC4yOEdGoq6BHOdLZ3j
+ 4fq41hVB9vf5ReIZ8DsZ2GMGxTkkkmvQ
+
+Name: native/system/etc/security/cacerts/ae8153b9.1
+SHA-512-Digest: OSJipfrkJH9Jvh9hUU4XKvee8WxNq-RTeTIBrRIkl5ELzCr8UB5pvA
+ 2v9q_gIe9axM_bnNfQ5P_-Cde4cbjbmg
+
+Name: native/system/media/audio/alarms/Alarm_Rooster_02.ogg
+SHA-512-Digest: iesFS4F2AStte_R9hVgammOlYKeSGGIthlsmU3wJhGJC5IwG8wy_2S
+ z3vUMNBitFmdWDETLujibDWYlLYbBaIw
+
+Name: native/system/etc/security/cacerts/ae8153b9.0
+SHA-512-Digest: c3lNuNmeGM-JqWtnOvAwTG3GZInsmmvCme5H_QRR05rgoR5O8FOeVs
+ L4432ecJcvmsQlVkN49flJXlQ5zQ-KFw
+
+Name: native/system/lib/libsqlite_jni.so
+SHA-512-Digest: bhVmNGn3xRMELTS_qGuhsdqzGjbJH2wBjOLEhpU02a8FaM8U9Oxtq2
+ HbFpOeD5MpAf-_YCcUG619Cal-l6jgdw
+
+Name: native/system/etc/security/cacerts/cert_F9B5B632455F9CBEEC575F80
+ DCE96E2CC7B278B7.pem
+SHA-512-Digest: KQdB2QkRwf2wYBl7EzmJmXZLG3Xkh08K8eQYZjdM-7StMMvOJ6-YVm
+ SW01GdTlVnMDgB9O0fGocs8fjDhzDPQw
+
+Name: native/system/lib/libz.so
+SHA-512-Digest: iLs330Q-IfzQBQb58CkWWfePnfjuRCvGget1AeeyGpcjlXFVW96DJY
+ Fjt09ZIxcM6ldPlelj7l-4C1FVB5t0TA
+
+Name: native/system/app/Settings.apk
+SHA-512-Digest: qHIENAPR-wLCM9RkTGdbA80cv0L62I6ImhnDgGBKuxGpDIaeuIfmos
+ THcUWz6VaR9nwGqft7TdM9N7eoW3trMQ
+
+Name: native/images/bucket_10/core_textselection_fcc_tap_right.png
+SHA-512-Digest: Oc_Rmhl8a0LaplXMxlJx5UxAWbPGVw63ObCK-YP25msIOYaSd6bYuR
+ o6Tzc7tGtMF-nO_PG7GfrEFTHclVWo2A
+
+Name: native/images/bucket_8/core_textselection_fcc_base.png
+SHA-512-Digest: oqk1DGPV-n0Zh3bkgOg_7AEVuErdb2m6EpZ-nEk3SU9UBflvN539iA
+ SHTOTPAOvUHtZKDqzO3HiNakrYDKpJRw
+
+Name: native/system/bin/exe_shim
+SHA-512-Digest: oqN1t6IGZg7GNkBhS6YqltHYeS0HID7_4L1uoKAX4HzSxCFQzPZh-7
+ jl-Gp8xpIpAcT641NoD5UOi6suc5zfyQ
+
+Name: native/system/etc/security/cacerts/4f316efb.0
+SHA-512-Digest: nuw_2Q-qWo-JFLi41-js1gxjLf6mDkuJ1kBDl1c9kxbqtJidKwjaOw
+ S0XZDKNLnWUXdx6QudczgKmLaLsyYhew
+
+Name: native/system/app/NativeSpeech.odex
+SHA-512-Digest: wMNh6fZ_KWN72W-nzwY-r4eOvLhAXQcx_4MKj4wbxeQHBwLvMnHKGn
+ mGH1jUIH4Om6iQJxvotVp-boBqu5I5jg
+
+Name: native/system/media/audio/ringtones/Growl.ogg
+SHA-512-Digest: _9F0VCMXJa4scKcoHeN4yI3L6ay62Z-9qyY7V3PXXsKBYWZHZYHl2z
+ aTL0YUwQtqKgHVea1ZLIMHOy-QrmMyrA
+
+Name: native/system/media/audio/ringtones/Perseus.ogg
+SHA-512-Digest: 9BE4J3oUFrjaIElQCmo8lMUgY9fJ43zUIqDZ3AXoFaKjDQyneq-1-O
+ xqQG2MfRVl-F5ordQw-AcpysH5D7uXTA
+
+Name: native/images/bucket_9/ic_left.png
+SHA-512-Digest: u35yIUhzmVSRyJDIrTrIBBMLRCX6QD-3VP5l66iOSUT2i899I-IGMV
+ c7GCpE8O1YJe9vDUd1dWLO0B1Mseqbrg
+
+Name: native/system/app/QuickSearchBox.apk
+SHA-512-Digest: DekpGv2RM3qJTBECNJk9nB7xN8DhjGzi-J6-vmkEZq9n1HMt77No52
+ 828CYMrQ96mwkSbFl_fU8RIroZ2dogow
+
+Name: native/system/etc/security/cacerts/ad088e1d.0
+SHA-512-Digest: P1ooAvmdFOz4ImPp06qBF2UxTZqwpgOD6bwN1zEUDbt74qI9kKsG5-
+ uk7By9kUXIh67Faj_LkhCtr1-F9rYuCQ
+
+Name: native/system/etc/security/cacerts/8867006a.0
+SHA-512-Digest: G9BpcXcgMWOxlNsuqiHoz-ZQ-4HdsTD1aquieN6IY6905wTnJwnNSv
+ AOPb5d_ITxhEtpLsgB6J3R3rP1yiDlOQ
+
+Name: native/system/etc/permissions/android.hardware.camera.flash-auto
+ focus.xml
+SHA-512-Digest: LJV-rbfE-z1zRlH8tVd0h-GxmrDbOeFZS9kj3Yera2eJz48jH7A5Dv
+ 4gW7ONpmCUOoSUt7ZrKhYCynmxX1cUIA
+
+Name: native/system/framework/mms-common.odex
+SHA-512-Digest: Ju3VC6umZZXkXVrDHl9c7yMiECp9Zij75YBdpbvOmOKTDxAKMkScJ8
+ ifC8sOvYFL6F6CD96YZ9RPRr7eQdDaMA
+
+Name: native/system/lib/libOpenMAXAL.so
+SHA-512-Digest: -glLgmTqAUbZmYhehyMw0s67SQ5kdTF8F0l0jptqzns6LsSvi9ZsIi
+ 5mdd_hcVhRCeyR2LPC8tPkV8mGy4LgGA
+
+Name: native/system/media/audio/ringtones/No_Limits.ogg
+SHA-512-Digest: m8_zKKPT_chPjDq12ek4cDLXfVd4rbA-mR9R-7oEY4ZZvZiVvdoCGf
+ SvCXQuMHFWzCiu_-pAiMfzg8WwLV1r9g
+
+Name: native/system/app/UserDictionaryProvider.odex
+SHA-512-Digest: I-D8YRjTquZJF4FzovrHSn-zEOXkRYBittitycoOAH0P40izQ6Oz_x
+ vb69EAwZDoOOjycjuAIQavZlDxJGFoMg
+
+Name: native/images/bucket_12/core_textselection_fcc_tap_right.png
+SHA-512-Digest: bzZqXSnFymrr4gSHqfuF-05gLJfAiv4l9AI1Dme8ZQUvGOPHs5sKz8
+ OvdltVZ7MeSvXHgXDDOhIhzUSDjgaHSQ
+
+Name: native/system/etc/permissions/platform.xml
+SHA-512-Digest: gVfWG2UORX7NCb14Eepu4NPaIPFQxA8fcVAuLmGP3KNitNwJyZS94k
+ DfQ20iZ-yVs-Uk4BtuNXaZ20uwnE1X_A
+
+Name: native/system/media/audio/ringtones/Big_Easy.ogg
+SHA-512-Digest: xwUgFcQMJKWpBbAmMXTSSx5Eyud-Yv0yMMRA4HI_TD43wJNDTRQsD_
+ RVea4kJYWqk1e6I0kdlr4obQj3yWMSQg
+
+Name: native/system/etc/security/cacerts/653b494a.0
+SHA-512-Digest: 9r4pqMheeEcCnjAtgIdKR-bexq7cKsYqfDqZah-NmY32EHdL4AIkhJ
+ 2NumOZAXySQ5bgxrd3YV7Ka33GEY5KKQ
+
+Name: native/system/lib/libclcore.bc
+SHA-512-Digest: lj4dgIXcRs4s6pOgNvvfcGWW_zbdCATNe_gbm-lwesdjVM90nJwxYT
+ Laa8iQBt_udh7JgZGysH1_hUFSnJfA-Q
+
+Name: native/system/bin/mv
+SHA-512-Digest: 8klJmvHjFphraTIBvIWm1IhO7pipi-A7c_3KwjK6Rolu_UwserUs0O
+ -m0GabqsreN9YIR6Nr2kt33IRV_1T2bQ
+
+Name: native/system/lib/libstagefright_chromium_http.so
+SHA-512-Digest: RBjLXcQJaVmHUUzDDNWr2U-zZtxkFg-UWX7vWlNywIANKdHfku1EVy
+ BtBMlE0vCTtvyidl4HcvtZAfG2YbZ4RQ
+
+Name: native/system/lib/hw/keystore.default.so
+SHA-512-Digest: 2tYtcOA-Yej-LTBBN7fmpYEUUnSAX_tv2qF3zT0lqzNNiwlFCmAwAx
+ ONz1mtOe4slMZJwb6mS3-G1qglSgb1jQ
+
+Name: native/system/lib/libjnigraphics.so
+SHA-512-Digest: BfcPkXKzxNxN8RlJkIo_nWAoTktr2RjBLBHDg2fNcs8A3jKF6tbBw4
+ 38U3B9SQ15Zeu_yd4kQMo9hrKNGCVOUQ
+
+Name: native/system/framework/media_cmd.jar
+SHA-512-Digest: 8L2i7vh-8XtlISmJoCsxpQXdEFEn_ZabqPo8FUVN8sKxqc4-Fy3riW
+ 86gICb9yNfUBJq0RLbTT75c68q4Wq6HA
+
+Name: native/system/media/audio/ringtones/NewPlayer.ogg
+SHA-512-Digest: h1wMbMjg_IZDxCzbnSScLuhmuXnu76e2ixHgKeVTQ4kfElp64qp6Mv
+ 011P3i34OIHpwp18dC7IMkUlD3YTwXYg
+
+Name: native/system/fonts/DroidSansHebrew-Regular.ttf
+SHA-512-Digest: 4uJ48ayQMmvRCKB6m9JsWtOBoI2jrWspRVj4mBnKnRFL8FIcgsgjVM
+ e-rcPZb5kwoAhE0n5IHbCtNla2PPhdiA
+
+Name: native/system/media/audio/ringtones/ArgoNavis.ogg
+SHA-512-Digest: cHs6JcLTYTn0Bu72AA9i2eoX-HqNYeiZ9BcKJPPTUcwYwcWCwGa6jp
+ sRxt1wsJ6KDAmSjK6HG4-McORqKIjMMg
+
+Name: native/splash-landscape.png
+SHA-512-Digest: n-aGCFLVfobagTSZzcl1TPb2otcmAyx3iT6PDwBxDfs1yHIbZotlt3
+ 3j5Yt592CLvDVf9gNkzI8mEF-BEtOKDw
+
+Name: native/system/framework/requestsync.odex
+SHA-512-Digest: zw-IPek_2lOMjPMujKq7erOj-Xr8MOyrYmD4P_cGeHgGeCUKWmHVi6
+ 8Ue_k9N691U9wbqlCWznoKAIVUA_EUDw
+
+Name: native/system/app/BasicDreams.odex
+SHA-512-Digest: Ecth1vu2pCA02pIkbOH4BEvzzQ9YdVZYAVxFwt6d2JXU0isMuU_lgP
+ oSrDwoGr7RWVhDcLqUOuOi2RT56i2sHg
+
+Name: native/system/bin/bugreport
+SHA-512-Digest: ouCTNMlnixOj_pr_b_-V0fG3FX-QRxqCLr0PTAI1z74M0ASPrpKZOG
+ fstyKSgy3Ezm9Z5zXtCKE0nPiAp4fwkA
+
+Name: native/system/media/audio/ringtones/RomancingTheTone.ogg
+SHA-512-Digest: J2NYdhfoE1QS9Ir87kSEFfgjjSZe4Im-KWdFCCwM88wUwU_dY0JoL4
+ idMDwfxxMTHP81cJIHR1KaAWJnbPVNsg
+
+Name: native/system/media/audio/ringtones/Eastern_Sky.ogg
+SHA-512-Digest: FS0PbBxRZ5LpttPVuw674gaJRx4LCstUbyEz1pNZ8-ktDRXQhzJmYs
+ ujO2wcsdMgaFIxZq6YBgUCsVYgQnnVRA
+
+Name: native/system/etc/permissions/android.hardware.telephony.cdma.xm
+ l
+SHA-512-Digest: 0rwf1ItjLhi6wbTZRWdN3VKcSI3pnX46NOpC_GzQdbWOoxP6Gxa_IN
+ BFeq1FjRQLtG6VzDPkwjJx6PdBel2MLA
+
+Name: native/system/etc/security/cacerts/116bf586.0
+SHA-512-Digest: tUX3ye7HKtqleCmdyuvIkg3l5VT-rhHGapSWPTtSdJ5yGFUIAbYorQ
+ u5mjNy1ot3LPliErBCSI-0wHIS2Qetyw
+
+Name: native/system/etc/security/cacerts/98ec67f0.1
+SHA-512-Digest: tgoqaAvrvuUhNgBQ23KiOX-2k4_Q6RhbgxcXDnSsbHpx4PYjTa35eY
+ guP0UN72xR0o2JtGAC3WdpccjxjQstbA
+
+Name: native/system/framework/core.odex
+SHA-512-Digest: 18ajq9QSJQJrp35xMPPXHyLnTMsIjwcfnX0tbDc6im78erwwzM-fwH
+ gTufLp7BB8a1E5i-DI7EYEs6xvGBapug
+
+Name: native/system/etc/security/cacerts/98ec67f0.0
+SHA-512-Digest: RJO7GC4GZMN_-K6N1JcAV2ajxSyuCXT1-GB-dVQjMkCXN07K40Hvja
+ Bby6Az5dBs51Iwf5VQRMeFI-qjBi8mkw
+
+Name: native/system/usr/keychars/qwerty2.kcm
+SHA-512-Digest: STk_hPuvOaW93Ix4uiBdesFAMx7keK3Pj7_fWFOfYHqoLCJc5H_3MZ
+ 4M2onB6Rnz1bC1e7GJUSnJWt5UHmhEUA
+
+Name: native/system/media/audio/alarms/Alarm_Classic.ogg
+SHA-512-Digest: yDcC9c1wFEUEXi-mbLH0fm-2useynraGrQTtwRP0urBk7yiwdqBNkg
+ Z5sDOufZnJDFTDvGCJ3O5s_ghykiczng
+
+Name: native/system/app/SharedStorageBackup.apk
+SHA-512-Digest: K85QWFrcLZLfTgMJ_6l1c6RIYm7sIt9t-Sb84H-OQBdnsl3ezTXEST
+ f8DZKbImYep1OzsfZMBmp81TlTHqt8Lw
+
+Name: native/system/lib/libvorbisidec.so
+SHA-512-Digest: ojUVpYXg4H5a1b6U6SvrZFXruv4D5O9l4X72YJ7cpMNsWN-hGfKHvJ
+ O_D8Qn6A0TT6cnjBPX6ajb5T_EzHX7Ig
+
+Name: native/system/media/audio/ringtones/Champagne_Edition.ogg
+SHA-512-Digest: EED0RlUBcfH9ZxJxVKyyfojuHgvxYGEoV-Kva3gs7rw1WD1A2bMYaw
+ 1hq5w3wnc3-M88G0K1sspcTRw3CHBJoA
+
+Name: native/system/fonts/NotoSansBengali-Bold.ttf
+SHA-512-Digest: npwjh9yOxyG9hzZDqMcKm_JkReFyELg7YWBp7nx1-gfbZsKWNO6WfX
+ iFANxr_V2qgq43RFmlPL2AdrgU8xxl0g
+
+Name: native/system/lib/libstagefright_soft_aacenc.so
+SHA-512-Digest: CTQarWMPzg0Ow---Ule1Sv0wZCMi4Jiaz5ZnIY5wH0DKM0EPwUmObV
+ vz6uNbZfvcMZ4Gjkf9X2fFYycDbdkyTw
+
+Name: native/system/media/audio/notifications/Tinkerbell.ogg
+SHA-512-Digest: POthz8A1dXF02V573eoBlnK_sHf7b_ediM8IMCkmLY67inbH1lo3Rf
+ tBDO765EwMZtoyV5y2bKz9Y2vc6jOUeA
+
+Name: native/system/framework/OSMgmaps.jar
+SHA-512-Digest: V3SZsjEcyO4u8QfC-9UJenPACQhc0GQwcY9fYzoovInNcfQoiBnyYO
+ Azrbn1-3cIw31TLNTjG3IHVgd88lSh8A
+
+Name: native/system/etc/security/cacerts/cert_3A44735AE581901F24866146
+ 1E3B9CC45FF53A1B.pem
+SHA-512-Digest: _wuLP7_8i3BKk9dJVBXExHKN9_7mQmaDbM9hxY9y3NE3D6jT4R8hfw
+ eEy6mxUN271QVi5uqM4-25W0OY-oZO4Q
+
+Name: native/system/lib/libjpeg_android.so
+SHA-512-Digest: woLzzu3CkaTmy_d0yGmqfaJAYjQMKVmPtZ5ppBuHUfMIxA68zenKp5
+ MQPhuSh4QNpnpO_mwR52_rXrNHsgsDzw
+
+Name: native/system/lib/libbionic.so
+SHA-512-Digest: nxow87k4ZknLYg1NLfuGbIXQwAOZcMMhOYYoK1lHHN9H0v5yTFjN-x
+ vGQj8ikZCzH4O1vikxHkUQKzmvRAiHhw
+
+Name: native/system/framework/uiautomator.odex
+SHA-512-Digest: KfrZj4-5NSHTPJJLLtC86FvWsTbx3nIhaqaIpIAUfWFnTg9fzqHlFk
+ K0t0n8YpeI1lOR6xfp7CHrZFnEdT3WIg
+
+Name: native/system/etc/security/cacerts/2b349938.0
+SHA-512-Digest: sRVhk6PlSQfp5dRAFtGJKQBZGPmzPzpHw3eqycrOezffgAvNDzvOQc
+ IeIdulCUF9-T_tBCAfypP5e_izertM5g
+
+Name: native/system/etc/security/cacerts/cbeee9e2.0
+SHA-512-Digest: -ovK1Ms5R6ynJS8Qyhajsc9YiCsw4jna_zLsldBGssgH_jbCNkP60K
+ Yy24QJkIv56E_6QRXJe2p1ShWgul8K4A
+
+Name: native/system/app/FusedLocation.apk
+SHA-512-Digest: uDnRbrZXz-J1KuCakjwNY6MU15zRf25uNTzvyYgBjLvM4fmzrydMQA
+ 2xwCBN7NUSPJOH1BaHstVRKwnPAzW6hQ
+
+Name: native/system/media/audio/ringtones/Kuma.ogg
+SHA-512-Digest: 91avq6ja0FmK5heNDrrPul2hwAvo8fJYOFE9mPnSgBw5P63qHfNP72
+ zy7PFaYXX4YftCXzcDpUcVLcCKtOeCJA
+
+Name: native/system/media/audio/ringtones/FreeFlight.ogg
+SHA-512-Digest: RfwAi7iDHlGyIyeNlTorL-vssGUlNbveWQ1hdtywFhL3uaBCG521KN
+ HNwSIfpyDn3fRaJ7qPrK4jkjTf_B04Ug
+
+Name: native/system/app/Provision.odex
+SHA-512-Digest: vJgj1znHZBczqj16UBb9jyJAzOEB468ryQH02RKnqd6O_IRUriBNwk
+ 5OCgJ4oehWM36q9nkchZc5ZwKzDZUDxA
+
+Name: native/system/app/WAPPushManager.odex
+SHA-512-Digest: w9iKV8jB_nPZhsDj2HFOdHSOmtKr7JCchg_-Diveb72e3te4A785xC
+ KpGoxWpVsMd9rEIPPrSjpJw9KflY9T-A
+
+Name: native/system/lib/libstagefright_soft_gsmdec.so
+SHA-512-Digest: yWXfBWAaSzYroA1yklGJkDXZvyOLsoVQLmULKhBcJH7f4ZBnJ4qg1a
+ oGmKgzgPU8Vz0rxrNXgN8a6tdEfgTkgA
+
+Name: native/system/etc/security/cacerts/cbf06781.0
+SHA-512-Digest: RnCodFKLDEFXX5aEeOeWjgYX_fEbDEeTYz4_co0tBmVgTerfosoz87
+ PzkOMClMYhGmOrCYq8PxhY55VHpaq0Hw
+
+Name: native/system/media/audio/ringtones/Orion.ogg
+SHA-512-Digest: 4WMsD3EZL_DHfqtBnJ6VgffGFxbkZZ_-L-sdkG3Q-W-f9YZYm7tUBz
+ lKNX1mtDIln4sV30GPoafeIeMEF9KPEw
+
+Name: native/system/etc/permissions/com.android.location.provider.xml
+SHA-512-Digest: wNKJ8lXSXDrGMFnWXv2wwnQSKUTpJvVyfg6HNhJ0lBWzB856tu8fi3
+ kXAS3Jd-rX09CilxPMc3BH1Nq-WPHaIA
+
+Name: native/system/bin/cmp
+SHA-512-Digest: QOWB6uruDTbHc2ptukzI365OnatY0IAlfRRG_-aMe_7Ecu5PDXykix
+ v5O702GuqZWOhS9mF6w6Pei6FPxoOdVQ
+
+Name: native/system/media/audio/notifications/Deneb.ogg
+SHA-512-Digest: KsusqWAMUkE8R4uDZIVfNSqOQbjSA6nSqGag207h7lv4MVEjcjw50d
+ -Dt-65qCFLE9LqNhGGDde6jPtEVZUS6Q
+
+Name: native/system/bin/monkey
+SHA-512-Digest: mtmIlS7oftZwFCIt6BVPTSB1udHUdJhBdCvHw-_HqqzCA5HQyqlm_r
+ yYH3HwbuNMK-9tO1PN3mE8AXtnoLbBng
+
+Name: native/system/usr/keylayout/Vendor_1bad_Product_f027.kl
+SHA-512-Digest: G4QabxzVahTrmpPehRrBOLijHLX3vAtQ9VrJ122CW6n6n6JCYr0u1U
+ bQlsB6pfKvp6-EuxPifnmMcR4ZwsG9xQ
+
+Name: native/system/media/audio/ringtones/BOOTES.ogg
+SHA-512-Digest: Y373nOdt2DAyccNqTswv2JP9hnkCkCelSJI3_MNxwIPCXBQtKLy6f-
+ kV74fGkJ9jMY_EQrruXXw7PBLPKoQLJA
+
+Name: native/system/lib/libbinder.so
+SHA-512-Digest: ZHWmrlL0G_9f3QjRCvgcxISVluizldR_8jibuHe7caETqu-9r1Cc-l
+ nbaL6ByDySLtfQoz-lFn_r174WIOBW9g
+
+Name: native/system/etc/audio_effects.conf
+SHA-512-Digest: 2q1v9uB80jZ1rrwPv6qEWLVbp5nsbY0IHdnSkTg3ncsoJtZV6C3uZg
+ OLPYe3Lm-QgpAsjVC-NIXovd8Icx6u8g
+
+Name: native/system/etc/security/cacerts/cert_1F4914F7D874951DDDAE02C0
+ BEFD3A2D82755185.pem
+SHA-512-Digest: QbQGppnqbhhxY6h8GyxoZr3lRMr16M3UkfWJmOE3jcbr58vr18EOfp
+ A9W4R6U3eJ96yS4_QO9NyUEpS5G7xngw
+
+Name: native/system/media/audio/alarms/Helium.ogg
+SHA-512-Digest: W6ABk0ozf_Hr9w4bCVRZOctZ5doryYFrVt193J3aqbA57SDINzBIoZ
+ pDCubhgx8Z1-4-XYdfR_7tYKye_iIdAA
+
+Name: native/system/app/NativeCamera.odex
+SHA-512-Digest: bYlmVlQ4RW0eXELqeahNgWQNIzBy09YvfPPL65nXH5zuRyb6luMJMi
+ T-h7mqVcBI6nKzjpr_-3ZjR2WvxaFxJA
+
+Name: native/system/lib/libvideoeditor_osal.so
+SHA-512-Digest: YUEto8YHzwxQU8MHOnPg3HZnB5lmT1R4E7fR5GEz2lBuNTi8NNjXz3
+ 7eEe9btZsIAWGY7BoLjcGMOb9zhQRvWA
+
+Name: native/system/etc/security/cacerts/706f604c.0
+SHA-512-Digest: VsXBYt7qf7DUrWNF7wL8kN3sXEQn1C2MOJ9VfnosNqgYmv3xVKzDAf
+ Krr4S-gSzSDGtHto9Y4BJI5oro1eW4AQ
+
+Name: native/system/media/audio/notifications/F1_MissedCall.ogg
+SHA-512-Digest: iPqWRuiU3P-eJI1pP3RlHsaL-nkCtji7Xyxa3L0Ide8fRgYwxlW9Rv
+ nxEQLwFpwCzf81PnoWv2J-s59ulwsWpg
+
+Name: native/system/fonts/NotoSansKannada-Bold.ttf
+SHA-512-Digest: nidyQXtcjzzgb_6EAV4w55GLtdpMf_kiy2iOlH0Z-DUqCdE7Y38ySo
+ e5en17tu5IS2f-9lzw2z-9QghggJ1A-g
+
+Name: native/images/bucket_9/core_textselection_fcc_tap_up.png
+SHA-512-Digest: Daz9oIbS08-8LzcwhcWQexxPosHbwI1qRw4j-kiHnPk1C7cMQm9eZT
+ aIrCWH9o8Kb1CNg3pngGzA_1_bw8d6tw
+
+Name: native/images/virtualkeys-portrait.png
+SHA-512-Digest: tJ7FyeJz9wWQLzerTa4IozHaU-lTcP3aJaJwZA8bsOG1DmYevjLECm
+ ZNKRv0RsBv-eeJpUQhm-xfyW6UsMtaZQ
+
+Name: native/system/app/Galaxy4.apk
+SHA-512-Digest: tdbUA7EK3ligGL94S7I99rxC6pkzDZTTQchAxTT4zbg8xJIWV7oks9
+ j6MuCCULlonX-qdiZVBEH-CjdNjcJh4Q
+
+Name: native/system/bin/ps
+SHA-512-Digest: p0qvfAgwLZKcLXLMXZdJUnItSxUDkwYoprfdQWB7cMGJ6C535DxEBW
+ EpZvHfWWAlUSQ1ddRioSQnA85Ow0VXAA
+
+Name: native/system/lib/libdefcontainer_jni.so
+SHA-512-Digest: JwHPi-aOFtKrG79JWt2ejCjaZZYet1i08NWaCGyqZwZN5-VmKQlbyl
+ 9asYr2u1n_YBI52JLyyIr77PEcbExFdg
+
+Name: native/system/etc/security/cacerts/812e17de.0
+SHA-512-Digest: NAmrxUaMIpS_Zt8oROAMUzcUHh35S1QkMxPk7RUw1qg7t64rmut7bh
+ ajCMyD71UXKhlYOacdjnjoyXbDvpUz8g
+
+Name: native/system/media/audio/notifications/Betelgeuse.ogg
+SHA-512-Digest: pzh197EsoSEQJdvAbcvYC5Pvby1y8U-xfEBYjwxFKSwpOWdWElSFQk
+ 4ZxFNLGzgYLrQwCvmW6AAHa1hnyQQpZQ
+
+Name: native/system/lib/hw/gralloc.default.so
+SHA-512-Digest: 5rmLzzz1nrQ5ZaTKuOy_Rg4oBKht60A8tI0GHjdVHq6gVkNwlIvJoZ
+ g33lrbrPQeSXrceelkZpuD1meYNIyXyw
+
+Name: native/system/media/audio/ringtones/Vespa.ogg
+SHA-512-Digest: 6SOjajoU2mgOLyiNheVpEjYRmnX_3kYrEb-ww8FS7O_z72ue9fyNHg
+ uQh5zfUgpcS8fKqifW_kgz4lmgBITuSw
+
+Name: native/system/media/audio/notifications/Syrma.ogg
+SHA-512-Digest: s7T3EDh9d7sjrsfdtBUHRAfMRjN6E_rjVnuxRZyVQyxe4pbkvQOY3G
+ XwXl9O3n9XqM4kjoAshLGJQzeLKcjAww
+
+Name: native/system/etc/security/cacerts/cert_0B77BEBBCB7AA24705DECC0F
+ BD6A02FC7ABD9B52.pem
+SHA-512-Digest: -f1yD_6zsTQqO23xTXg97OI4_U28jx9mE6IXHiJC5gX51yPrgiMwBi
+ bNvCbRthpB1XJ7BYksroywpZWkqezv8Q
+
+Name: native/system/media/audio/ringtones/BussaMove.ogg
+SHA-512-Digest: -spaoQ9NxZTU9dIzsCxEklmtD6WAyAmpEVvOQng-WvmVeHk-CbLlJA
+ YA0h5OIavIa1qKLXlODwbgLHNINoSA5g
+
+Name: native/system/etc/security/cacerts/2c543cd1.0
+SHA-512-Digest: tdilgjIDFjtO1jsPLMYrlmJAF3zJ-zTnwIt1pEfsIfco8LEOMWn9Ne
+ PvAyEqUH3J3HDo0DkzMMVahXj5kjLcog
+
+Name: native/system/bin/pm
+SHA-512-Digest: M4dh34qbku8QBJIp3J27JfitUS8J0ucDQk2DWaI0lJB57at4gZg1FT
+ c8dtr13CMjeEdBTypNii6Y6LXl9UuVOw
+
+Name: native/system/app/Shell.apk
+SHA-512-Digest: wb8PUHF4VMZYMUIXRx_0L4jFrnHOZiuMKHHkhckr7j-fRFfpcIKyas
+ yN4hnqcXCe-9FOKAywOVpibtM87yHvQA
+
+Name: native/system/native/lib/libthread_db.so
+SHA-512-Digest: suQ8ieUvjIko1bJOYtbXM38DT3JnWVdU1H6GMeckrHHJ33VpvFX-Ny
+ 8fD5p8TPXFD6lyIyRkX843EfzUyw7sMg
+
+Name: native/system/media/audio/ringtones/Bollywood.ogg
+SHA-512-Digest: Jb7WTWq8Htmo4j0yum0S2VLREYHtzXiswUYK7-TjlbKMEYqpYcPD0I
+ umHQGTuaZtur8ckshyTKe7GLn2OLHr2g
+
+Name: native/system/etc/security/cacerts/cert_B1BC968BD4F49D622AA89A81
+ F2150152A41D829C.pem
+SHA-512-Digest: B-wZroXEETOOgXSPmVypn07Dp0vDpzfhfQCxl9JQCukzTKMMD7X-i5
+ MqYD88003wHgPrTMNuNNo47RJM5MK7FA
+
+Name: native/system/media/audio/notifications/Castor.ogg
+SHA-512-Digest: 8Mpb060qIbu7IpgPZqvm7MLDHVqYixor8wGIQ7fSJj-4vjHxWgSVLc
+ l40k41pnVX6qyNeL2ZB36ud6qAm3sW3Q
+
+Name: native/system/lib/libsonivox.so
+SHA-512-Digest: 0z-kt7CObueBMzSdR1lQQLkyyz6MiwCw537mc4j1NJ4WaDFWC42Fy7
+ vMB3ARdLwk3YSxmM9tn4qaL0Lo0CEilg
+
+Name: native/images/bucket_8/ic_drag.png
+SHA-512-Digest: QrHSFxdIvNEo_zmIoooXX-9noh1LTkMKO912QVnIznhxso5xuMMRut
+ SgTF9tH7tIJGRJgiH5VSza5eSQ1tE3ig
+
+Name: native/system/lib/libstagefright_omx.so
+SHA-512-Digest: 6EkExqvmgjsIagrUkR-DQ437ZJvQcGOWqXNjZ71FIGLljs9ZnV7V1w
+ YM_duAXfu9cjtssrV20_5k6Hc17HE9lw
+
+Name: native/system/fonts/Roboto-Thin.ttf
+SHA-512-Digest: ddim0AI1MDkJ-Y_E_oPPE4KN78K4XWtUhJfAOISWgfivMgfN8xC1kO
+ DV969KekpKQexNJOCSTDqk_6gr9F9C5w
+
+Name: native/system/usr/keylayout/Vendor_22b8_Product_093d.kl
+SHA-512-Digest: Dxya7mLdak5YUfsDZ3JJ6mWaVKApfLqEKS-yLeA1Z1BIQVxzrRYfyE
+ em_HHbCEkvXAFDnaOEcQbUXqAjEj9Oig
+
+Name: native/system/lib/drm/libfwdlockengine.so
+SHA-512-Digest: RC_heNrmgK-kLLeYQ6oBnHOeMb7FaL8p0lDrqozdSSiVVuunZmNjgE
+ Xr7FtGYxIKS2qVXdDlvKfyktvrp7V8Jg
+
+Name: native/system/bin/android_resmgr
+SHA-512-Digest: C4GJ7B7z9E7L-IljBR0DV39nCwFHLjdLatEBcd5yqnPYTvfEx3QUuN
+ B3tWBPNsnS-XAQjqEWbaLhpyFQqtiOPg
+
+Name: native/system/lib/libandroid_ndk.so
+SHA-512-Digest: 9DJ4EGCTlaHMUiYnKCB-fVDoZPYLd6phZ0GYRD78MTtGArbI6omlNh
+ Qi9b5oQ5Ja-Hx0UelduS_bAP7n4S03pw
+
+Name: native/system/framework/bu.jar
+SHA-512-Digest: vy2gvjBheP4HJEubBgGuq5PU_l5y-Q4RpqI_tRc2-WTKyucOQTqzeC
+ Cu_Gup_edf6PpdB_ue-Zz4omCTM-c0ag
+
+Name: native/system/lib/libdrmframework.so
+SHA-512-Digest: tfg8RPUObCXyVYgSXrg_dWrUZunbvhga4mMEQw3bM_BBGvLIBndB-4
+ 6P5Rd7sE_ppt8glgIrl7RmjJW0qY3kKg
+
+Name: native/system/usr/keylayout/Vendor_1689_Product_fd01.kl
+SHA-512-Digest: GLVnsCqwCPJxBix7XsFDRFan5Wcm198eVPdaVpeE333hjDZFFSoGgx
+ JQDFgiWscMkyaVcFDPwxXly2CGISB-Qg
+
+Name: native/system/etc/security/cacerts/dc45b0bd.0
+SHA-512-Digest: LyjU2HPuDO65gG5Z-TfeRXCAse13VVfABcul4i1L49GDAzHt4zOeMm
+ NRaY_uFsYQzo7MJBINZO5tkfUNUDqrEQ
+
+Name: native/system/etc/security/cacerts/55a10908.0
+SHA-512-Digest: ProLNNUxPl3fD4EAQ-VG4YZG3DB-yI7dxS7-S4Ji4KEwKDwm2EORFt
+ ctACHL2msO2lvyGQxYeiJNzSQXry326g
+
+Name: native/system/fonts/DroidSansDevanagari-Regular.ttf
+SHA-512-Digest: FLa2QoXiZoSISD7rqRm-4p1U31vKGMIfsaCtN2u-7TF496gkUa-qJx
+ qMTUPt0dad3NprS3T0MicJ_LKVhmRP7A
+
+Name: native/scripts/ps-android-core.sh
+SHA-512-Digest: 6X1ceLm8kQWmgxB_nhSE9P6sgjfdBRf0d8JhWWQ6EvxdfF2W90QrEU
+ S0jd--6gVhqhIQqdzwqtb-9x3Oe6k71A
+
+Name: native/system/media/audio/ringtones/Seville.ogg
+SHA-512-Digest: NkKYfkB4VtHQk3cTqWHawIEgsrIJbFRlrmpwQwbKLkFMJwLdQDcE6P
+ BbtZOnIYHiw00La6lZ-Joe8zdZa6-Kyw
+
+Name: native/system/framework/bmgr.odex
+SHA-512-Digest: u2B4CID5C9Di-ecH6mwzS1ic_3ECn__HpH5J3S5_hRtV91BvqVsOba
+ 4tIW8mDmOq1mvG3I51RGR5suR1qL5sSA
+
+Name: native/images/bucket_12/ic_drag.png
+SHA-512-Digest: 4gJLU5jiqLFmvMyLuXwW0UKBE1cwJSjBSWUoEkkipk_aVblE8-QX-T
+ 49jOaKUassib5SXU_pJjryqPFWtF9tcg
+
+Name: native/system/etc/security/cacerts/cert_ADB35DAC2770C885222A892D
+ C0D66274A82797FF.pem
+SHA-512-Digest: t8cIG9Xe-EBnPcMLuAgo2cHdaschN_OgKNcfWaDGO-b55fMB0mDv0_
+ NzHLUAdTbWTskOKkeBNriDi64Os6dpcg
+
+Name: native/system/etc/security/cacerts/cert_5FB7EE0633E259DBAD0C4C9A
+ E6D38F1A61C7DC25.pem
+SHA-512-Digest: xKd1UqRdheJpu7F7wzcZMHrAxsmNXCxwasCK3J9ya5NobeMEYr8GtV
+ FzQud3iQMelcyD6BHYgsEseZfZm8diGQ
+
+Name: native/system/framework/services.jar
+SHA-512-Digest: PSDJWMYgZmrGQTYM85CfQBVOC22kCboPOJdr3CNMjPQ70xSoZRVnGO
+ Byjzk9Jd1FnGxPGRFxBorjP6cT0cpjMQ
+
+Name: native/system/bin/lowmemorykiller
+SHA-512-Digest: Z_Tr_iFrXlVCYhQaxYKuMxlKNcpoRsXqEi4iJz4rHl4YqZJTqtYc8Z
+ N1RsM7n7MQJNzDrQquwBpI2-FSySwBtA
+
+Name: native/images/bucket_9/core_textselection_fcc_tap_right.png
+SHA-512-Digest: nirShx7g_MQNfs8YRoPouhq6y47mXZ4OLed8pviNmEwqs41Q2N3Zha
+ UIHcbvLILimplJs_Owovuk2pO94fBusg
+
+Name: native/system/media/audio/ringtones/Testudo.ogg
+SHA-512-Digest: hea69jkfG6tZFf-HYOEiAOAvcOzfsdZMdyMZkcIhZp_kNPJKQM85Cx
+ Daa5vc2MNYm-JUpKEf7ggnx2AO8ZVNHw
+
+Name: native/system/bin/shrimp
+SHA-512-Digest: yC4Tl4dbtcIxKdvoO9uqoDjEeX686o4_J8AAOYy9nwuF7rVxHaYIP2
+ dpTWPiuHp0Kmvt0ft_2C3D6Pf-cVhTyg
+
+Name: native/system/lib/libstagefright_soft_amrwbenc.so
+SHA-512-Digest: tpWyOo_t1ZlAJwKT-M_JOVIWfOWtwpGq2aq1hHfSHsAOo9AKZ8VkVV
+ VOAoqKSXrvi3tKxWXo6yi9Lv_LS4Cp9Q
+
+Name: native/system/etc/security/cacerts/cert_F18B538D1BE903B6A6F05643
+ 5B171589CAF36BF2.pem
+SHA-512-Digest: uivbCuYwmE_RVu4KxmWRhZJcBq6WeX0x4t5FPwNEvFyW_sHhafPt34
+ ywOJ9-YBSHq6SUvFrnC54yARuhRo1kew
+
+Name: native/system/lib/egl/libGLES_android.so
+SHA-512-Digest: 6dvp1jV19qD6Sv75fiZEsPlQ3L7DJVNLwjlYeW5FMlVJQ2SUuNkPNi
+ saknJyhOPo5eGE-b46xW7jlUIWhUl4iA
+
+Name: native/system/etc/security/cacerts/415660c1.0
+SHA-512-Digest: BSpwbFrib-N9giiGZTT0au0f0b2jDOz8uEdbbb2qMgEvK6k7fpwS4O
+ lklxbPe6EuqCt4UBSYtFfZRUSPetTVlg
+
+Name: native/system/etc/security/cacerts/415660c1.1
+SHA-512-Digest: GUSM3kiTxp4HqkWkW5g6nx-_cb2Vpct9aMdfcq__wwOSVslgkbHNpB
+ fYmkPyAkTovrXRhNLEk_u0QwSkPh5KMQ
+
+Name: native/system/app/ApplicationsProvider.apk
+SHA-512-Digest: DmWXZmCAPC3jk8AHzDSE_N5VZ4BZ2j3FPp0veJpYcWqNUb009QqSk1
+ maRx9kiEEVrMlhs_9ZU07cpcu8tr3FTw
+
+Name: native/system/app/SharedStorageBackup.odex
+SHA-512-Digest: fiV3nhrrvepisl0rhH9VSEVIWxJX_-QQ3xl-hvs-6okK-XL3XpvG5H
+ pe0fl21Xfe9d8qk_4nSQEqPSOfnkLHMQ
+
+Name: native/system/media/audio/ringtones/Sceptrum.ogg
+SHA-512-Digest: RXy5BXkmfSWAhMFiVdgcU01ruu1MLNA3L3L1iGa0Un8ZFrTfa9mJuO
+ ZzBEslesBxQnucSOhixZesTtCcxzp7kg
+
+Name: native/system/framework/com.android.location.provider.odex
+SHA-512-Digest: 66GmfowsFNVQCHpt-Mb7VNQOxfdXXGdO5WWzpsuFqUvFb_I-NZEUJ1
+ Q8vEO-98QI7JGM0o29kvMAB6od8sB69g
+
+Name: native/system/tts/lang_pico/fr-FR_nk0_sg.bin
+SHA-512-Digest: KdT8tbLu0gmCUCuWcjuRMTnVIrWRGTHhNCAD1s8xBdyRORMOJfCa0I
+ 8o0nEQ_pzVCYiV6Y2smAXciEe_ocTt-w
+
+Name: native/system/media/audio/ringtones/Gimme_Mo_Town.ogg
+SHA-512-Digest: 76H3fA4XHTp2seJSlEJqEXcoEySKvspZepBZENe9OhvWuMXqUlIHM7
+ Jy_CCpXt0OkZwpFAaSVLZgaZZYlMDOBA
+
+Name: native/system/media/audio/ui/KeypressDelete.ogg
+SHA-512-Digest: 1cRWPMmHiC9z40zK6MzabI_zZaMn39B_wR-UsSrqlAmmg92MrFWCoE
+ QNG6jaj4-v-TfEbjo_Iiruc1o_WZbMeA
+
+Name: native/system/etc/security/cacerts/4a6481c9.0
+SHA-512-Digest: PI2p_GVelsIgK6mAf22OM6lyWlF7b4AAkA_iQz0PUIaI4Vz-xhjKM_
+ oq-2KV9T_HjVxNeaAN4eVfOMGxgSkfRA
+
+Name: native/system/etc/security/cacerts/cert_132D0D45534B6997CDB2D5C3
+ 39E25576609B5CC6.pem
+SHA-512-Digest: 3gGSHvNw9cmCXlzrZx9-Rm0_jyGu0IHobV3CuNm8bqwdbR46c7RLGo
+ zUPbI73Zc-L3fA1mnUWzv-4vw6SSj-_w
+
+Name: native/system/media/audio/ui/KeypressSpacebar.ogg
+SHA-512-Digest: e8IblJVAcM5rmTGckOdAtQc7jQAtiMPjlY4Ni2Vo9mbvfwvYwgZ2_-
+ ExwVmeBTagedVxFq1FNPRA-0uIErgJ1w
+
+Name: native/system/etc/permissions/android.hardware.camera.xml
+SHA-512-Digest: Kl3uVny0gIQ5CacV59iTeOpmGUgelFxfENecVDUQ_PaiLivbUm8ZAr
+ EDbR5-L-Yv4hPTHv911yZi4LZEgQLCIQ
+
+Name: native/system/media/audio/notifications/tweeters.ogg
+SHA-512-Digest: EQ1_a0M1f7a8RAE912SVtYKf3yXZaiOfDFQGxRgMcDC46VAXw37Zx6
+ j-Sp6J5J0Xmiw8unoYt3CAT82DYaS09w
+
+Name: native/system/etc/security/cacerts/cert_9FAD91A6CE6AC6C50047C44E
+ C9D4A50D92D84979.pem
+SHA-512-Digest: HQItG0UQHwAghIDyOOVz6o2khm6bm-rlQyQeHZdzAv7R66paLiX6tE
+ -trexo6Z6HsrglBHvAj7KJdxKin26zKQ
+
+Name: native/system/lib/libstagefright_soft_vpxdec.so
+SHA-512-Digest: P9sA3GrqLmRXmtHhXKcUA_eey5-_BN6EwLxE7toA-WiByp8yRIlRRX
+ ChBWHDFYPfeUDVvaBKWMYg4FMtFPzNaQ
+
+Name: native/system/etc/security/cacerts/cert_D8C5388AB7301B1B6ED47AE6
+ 45253A6F9F1A2761.pem
+SHA-512-Digest: lwzUi4d3ycsfPri-5kWp9DsIyjgVoXLbhFHxSlg-SDPIafDSTyZID7
+ Rr6dSsoLc5wQY7MUA8uwvY7Ekvdc1lFg
+
+Name: native/system/lib/libstagefright_soft_mp3dec.so
+SHA-512-Digest: qaZHhOsg--GCwYpdnLGyq7TXQQ4GN1K1b21kmqKILpA0P-dKM0vGgL
+ w4YRTIsBLXV1Mqwrosddn2FfFHG-ZOmg
+
+Name: native/system/lib/libdrm1.so
+SHA-512-Digest: Z6u_46QSkJrqsOpMfVAbtMxsVdVmaYExknpZ2tR5cBYxzZ710WpO8-
+ 2lJl-8tuoZJ6qHH9AW-Q3DnsW13qWwvA
+
+Name: native/system/etc/security/cacerts/48bec511.0
+SHA-512-Digest: wIV6kf-kswEggp9DwqBpAK8YO0fHUsmgsL_eOWM4oVmbToA5BmMFyY
+ aBfmaIUdplCslAU8F7v5XTNbMShvW4nQ
+
+Name: native/system/bin/ls
+SHA-512-Digest: FyTdilbTdADW-mGX89LbozEMfFlgSFrWf8Q0Q5fj0pMKBI9iWpNFNI
+ 4nZJm0zcs7AL18FYw1qGnQW2XpJNyYig
+
+Name: native/scripts/ps-android-apps.sh
+SHA-512-Digest: WVzu22y3OTsn0toouf8ibpWRYRgAi6okY_UZlrrhyrRYCn4HwG4O6E
+ y-GcRRi0DC1OgyufVMU97_oU5mfIQ91g
+
+Name: native/system/media/audio/notifications/SpaceSeed.ogg
+SHA-512-Digest: WY1oWEF4Xfd29JxAC9V5fFX02B6eO-_BgFVfVfDCdSC0H-DRSDiTiU
+ oLlOxtutlH710I-T8X-8TKJ_X3g_Up6A
+
+Name: native/system/app/VisualizationWallpapers.odex
+SHA-512-Digest: deHWSkTXvxPeOUIQsPGy8RGL0UyBDBPKgcehK_A59hxKGXlLTQxk1R
+ rwbx4rbBAuDuj0VtdyT8kXoq6OjoRiWA
+
+Name: native/system/bin/ln
+SHA-512-Digest: FiCzDAxexG7g579HhTh62O8zSwgY71uCb6da1230AuYd-BY5hweSRA
+ c9GoC5yYZMFP58gzZm14zV4AUBdCSVQw
+
+Name: native/system/media/audio/ringtones/DancinFool.ogg
+SHA-512-Digest: Agy7t0IyoJdauJlkINGSxBK2TkFZ1vhQmorwk48gzl9pqBY_wcH-bs
+ nAObNGIWtS3P19CvRtE76nwsL6GYEy4w
+
+Name: native/system/lib/liblog.so
+SHA-512-Digest: vun76h9FHKRbWQ1SNhDKB1s6wJn0wkPCcgXi76An-aB--JY1G52FVv
+ 3q4tIuZ1kjI9mkDRjuNGkQt_uXQTLWyA
+
+Name: native/system/fonts/NotoSansMalayalam-Bold.ttf
+SHA-512-Digest: P0MYi9k1_DZVLyTMNWPogey10Yo6npUphw6O-gS6XX49lzNVTIXziE
+ u0wNkMMKOrx4hYIdWnCnVnIU4unRmPZw
+
+Name: native/system/framework/wm.jar
+SHA-512-Digest: YGWtA0OjOxT61U-Byr3lnTFilQ2O90aNHbzXF-fEr2MJr-y5nYzPwB
+ BfVJrK9EL-jI6ytcQjLNazlQDo4U1NYg
+
+Name: native/system/app/NoiseField.odex
+SHA-512-Digest: 88COu0GukT434Kyw4gbpM7R7ZQDU-SRY-PoKH5ruzkR3Wnh4_hAlCp
+ 69yxYYDEcZcMVj3Z1Wq1pprnzunDcbkA
+
+Name: native/system/media/audio/notifications/Beat_Box_Android.ogg
+SHA-512-Digest: JcbgtWYN_lTw8Itlu8KVdPR7wFpUIOV3NxEZRU5mkmP3ZAFo-VbKZl
+ n-2WKdB5GqgdU4U6yUX3f2hoa4EDKJQw
+
+Name: native/system/media/audio/ringtones/Funk_Yall.ogg
+SHA-512-Digest: bWJXFoCn9jSOlL22SzEZPtpsq3nGZjnHTx_ByUnTP2oKk3FehkUkuR
+ zrYWSrVz7PoX08icD9rOeYjeeizga5Zg
+
+Name: native/system/lib/libnbaio.so
+SHA-512-Digest: KkjTpnymX43fgwC_xmitW0VBaWPrsQQZcBZVx_zz95itec84BFSECa
+ DuAcKefKdAlCGglsyoX2WPoqeKZb3xyw
+
+Name: native/system/etc/security/cacerts/cert_E621F3354379059A4B68309D
+ 8A2F74221587EC79.pem
+SHA-512-Digest: 0By1oz-GF0tlelAsvN4SaX72Xuux0cx7hNaBiszhe8QTqMLR23OJfK
+ y-G_E5DaSAzPusKK-MGGtyh0GF2sofFA
+
+Name: native/system/media/audio/notifications/pizzicato.ogg
+SHA-512-Digest: R22x5D3AhKmJbLu9dOj_cXU5gMuMMd2ut07hJhzaWgRENiY0-nI_4i
+ lDUdxv00EUVGeHibtrT8r27H75sqW_4w
+
+Name: native/system/app/VideoEditor.odex
+SHA-512-Digest: 1TU8kur0rEqdSeXLORg1QFWS8mQxoSf5x3XX3WnwWcCYmYUpgp3Wqk
+ PoGsD7yRnHqDYJpXfTxNnzYt2dO7C1gA
+
+Name: native/system/media/audio/ringtones/SpringyJalopy.ogg
+SHA-512-Digest: T1rXC9KsmsfVN-gFeQN5HusrJZPbnojI1qTqA90v6vIsVmxnwt3TGI
+ Qi0VNt_eG8exDmiGl4KnqumkQVhwbw9A
+
+Name: native/system/media/audio/notifications/Electra.ogg
+SHA-512-Digest: 8PZ-FnZRrLhUdLBJIkcEZSecH3v9U5zjFOu5PqANDacFpMndHyzx4O
+ NdJx1h96HO-Mw5FEIJEBNwOJ8lXgkAdQ
+
+Name: native/system/etc/security/cacerts/5443e9e3.0
+SHA-512-Digest: LNnJmh3GnHo3-NGlpebZqIha42nxgnSpwDS3kd7PUW3sWEtp_q3OPU
+ XCBWmJGaDyiKiRGHjnN91ONoAojFX-uQ
+
+Name: native/system/etc/system_fonts.xml
+SHA-512-Digest: vgJn3MNK4oAQpU0fBn33CjGizQ6eoXfmvtZX5jfL-5u0hHuHRC6TmW
+ zjxa3qjzS5n2-oZA7aQO60CFeNt2_c8Q
+
+Name: native/system/etc/security/cacerts/5ad8a5d6.0
+SHA-512-Digest: qmcbhy2pFPj6Sczcvq-GM-sBP8Cf_GR1jdw-hyIhRaPtICRy7doMJq
+ dQH5bZW8_RhhOIEg1WPxgondvRwYbuug
+
+Name: native/system/usr/keylayout/Vendor_1038_Product_1412.kl
+SHA-512-Digest: lxgqO_qFDAxQzDMRuSMYObAyuqJg2BGtJDiwUW9iSH49Z7aCHLftxG
+ WUYl6ADRvl7fu9BpdtNenWyjjOffLfTw
+
+Name: native/system/lib/libstagefright_soft_h264enc.so
+SHA-512-Digest: G_pxWFUZzpDKERxMYrQXJEUcZmI9ckqPcHFTEMakn6qMt4T4aNmg4s
+ UHI7MkxVXrdcK6Nh6a0it0MCuGXwq0RQ
+
+Name: native/system/media/audio/ringtones/GameOverGuitar.ogg
+SHA-512-Digest: Tt04vlKGae_3G-xfeJMck04CWdGvWMVHEIYhseZC8ceN3dYtszSQOS
+ pt02D0JTS-cve19xnknUC4iNwQkMh7QA
+
+Name: native/system/etc/security/cacerts/006016b6.0
+SHA-512-Digest: 9iumSO_TcmF3Fs0Pjz3AP-U1GbD6nUN6ZuAg2_aeS3Zfd9ukCN0v1J
+ 1rd7tuqAXcf4EQNiJ9FX5A_rzrDlUOTQ
+
+Name: native/system/app/QuickSearchBox.odex
+SHA-512-Digest: g_p9uWqQG1pxYdoQxL9eDjlV1pvU20cMWSMmTWRmILOduwwRoexftZ
+ LoMUHZ25sqcU4M7-kKDwrSSIH5189GlQ
+
+Name: native/system/media/audio/ringtones/Calypso_Steel.ogg
+SHA-512-Digest: 63XlS24vb3qS082EBsQNz-2s7pwYE_Vcs1ujnHZeuLaPBmhjVC-SgU
+ rMo2pUEWwT-FZBhph2QQQ6Fm8eQVI1_A
+
+Name: native/system/etc/security/cacerts/480720ec.0
+SHA-512-Digest: CUknpPrLAzaxn5yFkM_lG4fa2KI8eDyh_I-S5skWJJbQZxgwO6T9NN
+ zYvarrdEx7Cshgiul92j5KJmgkDcTMNQ
+
+Name: native/system/etc/security/cacerts/cert_B8236B002F1D16865301556C
+ 11A437CAEBFFC3BB.pem
+SHA-512-Digest: VJeUatoe_596peto94LYjxQV5ZYZkUG8kAMBreCkx1Jo-ZDHB9HxAO
+ XC9qFdIgk-IrXRxUxEpMk5jw_W07OAAg
+
+Name: native/system/etc/security/cacerts/5273a94c.0
+SHA-512-Digest: HbWNtkxeBz9FDtURhYM22VWiMcLT6M0TuoyXox20i4Lrr1ne1j3K2e
+ qnV33KjYh8Jq9aMZzMA-pbwLNptJAwig
+
+Name: native/system/framework/core-junit.odex
+SHA-512-Digest: wHoSLT7YWlDNQ4_ehhYjU2WYgx3ZZPYCRHIhUvroh2ZnNAdi8Q73Wm
+ eKKzE7C8VRtOV3jZr7E-xXNrva8jHSfQ
+
+Name: native/system/etc/apns-conf.xml
+SHA-512-Digest: PHRVg7irvuIJQbHyYipS1aqIzBu8LDS5Gos532HoLrIQc_V-XXUpRk
+ 3OneH-kiVSbczkPMNQJabMciq0TQ7TOw
+
+Name: native/scripts/android-player-cmd.sh
+SHA-512-Digest: V8FCc5VicGKPSINleYr-hJBBQZKCsDadNcFkv0HaTTFuptBqSymF89
+ 9ktIwPdlH7lJ5gwjuwRfkMR9MkAlZ-2g
+
+Name: native/system/lib/libnetutils.so
+SHA-512-Digest: 9TX5dF_Xn00JCj_e-WVVqM108BUFr0H71bwzWl4QyZ-vwk-QgMd11S
+ CTsfCWu9cBzlBBXZlw1x5lnRz2lJM0OA
+
+Name: native/system/bin/linker_helper
+SHA-512-Digest: KDAx6SDSQjlVPKcHYBwxiGkzQjx99vk0NceI5XUsOzi1RBLzf0uEQR
+ GKAYrNTpcgA9GDaQfldwJHau5yhCapqQ
+
+Name: native/images/bucket_10/core_textselection_fcc_tap_down.png
+SHA-512-Digest: CmDwhQUfuM7ypTbeTQfp690bApOI4THtiXD6u1J4lqW65xrZiINTWn
+ 5Vb8ogXldWLbz5YkSlSdqJtBvVg7XckA
+
+Name: native/system/fonts/DroidNaskhUI-Regular.ttf
+SHA-512-Digest: n6Hqmr8176QjMqQh7DUJsCrRsAm1ChVo62GIbnFeXPyW9c_DOYUkkG
+ wVwbMq7zIvR06QA_a1OMCefMv4X3aGYw
+
+Name: native/system/media/audio/ringtones/DreamTheme.ogg
+SHA-512-Digest: 5XIZP85_u-lJOCe-2CqlGM-5AcB9TBkCYPWH1czroG9CnuQf7DN3wd
+ I-WaUpfjtd15oKCgZbXBVwX7gkV7l1dA
+
+Name: native/system/media/audio/ringtones/MildlyAlarming.ogg
+SHA-512-Digest: y0DANDJdwKwQOaAKwmyZAXHPe0k51kRL8MFsfjLqFaZQ-7QkG4jwoF
+ tZwxihrvWO9nrw0ZGVJcovGtvOoAg4iQ
+
+Name: native/system/framework/am.jar
+SHA-512-Digest: B1QoftYp_iEFDeIM9SfWa8OoeQmxTLwZXW80uCinSR-gfutXKNtAvU
+ LJ8R4P4Ba9KtBhMwyHihMt3JA_c_ATpg
+
+Name: native/system/media/audio/notifications/Selenium.ogg
+SHA-512-Digest: Dx4mOGvqRQuONc3d4Dgl0nPX9NwhUF0773t-pfmuXv1hoMc0YH5WK7
+ -o1Gd0CHJd9lzzSts-rGGT3_7LDOTngg
+
+Name: native/system/app/PicoTts.odex
+SHA-512-Digest: EuVrUMaaPtoz2H75ACvGo5ys0DisM9Kl01IlnIE_FyiM6LTGryB_DC
+ xjNYJixgV6n792o-vy5BpWqezoJYzqkA
+
+Name: native/system/framework/pm.jar
+SHA-512-Digest: Yfz23b6cUdJ07jKcm5XA-zdc4bXZnKEKcWhgqu5BOpGc4RaDcstZFl
+ U59Wpku8ENeWavQB5nBnyAd_RwJFAcig
+
+Name: native/system/etc/permissions/com.google.android.maps.xml
+SHA-512-Digest: VKPXOprnwct4UZL34Q7rh4OQCslopiwNHCBLrnHo64uC1uCz9bhO5d
+ aqAGFIqIgePKzvQEIcEnImd90Jd1cCDg
+
+Name: native/system/media/audio/ringtones/Ring_Digital_02.ogg
+SHA-512-Digest: VxEeL0QHiOq1NVvJfiVcOwEkvbFlYGBDbrLMnjK3C9t-dMb7wNi6ex
+ -nkuHYYKl4fbYWRkKB5Jsk-w69FYhhBA
+
+Name: native/scripts/capture-logs.py
+SHA-512-Digest: y2qzV1YP69xcIj107j0BuR-D38cq9EJnCBYwbVOnc8ljalon4nw8hU
+ WhPKnylDCHcjBY3-pfes5cQCMwU-LoVQ
+
+Name: native/system/fonts/Roboto-Regular.ttf
+SHA-512-Digest: S_49XAoizQfSf02H6LeM5v9bTmwzgI5ZN7geEEzQ7KN9FnddesBpHx
+ sbf7g_rTYWe4BJmETVWBv6bRrZrpfzbw
+
+Name: native/system/framework/framework-res.apk
+SHA-512-Digest: w9XnwHyP7VG2wWHk-gChkibS06Qhe1w7t0CuoLAUZuqxOaXqLYqkHf
+ 4xqEBtq2_jakXrhnlAWCGHpJj-P77FiA
+
+Name: native/system/lib/hw/gps.default.so
+SHA-512-Digest: Vo-aHnFtIyT4Rtx-d_9bpcsS4BteMLLyVjREk9KVqEggWgiaMaE4a8
+ qH6HrcTBQXfuMcQAkJY3FIFi9egbjkrg
+
+Name: native/system/etc/security/cacerts/cert_6252DC40F71143A22FDE9EF7
+ 348E064251B18118.pem
+SHA-512-Digest: iaZJ9KWzzfGgVnBOLysfzx2VN79q7FRNrJPwyAkS5fbmRIZS0Sp_IX
+ JZwrX1TVxxmxeuBqg6dW8HzYmBkQWj2w
+
+Name: native/system/media/audio/ringtones/HalfwayHome.ogg
+SHA-512-Digest: pjZgmkB8yDeVVetL0qk0TKMxBZiUIXykbDHDBCNqWmUy8XVI5jI2M3
+ ofNoT1Qccma3-JinnI8OT5pCqXdq3Cmw
+
+Name: native/scripts/kill-android-apps.sh
+SHA-512-Digest: piHKFZB1e2w11juiVB7gBxqEiaYeW0bGFly_Jx4yJh5xJ0xkZR9aj8
+ WxJkgi5qKbPis-FmywSOzVfv5cxtOVFA
+
+Name: native/system/lib/libpixelflinger.so
+SHA-512-Digest: CewyNAiutMuM8cuOveGyYLx2cg7GTm9JDAvXsWgYAd-PYCbTcR-7Lk
+ XCPuWuC9DkUla2KEgYGn4AyQ9z2bLyfA
+
+Name: native/system/media/audio/ringtones/Centaurus.ogg
+SHA-512-Digest: bAIJKCjFaMAC5CouyGCcn4Oqd3bF1s1GXFmxOofSQ1tjZbQ2xa7pRB
+ GR7fU4Rq_ntkNrEd3OXH2oaHP2-4DuKQ
+
+Name: native/system/media/audio/ringtones/hydra.ogg
+SHA-512-Digest: v5a3uc0xGzZRxFPRVeL58BoE1M2MBED9mc3msW567UiyHpDFLvdVUr
+ 4XdWUgNo5kQBjHsjNeejbqEu4__YjRNw
+
+Name: native/system/framework/ime.odex
+SHA-512-Digest: ByCuWQlHt4LuPsC6bNLGRk1muVGn1CDkQWsT514SoeNhbvrc9SwMji
+ QR6fUc-3KVNO4NT_LLzyLB6hKFZIVU_Q
+
+Name: native/system/media/audio/ringtones/CaribbeanIce.ogg
+SHA-512-Digest: d_hMAxiPLSPF7EMteDVwO5Wg2HQXViRjCySMtbqXIJ6qCf-npSCi3v
+ xp-loISxxf3LSQeMvpZqISDwt3PCx4DQ
+
+Name: native/system/media/audio/ringtones/Solarium.ogg
+SHA-512-Digest: 2hI6Ail42-AwlfnNoL6GJ5r7N1_f3SUl8F829F8gacJK8K1vCbcrDk
+ SyvSzjdeHtGK4dn-jH9BJyLDNLKgRt4w
+
+Name: native/system/app/QNXMediaProvider.apk
+SHA-512-Digest: rKKynfJgXYztBci8N6NRBiqE68KDGx6MaKENJt6_Tp763GZ6TyNBY5
+ 7ISyleJ61FDrn1i6ozaHCD_4TmcA0iOA
+
+Name: native/system/lib/libeffects.so
+SHA-512-Digest: S3zF0TzjMFiHc5TrsKHqlMtFa8UK0i3vM1rmtT0y5k6V5SzAS3I-7F
+ 7QjhzO4WLzKeN6x73bHuA1EVY4zSgNNQ
+
+Name: native/system/media/audio/ringtones/Shes_All_That.ogg
+SHA-512-Digest: baaqEVRyYzc4qA3YmLtU3D81xNTdfvA-ULfvANl7Zw-X8yltVhJ4Aw
+ GS_cfQvc24mv_9rKCNfa3JNQKUfxjKHw
+
+Name: native/system/etc/security/cacerts/cert_3E2BF7F2031B96F38CE6C4D8
+ A85D3E2D58476A0F.pem
+SHA-512-Digest: SG1nSYTfv3hqDmVSuw_jqgPsJutBQiKCovw6-WKFdlQ_PrOAARm-p0
+ ldzThSqVZ6rDUdvx63DV5DxoBqIFuTyg
+
+Name: native/system/app/BackupRestoreConfirmation.apk
+SHA-512-Digest: y_20sMVkplTrNMyyH6P4zGp2zFwHgs9ENy_xCmPDefbEjrSJUF4i_q
+ Y1ZiGQEP9dYh0jRBV2_pnNES8UaBEAHg
+
+Name: native/system/etc/security/cacerts/cert_25019019CFFBD9991CB76825
+ 748D945F30939542.pem
+SHA-512-Digest: FuxxsgC8UppJ2aG1Q4VRc1NT32_0t8CH5t6AAKJhDSAQwpQcun68vV
+ mWyUqAH0-0aYQgfBHyXbJXinKBeffMlw
+
+Name: native/system/usr/keylayout/Vendor_045e_Product_028e.kl
+SHA-512-Digest: eLq5s9Yb0J8I0Kyvm2xfX4bxXlGZPto4fq8TuExX1Uu-et6lYu1eo-
+ Y0_95iKNvfoUx15dnFVOsbyZjdTfB8bA
+
+Name: native/system/media/audio/notifications/Krypton.ogg
+SHA-512-Digest: TXc73rwOj8DpuGMdCLLu0IEevlBsCDl6ui1G2GJd4Q2B2LR5YdbWsO
+ ON4pYfj9r00PuoNVb7dw9hCHckaZiS6g
+
+Name: native/images/bucket_10/ic_right.png
+SHA-512-Digest: -HFbNjThMbXjeS2jx9mXvM5qtc0x91Uk-isMB2mxwZG9j25-hKIdKZ
+ qkUqbxOe7d-lBuBU5QnyxVlMm7Vixaig
+
+Name: native/system/bin/stop
+SHA-512-Digest: Cl-wM1MtOFQLBOuf2-t7IGO4ZKSrUNpjVcRYNyVfXufXUAJHodL6go
+ vtsat0-walV-WXz8QkWOY-Obzjin1EMA
+
+Name: native/system/media/audio/ui/Effect_Tick.ogg
+SHA-512-Digest: P7bZlklzZahRQSVInnkyLW4PSq6jvNjaRFevaQVKW8-Eo7R1KcdwB_
+ H9P75kTknsufLKbqC5AmDrq2_K94Ptnw
+
+Name: native/system/etc/security/cacerts/cert_20D80640DF9B25F512253A11
+ EAF7598AEB14B547.pem
+SHA-512-Digest: O_V5eNAP3Bh0MAWbvn4LV8WQ9gMkhTTufaugq2t5uV7P49wRvYgGOZ
+ 58WIo0r19IM6uNE0LrM6R4tE37_uPTXQ
+
+Name: native/system/lib/libvideoeditor_videofilters.so
+SHA-512-Digest: 5286R7rpkB3Aqs7DS01asiLsVfUMBQYsQxNIxzCSD_CjNLcsTStesU
+ FBoD7OAleum8IayxFmMbNHwo8ecqYzUQ
+
+Name: native/system/media/audio/ringtones/Themos.ogg
+SHA-512-Digest: R4nNVEyalCAVOsfflJOnm30FLGa6L3_i4ipWjwUDB2SB6eEHXvTO3O
+ zVDYO07Nz45sKTj2EnX9kmcj-U6OFEuw
+
+Name: native/system/tts/lang_pico/en-US_ta.bin
+SHA-512-Digest: NXk80mWsBQMLclN8YX9bSDsNnTMhY9rTg-aX6nZRXK_p2Eph9nqf9b
+ Bk4z4BwyrXnzXKczT1_-cox1z2waFwKA
+
+Name: native/system/etc/security/cacerts/cert_DA40188B9189A3EDEEAEDA97
+ FE2F9DF5B7D18A41.pem
+SHA-512-Digest: hIHIuCkI9dk0_ppBSfl-IdTKytqKDzZJXwkoilB0qwblaff3-ShVfE
+ o7_3YtjtBWivgRFiGbJ3AcmJAsGH4uwA
+
+Name: native/system/media/audio/ui/KeypressReturn.ogg
+SHA-512-Digest: 7-pL-GpOsXkM34PCsqg_0aGzav9QzP0y0DzZL7JOrAdvuj1GNagCIk
+ NCHXgtutiaKHi3IFZgvMK-A-BdIlhG-g
+
+Name: native/system/app/NativeCamera.apk
+SHA-512-Digest: xYCW0hxguZs83xs6fZD5BAWdgGbHk1C93Yi3u-5YfjV8Q0By0uLVgj
+ Nicfgu0OnllYMjHtREc7XRQdX1gnvxHw
+
+Name: native/system/app/Contacts.apk
+SHA-512-Digest: 5NJmja2S-TDXJO4cXvBCZMgm6IIDDNrR3dWgfbRXv83o5tCF71IWMJ
+ 0BVBt6kCafaTaIbR7ZyZOxfwqkQYNh9Q
+
+Name: native/system/fonts/DroidSansThai.ttf
+SHA-512-Digest: e4RIDOTSTwC6jMKzNEj74_nrcbAr7nGrhMTTvxQfg4LAC0JoeaNVeF
+ cuIgiTh1coBfTLt98QtAwGNSTciFXr0w
+
+Name: native/system/etc/security/cacerts/080911ac.0
+SHA-512-Digest: V-DPNhaBhsZ4mXNpOSCLfVB2yOUvk8zEEXHeifbq7mxA40m0jupiQ7
+ YbrKibm4Jq1k_1u4R_qyqiYjCmLB23uA
+
+Name: native/system/etc/security/cacerts/cert_E0AB05942072549305606202
+ 3670F7CD2EFC6666.pem
+SHA-512-Digest: idU0wB2Bq2ZHlB1PUO3j9k0FcsQ-X-hXsatyJ3FYBcGV8SCK2AYdCQ
+ W-beaA-H_Ma2fzKAeX4J_z8bbqy6whyA
+
+Name: native/scripts/start-android-core.sh
+SHA-512-Digest: Od8XqECkNBbwIoufMWlvTzVq-LPfxd4OWddAniwPu4O7TIQCk-dpYZ
+ l74JaQ3jifA9EVGlBt_PYL8qtaz8D8Sg
+
+Name: native/system/etc/security/cacerts/cert_0563B8630D62D75ABBC8AB1E
+ 4BDFB5A899B24D43.pem
+SHA-512-Digest: mLUJUeMinyr7uzn__jek4w-bBG1RWi4WQUpH0nEZU4aC41sLJAl1mk
+ l_VAGHi3yj_7YTRhc-2ZTksCVE9mfGnQ
+
+Name: native/system/etc/security/cacerts/79ad8b43.0
+SHA-512-Digest: C9QnhHYfaq4Hz-WT93y7-SIOJtTNm_webemiOJR1Ee3NsMS1fd9Lqf
+ 7USmKOExWRBWVvJAfKiEx7C8kmnkdGlw
+
+Name: native/system/lib/libharfbuzz.so
+SHA-512-Digest: j-IlFBuIURxTf4oMMnMM8i3J_9dAER3uVNv5-C7x-1oEQf1EVpFoll
+ uFa9OS34XbmG4OxLQE75Yb6kU5Y_skxg
+
+Name: native/system/etc/security/cacerts/40193066.0
+SHA-512-Digest: d_ffXIUcNCM7j9duWLiWp4OPkeEKkKqKMXhX4MpG4Jd11WQL2IkLxp
+ PEA4rOxTo1r5sxjR5IJrHAG0U6HjhfTg
+
+Name: native/system/lib/libsync.so
+SHA-512-Digest: dLeYxTjsG-RJXrdjotFzevznzTbPrDc0f56vIh4S1EcjGq9AFERAru
+ cgK-arEWKzwmPTW6_FMiLft0j4bQ0ItA
+
+Name: native/system/media/audio/alarms/Alarm_Beep_01.ogg
+SHA-512-Digest: zW4vTVUGNM6FJXXUpEV9pJ_c4go2u3K_768UJFliddt96egbb_kZoZ
+ t1kG-AO-3Vidbo537ngtFYY4vHUCuLbQ
+
+Name: native/system/media/audio/ringtones/Rasalas.ogg
+SHA-512-Digest: od317oAZOLXY7jwPiHFuIys-ljEIuSQwh8xONinmrCqwKGu84lRSlg
+ F0GdSkxl26SrjQgQb-NwmYUFAFXSS47Q
+
+Name: native/system/etc/security/cacerts/cert_503006091D97D4F5AE39F7CB
+ E7927D7D652D3431.pem
+SHA-512-Digest: ejOlxDyRXB4-N_FxnxBGdcEr1SCeG9wpoyjYMAB7pwB78RPNKkq8pl
+ qx7ilRlkpKaKjEKsbMyd-Oxxl2jNEHDA
+
+Name: native/system/etc/security/cacerts/76cb8f92.0
+SHA-512-Digest: oCzJAEyXu8_luXV4fRXX95PvUDCP_zmOQk8i6jNFtlrjKQ_YiIC0g3
+ BYQjvuAu8RR33JSp_3_VDsbHYx2UdHow
+
+Name: native/scripts/ap-startup-peak-mem-usage.sh
+SHA-512-Digest: NugqzdIDhFSZ7hQQh-i7iYC2ioC9bZaEdMp_WhlGSJ_MDN98L7T35A
+ LSit9PVMzb4hoYUiYxaWT7IixUDXrF_A
+
+Name: native/system/media/audio/notifications/Arcturus.ogg
+SHA-512-Digest: FinVa-9bf6yP7ow46sVTcPWw-GdzrtP3iZBFHvac8e8dHExRvLaWEF
+ UHqBmg7b-vFtX95dsCgjWmqc-vHu2liQ
+
+Name: native/system/lib/libandroidloader.so
+SHA-512-Digest: JXxe627v4ndw8Ake6fclTO9mjgF_iX1ysEhdDaxGwLtkWgZKFYXn7g
+ bm8II52MCyggOyZ2H2xdiq0z13mPRz3Q
+
+Name: native/system/bin/linker
+SHA-512-Digest: xJURlYuUIb_nNABDx8E4txZ0_dqXPu7qFev-axeI3LUfmQ54HG6JdT
+ ThFhzsi04rxrwHA9CNjrXHmzh2aRZLcQ
+
+Name: native/system/lib/libicuuc_android.so
+SHA-512-Digest: Sy09pTyeN5yzEq6ux5hKeShfsYRRQ0YcPKUH1pNQPdpJjB1LcjUSU9
+ vDveLV6IA7IIPDm48xVg1LlgIaAT7pSA
+
+Name: native/system/lib/libnativehelper.so
+SHA-512-Digest: VgqvGZqjuLBZjlmgaFVJplkwSDeEZedgrXJ0K7ZymZA8kMV0P7vcm2
+ FRz8vlJINsRmreJclQ8b-qajFrTszbqw
+
+Name: native/system/lib/libbcc.sha1.so
+SHA-512-Digest: QVHlX22x-UhBk6quH-fugmzPqq9w7y7AhfrdKHBo-ertd6ex5B7amf
+ 0x_7QGo3ZUC79u_4LkgeH8yVDw-NTGaw
+
+Name: native/system/app/SettingsProvider.apk
+SHA-512-Digest: OHq22hoArFi_9EYZu58iS6l-xHvkFpmNHFdYhEL4IED0a4dj-Duq_j
+ wmvttvh2xMZQ0w2Qo7N5LZVkSMY7k1Bw
+
+Name: native/system/etc/security/cacerts/cert_A8985D3A65E5E5C4B2D7D66D
+ 40C6DD2FB19C5436.pem
+SHA-512-Digest: 2D2o99SYEqkWk5xrrx-WOobTmeOS-I6zCE3Ekl3M5eHkFvaNPw-360
+ gQiDoP9lfm0ugkDO_RKyquegj7k977ww
+
+Name: native/system/media/audio/notifications/Thallium.ogg
+SHA-512-Digest: KYCGEpD9t33rXRl8NT94uD1GmzozZxX60UKuCEhr6sA-ZiOmh1dEyE
+ tHl_-QbZlLaG7XoLmeURDY08krLW4THw
+
+Name: native/system/etc/security/cacerts/cert_2796BAE63F1801E277261BA0
+ D77770028F20EEE4.pem
+SHA-512-Digest: oBsZ7F9MV_d318rdIJlfkCkBN2v0pOfzdWuphkDEZj9bxOirMg-TO9
+ E-DAQxEMYZMLMJI6bZiCyuInC0kyd1Jg
+
+Name: native/system/usr/keylayout/Vendor_046d_Product_c21f.kl
+SHA-512-Digest: GyYs6VhuyKzKxEzLeclYvO2cWy--5Faq6lv2cQY1YIvZDpPHBuJccv
+ 27APo5WLsaofoPR1C4xThZe8U1Svs8VA
+
+Name: native/images/bucket_12/core_textselection_fcc_pressed.png
+SHA-512-Digest: CC1aBuHvzaWMP14gXC7pYf9UOJbx0ERUD0Li2O2QG1iNB0Q23j8Viz
+ CJStZwmeTBHoHOEtUPZ5nsUeGVJoSoHw
+
+Name: native/system/etc/security/cacerts/cert_75E0ABB6138512271C04F85F
+ DDDE38E4B7242EFE.pem
+SHA-512-Digest: qApPqs1C2fWhJqJldp6NxFLmdjr-CzLJK5LOPHeggme69wButhWFpk
+ YekRvJbqkjm8K3-xHrSzy4EuuTzhpgdA
+
+Name: native/system/etc/security/cacerts/cert_590D2D7D884F402E617EA562
+ 321765CF17D894E9.pem
+SHA-512-Digest: U--INFQhyJ8C4xkyfqaDKP5U3vF-ewzo4iXDEBU1d8-AzPnagz448U
+ -nLPqAikWXqwiR6joFmBjKJo_2nzTGSw
+
+Name: native/system/fonts/DroidSans.ttf
+SHA-512-Digest: 7KKXIwFM64zJSGeeNB-jsCikOiXaZiwhmk2nzC25BV1C3YtJNhRj8F
+ 4Kuf0cRKCAOrV3K9rIcDCLqraCKinPRw
+
+Name: native/system/etc/security/cacerts/592c0a9a.0
+SHA-512-Digest: OW4bvHHoDRt_cHZagx71_h4Jofnbl8D-Ka2Kp6_qd0dTegppuMhLzl
+ FYqfEzYloiF23IOB4C7UivVWN6yV__iA
+
+Name: native/system/fonts/Roboto-Bold.ttf
+SHA-512-Digest: Uw9Nu6sNsR_pxKVJ4EoiS61z1Ge3unh51Z1LvDTEweLT2cWA4UmTRV
+ jqWQKTNSKEgM7e5V_5P-aOtQ3bNwsj6Q
+
+Name: native/system/etc/security/cacerts/cert_22D5D8DF8F0231D18DF79DB7
+ CF8A2D64C93F6C3A.pem
+SHA-512-Digest: ja78KAz3c1q3IbssUe8ZzlWLuT743KOHjAfp24vFZZ3qmeeONX9r4w
+ pnGB3UpD9KUKDgVOsQPwo7zQ-N4tD_8g
+
+Name: native/system/bin/sleep
+SHA-512-Digest: 6VQri8yhewXR42PuAzULg6KhOUaL1m37vifmZnXwlmqOMMD_Y8h8zw
+ jEJFN6xP5hHBoiZeFK5qXpT8Q3iZu2EQ
+
+Name: native/system/app/DownloadProviderUi.odex
+SHA-512-Digest: pfA4dnTfDI0yU-P2mYtTq0tiwknZhnN1_MHSh_LXJ9524CRVzuHGGw
+ p_R_980Crb9mQSTiLU3YCCFeX5GdSFMQ
+
+Name: native/system/etc/security/cacerts/062cdee6.0
+SHA-512-Digest: Lwmtc24pdYKPmprQFY4TGEjCnn4cTWjsgRsMxuH0Z7xxeavFu_rH_B
+ yjZF_ZpY0Hmsp8qfZgOABfw8r5fQCcHA
+
+Name: native/system/media/audio/ringtones/Noises1.ogg
+SHA-512-Digest: 72Ag6Aa9WPAz_ZqHKG2nS1hzYN_IL69GGYmtQRRW8YzwgGeUS0WwDy
+ ygqgbeJl9bQOFwwtRj95POIKE85iSItA
+
+Name: native/system/etc/security/cacerts/eed8c118.0
+SHA-512-Digest: 1H5FKe-ojY2cwEYFbtYI0hFxJoxz4-16gjWoIQBdYL67EJ-oCBoKVo
+ ufdATrRtvw_W8TlG9uaS3YLWj-JxzQJw
+
+Name: native/system/etc/security/cacerts/b66938e9.0
+SHA-512-Digest: qwZDVWKMEb8NxDdzBOnMU2_x6__PRGTUugkVVuxjmFKU4EZylUOIOb
+ F6mVoudMigNggAST4fVl4etqIbR2ZSfQ
+
+Name: native/system/lib/hw/sensors.default.so
+SHA-512-Digest: PHUZAm4C1drn16AA8Ly3FfVKhvoQAmzIemlsnE0wwsKIMQW2KsEeT1
+ RUcfXmUn4kVJUdsBnDW6-fist5QCiPfw
+
+Name: native/system/app/NativeContactPicker.odex
+SHA-512-Digest: 3vBY32jQ8KSkUKHtBc9qU_jrSmSqKcKjjjd3IjuZ83JViNcE3_rBpt
+ qCgNdpg4OWhanmrGonXsRFN1f7fcSEBA
+
+Name: native/system/etc/security/cacerts/b204d74a.0
+SHA-512-Digest: 6a5PwQh5yOQhcHVKxlWJtUhoay9CDUA28oEuPLMd1dKRFVMeJ_IYqZ
+ 5WKfdXKn_Y_mY6gHbzH3uVSv5u9MUPQw
+
+Name: native/system/etc/security/cacerts/562ad774.0
+SHA-512-Digest: cIr2G7kSi5JLLQ5O0LYrmrx7YldPvumyzsJMQ65ou7jNdUGJAvJLkd
+ pz9GypoGlpNcT03fOsjfqez9sQoPaeyQ
+
+Name: native/system/media/audio/ringtones/Cairo.ogg
+SHA-512-Digest: 2sydNKJVK8lGczonlCXRuxbVh0NytcpaPUz0ebo414YZfWjBDJqvvK
+ l9NUQRtKXv9meMeG1UBpk85Eyo32q4NQ
+
+Name: native/system/media/audio/ringtones/Thunderfoot.ogg
+SHA-512-Digest: xc2qUGqHZvyJRBVye_KlKTZTTC5ZfBSFz6ofCo-qzQTR9B3mEx8gZl
+ SFf262hzDFXXPXTxEbjy5fxgxDlECipQ
+
+Name: native/system/etc/security/cacerts/aee5f10d.0
+SHA-512-Digest: v8zu9T4Q6wGAAfPoho1kk1Fyua4AyGaArJnXwH0a7jiU9wCnKb4VEq
+ D9BUbuPLwzQvmOesMJKcKUMkpFOY-wZA
+
+Name: native/system/etc/security/cacerts/cert_9C615C4D4D85103A5326C24D
+ BAEAE4A2D2D5CC97.pem
+SHA-512-Digest: vA7NmsigvtObdA8Y43mi-qnN4tuEQs832-oLZvlnn5-DGIVDO_W-7I
+ uQ_qHUa_EG-K2HLxnvz87p0KnOmZOL2w
+
+Name: native/system/fonts/DroidSansTamil-Bold.ttf
+SHA-512-Digest: 27MzWekf5oAi131hti2WekcSkaxSuPbvEuJw7vldWwOwyPeOBWs6jz
+ _gqdHK1-TOIQEYyQMwc4jOTvlQ3AhNEg
+
+Name: native/system/bin/surfaceflinger
+SHA-512-Digest: chcxfUYBwYwdW5oZHXtQNgUr5mcPIQufKa4xN3zbg89flbObnGNIGu
+ SpyEexNL2OTHs1wRAeu_AAz93Wm16NFg
+
+Name: native/system/media/audio/ringtones/Draco.ogg
+SHA-512-Digest: 2lB5alTCDoyimAnL5ldSxgjCzslxIJj4Bft1jXilLoKty4UBOMarZ8
+ FeeeoiBzLF3qrsTEhM0W9OSce6UUlqvg
+
+Name: native/system/etc/security/cacerts/f39fc864.0
+SHA-512-Digest: CUJ1qCCuME-KmZhjOTQ1F_A9rbHu8NH2CxNd4HazCyrtoEHlZaA1iS
+ 1slGMALjArym64mWC7DLmK_1x30F1nug
+
+Name: native/system/lib/soundfx/libbundlewrapper.so
+SHA-512-Digest: 4E59F-UzD0qcJqmCfYGT-JRVzl9wM44gb1rbVLU9g2ehYOXeCRco6R
+ aoALPysNdd5_raoxel99YTL1F0gqKPVg
+
+Name: native/images/bucket_9/core_textselection_fcc_base.png
+SHA-512-Digest: mZoJJlWEIMdlYm4qP_VbwQiqN0jnGYfpZlsHZorMfIIvk_AMIu8eFq
+ JHVvoNcvSvsdr2H2wYwtS67TbWhNBcZQ
+
+Name: native/system/bin/mediaserver
+SHA-512-Digest: _kE3M5Y1zmEhKW1fY3Z3zFoy7Z_W4XJG_upi994E2R8EepzVil8bU0
+ tdpF1_pA0HeVNSSMKaboFo3BfrVwoivg
+
+Name: native/system/bin/logcat
+SHA-512-Digest: D4cEvznv63bNogtO7Eq8jMmJKUc9CEi55Oo8OMc6IWeSur2noR2Yrv
+ JHRgxB7u89GesbpXcUGQk_hvIFTp3vdw
+
+Name: native/system/media/audio/notifications/Strontium.ogg
+SHA-512-Digest: Wq5mUVTwgPqOyTuRIF1j07hJ8BJlofYRYa41qa-ZiKknL4rapEgiiS
+ uEOYSZX6HcVp78ITG78HZO-VnxPZXhwg
+
+Name: native/system/app/SystemUI.odex
+SHA-512-Digest: oVXu4mP-_fU6zdw3Rz5c8dD-Ncpr5ZYHAnCiNyhNqjrgVv9A8IMVcJ
+ BveOr4H3z49ASOb6O6lrEoQmWl3_eMxQ
+
+Name: native/system/lib/soundfx/libvisualizer.so
+SHA-512-Digest: bik9mwZFcKXDOuvYzLbq_LOwkMYUdobaq005QSViM0WaLXAAwME3bx
+ dnlGV7pb4Rf5sEd3_6mQKJNPWfk0cyug
+
+Name: native/system/etc/security/cacerts/cert_887A79406A2E614FB65FA625
+ 5E1411E4E13A760A.pem
+SHA-512-Digest: AuWV6UOKTxsaZFJwrFCngOt30dv407MKDTLL2BqjoGAkkV90o7c9Uh
+ VOxO5DC2EWkXRpgYKHZlVVp9yGL436LA
+
+Name: native/system/bin/printenv
+SHA-512-Digest: RgLqfZ6dlkJzS-V8WllG1U_Ui64VF5IHxYoHU5jOYxvs604g1DaUQI
+ q9ih_a49yzLstpNXkZxdZvoJKXeyXJjA
+
+Name: native/system/lib/libaudioutils.so
+SHA-512-Digest: SX4gAz-oFDz3TgicFTMeoyoAh3hqXN4SN9mxlvJWfzQ-kr3yUewxnQ
+ eSlzY7yssRnVoKSm_CCz_lWrwyFOVDuA
+
+Name: native/system/tts/lang_pico/de-DE_gl0_sg.bin
+SHA-512-Digest: j6k7JzkT3m5E8pyGlO1OZ288_dy8PJDiDBAm4OBZimQCwphTjrNfxv
+ yp-UWrkg9sNv2nHEz8-JxnupMIs5Ge9Q
+
+Name: native/system/app/DownloadProvider.apk
+SHA-512-Digest: _WbPQ9afADIlR2PUvaM7SNUZ0d8_tOStL2CrU4dXCcbQW5uw9bqL4r
+ ta1AG8k9yM_2Yv8MMj40_mXm4mRmMUQg
+
+Name: native/system/fonts/NotoSansMalayalamUI-Bold.ttf
+SHA-512-Digest: HjGv9VS71VNceGXO1DQbC5ZcGyFyY9y7Unuol1TJ8LnEmMcXLNqZoo
+ SIaoDqaP6eP_RxDgu50jkoEEv31sPnBQ
+
+Name: native/system/lib/libstagefright_soft_aacdec.so
+SHA-512-Digest: Ah-x6Qc-FbE3lrzeGwCSkPyyqVOb3g4zplH-OH_DL3fZtLedf8577W
+ xLOVwgeq6pP93W0SCGpoJTbvTkOU0H_A
+
+Name: native/system/media/audio/notifications/Procyon.ogg
+SHA-512-Digest: YZH4Kro2WqWMpk0lrLJc8hWdOjh-2FHQT_AGLeI52irIpTiooK3NHc
+ IYBgJT1z7e-eoF-ew6OtVtCWClMnvmeA
+
+Name: native/system/media/audio/ringtones/Paradise_Island.ogg
+SHA-512-Digest: VbLbMjCp_PhqKcdCF6qTgdcTJPa_80idr27ayc6mFYK09z5G5eE-Th
+ VOH5AqOeZ5K5ddaK39N43a3ttfuDbkSA
+
+Name: native/system/app/Browser.apk
+SHA-512-Digest: E3iG2sn7T8ce93VEv1x3nv1V4Hy8jA45snszyJX_kAplH7U49F-lqa
+ sVFU6FhYuborPHMDyHlxzvGUkQQlr0-A
+
+Name: native/system/usr/keylayout/Vendor_054c_Product_0268.kl
+SHA-512-Digest: kiPNzGDUZPagz3rY2nlPyA1c7VPbatJH_VuPv1ZeU2-cwnK-beOqV8
+ YIXACWbbtv23Cy2Co3HUzw4cfkPifwyw
+
+Name: native/system/fonts/NotoSansTelugu-Bold.ttf
+SHA-512-Digest: v4jdxf5NAsXCMGn8sTGUGhIi1d09FzQ5g4k_ZRJmYaqT7K-Kttgcif
+ PC5ty7Rv-EZEzemVe0TqH1Ul0UWPW6Ew
+
+Name: native/system/lib/hw/power.default.so
+SHA-512-Digest: ByKda7DtKOxC4bHwrYikRxrRo8xkMcVx4FffwYYQkZ7ujdd5CwbSwl
+ JppOUacs92AzD55mCJ-3leZ6BV3BqsWg
+
+Name: native/system/media/audio/ringtones/Hydra.ogg
+SHA-512-Digest: wcqe3j7h6O1LpMSd0x4gw6L6Ph5Bsveem8Y_FDOR6REd5j5ZMTDtXi
+ gUne95IXafAYoy7G0wmUQGRKT_6Mi2gA
+
+Name: native/system/framework/android.test.runner.odex
+SHA-512-Digest: poi1gjfWsG-kBfLH5d2fE3GQNoL-Q5nJ4dSD6F9gZtE5PZ9M7C3NQe
+ 0sNJ2GFFoc3p5e2q_yNsG7unbyEnvscw
+
+Name: native/system/lib/libgui.so
+SHA-512-Digest: CoQm1tEU_Grw4zTguQiSZX1T2v90KbbuIkq9IhWLuZQnfwMnw96jrP
+ KcaLtcffwfUzyK7bJz1C_zpwtDryffZw
+
+Name: native/system/media/audio/ringtones/BeatPlucker.ogg
+SHA-512-Digest: kJr5W1JBv-iHNxvhFAovMaD6ygR07gR8L-C3AInJFljVeC1WkAkRGm
+ MjmFGaB4QidLWpRK2pu2JSCMvZy6Ytzg
+
+Name: native/system/etc/security/cacerts/9af9f759.0
+SHA-512-Digest: 1CP3DQqrmq1nRQgszX4uBSq56_T_B_X_jWbKSSqQbf3O3XVq0ilEsQ
+ 9UmhndKh5mH2l-jh57WJkXNGPhC9LyLw
+
+Name: native/system/native/lib/libstdc++.so
+SHA-512-Digest: kYfg22YGSWNxOZMIVE6egovgvR-F8_6vttgNkX51s4qN-rqLf-WX_B
+ pv6lAeOz9YbXcQBsbUG6Or9GVHtIOVJQ
+
+Name: native/system/lib/libcutils.so
+SHA-512-Digest: cSdpv4aiY4WdNL63PbCfEbDVxVcxrrMUQD1tS3u18KiCeqSNRl8EGg
+ gq0rgRMa0WEbR5TBSTapszUNVWUV_08A
+
+Name: native/system/etc/permissions/android.hardware.sensor.proximity.
+ xml
+SHA-512-Digest: OvIrfAT52BKHNxA5k9QoxAoN1uFGjwQxOUBs_z5PZ5XubNHCE8_L4A
+ 5FHqwcrvDkxWHwUpBKD0x4ibhocOc2RQ
+
+Name: native/system/lib/libjni_eglfence.so
+SHA-512-Digest: Bk5yT998giSIci1OsFARNRfcV2DWssEd3TIkn762t_N8-wWER3L_Om
+ EXKmgMospBDnlBSdQ8zGdvTBpWwWEWIQ
+
+Name: native/system/lib/libsuspend.so
+SHA-512-Digest: 7OnYIdffGxaJdAbKq4PXzLgJn51DB0TWMtGZBnuCwqVaOam4SUDR_8
+ btoZ8sZLsCoNKESdz5dBd7O1h7W6kzOg
+
+Name: native/system/etc/security/cacerts/ba89ed3b.0
+SHA-512-Digest: bONafErKFKwAV35X0RyGPI1JRCC3StqILwKkscdgOl_RHzXyZardTE
+ YMx1dZ4qQW_qWn-Kb4E8BpIG2YJDVJ2A
+
+Name: native/images/bucket_8/core_textselection_fcc_drag_handle_presse
+ d.png
+SHA-512-Digest: 38Jd-cM4elmsQyxt_0Bs22r72IyaHtIcUiMCa2__GorsyliGV8-Adx
+ r8p7WOFiL5K3-W4l_fHSTwTPzQjmbErg
+
+Name: native/system/app/InAppBilling.odex
+SHA-512-Digest: K5MznaRur8RReYeuzMObDkIOwODwgs6YlLUQo_yB1aqsYjsb4hdZLs
+ _HPLNrVuWVcj6nwP59UIHPVu-rV5aWFA
+
+Name: native/system/media/audio/ringtones/Noises2.ogg
+SHA-512-Digest: mAbx84ZNme2329FTsqnwlYeKJ1N9kZ2dcvjPRNW7fZWa2kSwN-dZAQ
+ rZdaABn7spE_OIHaT980DQN_PN1TNJ-A
+
+Name: native/images/bucket_8/core_textselection_fcc_pressed.png
+SHA-512-Digest: EBhTd_AVYty4rnypHe-hoKuL6e-fme3Vqc3dAAaF0gtp5WpFVDMB96
+ RZ97yDv02rwByOo_nAiqbMyN8ijxsV-w
+
+Name: native/system/bin/setprop
+SHA-512-Digest: MmzL2TyUmTS9P026r8MfgqDG0siFZv4_LfZkGZ6edPjGodgrxHLvIv
+ S7G8EKokGTWJDZ2Sm834qkUZjPRC9uIQ
+
+Name: native/images/bucket_8/core_textselection_fcc_drag_handle.png
+SHA-512-Digest: 9so-9sQkdycM-DYnvI6RBjqx0mYw4H6_9gjBbFp0gUwP5n9-Ap9Ekq
+ PutYeubpIY8EL_zCLtHhQ9VlKcWlDLGw
+
+Name: native/system/app/PhaseBeam.odex
+SHA-512-Digest: TPJlnLc89aMnbSknWQmfwD67PEVcPIB_nRGXKcpcxo8P0UYr3RSz_7
+ 1fK0eDkKd9FxWGd_V9FOgX0XcAhoW8uA
+
+Name: native/system/media/audio/alarms/Alarm_Beep_02.ogg
+SHA-512-Digest: 7Qznl5p0Xojpae8cXCrRTrHk6rFtCPUdlO5m5QVeFUiG3jvg3mLg_0
+ rfmjAoUqB4TXeNGCgWYPf4csiLTqrYxw
+
+Name: native/system/app/KeyChain.odex
+SHA-512-Digest: OdfAE7hsDn7y82VKhIhIxVwA3JwuQnJTSRo3E0BtKuV211uz3MGEcd
+ 9yGCUo8bmBHI5IThqHAZP5xAgZ9BcveA
+
+Name: native/system/app/HoloSpiralWallpaper.apk
+SHA-512-Digest: Z4fADUH9K02lIcdVsYY5ZapyBjRX8WSMitcJXd5VlgKEAbiyFzaDgT
+ P0F3adBh-nAZdvu9u1-TUXdqhQbC3Ffg
+
+Name: native/system/tts/lang_pico/fr-FR_ta.bin
+SHA-512-Digest: VKK_kyWcGrTr5jLodzf4KJQ0z7OyR3XpsLRA1ORZc3sSTEqS4J3OA5
+ GkIF8f9wjh9f42VVG6I3rvPE7sgILOkg
+
+Name: native/system/lib/libfilterfw.so
+SHA-512-Digest: uCQkytXYguDWE151hC0Hgo1nkSP9wzJpx_4EzM2TTfoi5QRNG5zPcu
+ QpGns0RzP_pixcGgfvOinnY-_H33WclA
+
+Name: native/system/usr/keylayout/Vendor_1689_Product_fe00.kl
+SHA-512-Digest: yON3o4fJlyT3fEpogN9vY2CS1wvualY8Nz7BvBAxwWPjwUPOsMTvxX
+ ydImUcvhzRwAUA7gxocIwzQEOsygD0Lw
+
+Name: native/system/lib/soundfx/libaudiopreprocessing.so
+SHA-512-Digest: Wo7cQG2M_NYJSwHo2pPC4TYs1tVP2so4zt-NDzFbEOd19rtSGPfRLU
+ 3JJgm9wYom7Y72c_eLf5leKxjXC4B-yA
+
+Name: native/system/lib/libOpenSLES.so
+SHA-512-Digest: lF37mbjGs0vPgiwBN-LEjgzA_OY_khqTUTEmSP3s0gvhBf9Qy8qbEm
+ ispWMk2mAb5106gJfUOlcDQy6glI8wWg
+
+Name: native/system/app/SoundRecorder.odex
+SHA-512-Digest: 3716pueWsl55XvjSZ80dWHKFVHEwX6IoDlrbuoHxsxkD8CfNU6j4f0
+ E7LQP3TuvifSO1aMtmUVPsDtbDDg1P-w
+
+Name: native/system/media/audio/notifications/Fomalhaut.ogg
+SHA-512-Digest: GWU6d9MeEaT3KWNmqZYwLtf-UYiKE9WzXEdAK29KQMGNlLU_pdaSU6
+ nHccB00seOc0cfNyCDJvbrHenq-CCJSw
+
+Name: native/system/framework/javax.obex.odex
+SHA-512-Digest: e6tkM28aeJiqd-OZ2cLY8E61xQ7Bf8twD7B4Mszmaaf3liyz3S6dnE
+ NO8eEoeK4m2KcHPKZ-HIhGZCRrLt9l9A
+
+Name: native/system/lib/librtp_jni.so
+SHA-512-Digest: qvjHXXZfvnTucnM_GOK6zJPufE0Zmb4zfwcIUTvQuZe6KBgxYx-Q4o
+ KBpZRvAigngyba1Rno7sfCPKE9PX0Jew
+
+Name: native/system/lib/libttspico.so
+SHA-512-Digest: 7etrNohhGyddTcJCbxjVPoEb3gqUyrhm2irN8tzCMWaslPZi2jij9y
+ iWo-LJ8euD7VYAbeYtYdFXoXYH-xmMfQ
+
+Name: native/system/etc/security/cacerts/b7a5b843.0
+SHA-512-Digest: PgQqz5p9_95jdqexMGjxjdLasKA_pdAjiPD5HifXp7YcB1rPSpItMP
+ useEtB86XXYy3dC-GAhUJlja5L-0sVUw
+
+Name: native/system/etc/security/cacerts/cert_B435D4E1119D1C6690A749EB
+ B394BD637BA782B7.pem
+SHA-512-Digest: sBHAyXDw18uhcCPAs5Ze2LGseEdn3N3zYs18Dt6k6FnM5d6V3Jw5MX
+ SZN2z_N9bnM2xK9SVg-ZsNeN2DxzPTqQ
+
+Name: native/system/etc/security/cacerts/f387163d.0
+SHA-512-Digest: qoy5Op3N8gI2LyRlcVLDgjxOkK4D_VvCZU1GC4kbTYqL9y8gPXCWtf
+ 1GmDOMubzr35PUUJQT_fM3sInJvDoNpw
+
+Name: native/scripts/ls-oom-adj.sh
+SHA-512-Digest: fg_fhQNJuY5f2-81UQ-HZIx-kb6Pc-cYKEIOhXOioqOA4AZtpsuxEb
+ aMwBnBBlFpW-JvmpUy9IyOpzdTG3Kt8w
+
+Name: native/system/usr/share/bmd/RFFstd_501.bmd
+SHA-512-Digest: 4xMz1K7mHF9MaDahjN3c0asFuBs-Gc5bUBFuPp0V5GPw89wqWou_oU
+ kgffg1_XiMEz0dgGZ57QggrJwfjkv9yw
+
+Name: native/system/etc/security/cacerts/6b99d060.0
+SHA-512-Digest: eqSDlw0mm2zLtpKwRJPMFQE4LL1IPxnYWe_L30k9fgChWY_Ok7kUlJ
+ 809UF-Ix-hJq6vYlAD1Ofkr6k9V_8X4g
+
+Name: native/system/media/audio/ringtones/FriendlyGhost.ogg
+SHA-512-Digest: prJ8Xra_0XLHu1OjmBM4L9k-tKTVFdIdfIUiLCw7Zuu93HMD5oLwdf
+ _JLZ_752UzbGX53kPJXQ9aT02OiWRFzg
+
+Name: native/system/lib/liblogwrap.so
+SHA-512-Digest: Y0ChxVpzghlxPEedw1OYCkqMwwRNAeetCt3Fsr7NAwRPtaI0OVqBZ2
+ Hp8riDCInN8rXm-RnlDfhev7MC94tKKQ
+
+Name: native/system/etc/security/cacerts/c0ff1f52.0
+SHA-512-Digest: _lkXWzub7nqu9gnu3mNSvU3AMx_k9tAXgjKH2yEnD0v9cubRyDZLD8
+ KSiEqoqOipYL3VKq2f4MifIPpGeo0FEg
+
+Name: native/system/media/audio/notifications/Vega.ogg
+SHA-512-Digest: dhckYGsXAYCKhQP4ADrYOpnLqwG2EewXf0iaCbkRzWdyGV_12EvT2v
+ nfB-RSqpafwexkz-xCmdfXO6PcTJ21lA
+
+Name: native/system/lib/hw/camera.default.so
+SHA-512-Digest: Gnb-iNnf7T0SeHp2QIeke3oQTzML452CjH38Vk8A_oFZUWS5SzKfLJ
+ oAkJkmgW8VNOhC6LgqVHM_Cz_6o4EQXw
+
+Name: native/system/etc/security/cacerts/157753a5.0
+SHA-512-Digest: XlsA6WYG8eqoGdfwR_g5Rz2tk242W5XZR4eZqFle_q0OY0M9id0STH
+ 3nofnUj0rOoIwCYbHh4ntsVurTouQk-w
+
+Name: native/system/lib/libskia.so
+SHA-512-Digest: D0vaFxxvmXeskeGjFX-dI2KoXeNnlOyAlh88AN-YvCSpc7tNbMBNJ-
+ 2kbk3StVxlmPGcRzNmNen3OgmMrJPcZA
+
+Name: native/system/app/NativeCalendar.apk
+SHA-512-Digest: mNEYJ9IOptsHr25-5oz5rPNQdrcEt1A1j8hZAfU8lU6uB-4brq8yhq
+ GCHWHELQNGweZ-aIhAbjmW5y9G7am_cQ
+
+Name: native/system/bin/log
+SHA-512-Digest: EUfFAmpf3FhtfSQuGF_VCzAaNcWFBWs-b_TPXeeP8ZZer8rw1Ay1xw
+ avxkmsLuU-SJjXw8bDObZ0o_Y2AfFKmA
+
+Name: native/system/etc/security/cacerts/cert_4EB6D578499B1CCF5F581EAD
+ 56BE3D9B6744A5E5.pem
+SHA-512-Digest: x5joDSXOttDNrg8N3CbVk-Lrvelr8EFxRkFtuucICgtELI42igXWLh
+ OqxKh3tiB5Krh84pIvSb5DmlGTyImM_Q
+
+Name: native/system/lib/libspeech_jni.so
+SHA-512-Digest: 7v-pv3qMwv6ZmqmInneMi7kZQmGlKidv_rZSOTLKggyc5eUkC2e3Hw
+ zdTX1a2kuUEqwa1asw2YFNMPInf3GQ7g
+
+Name: native/system/etc/security/cacerts/cert_47BEABC922EAE80E78783462
+ A79F45C254FDE68B.pem
+SHA-512-Digest: BodxSr7WGNXS0RdYf3unmuTYh2tSj1Bs3VQPVV8qtIGzS6RhPxNcA_
+ Kfu_Ac7BkoNc9jyqSeNLF8zuENymM8XA
+
+Name: native/system/etc/NOTICE.html.gz
+SHA-512-Digest: NvKGXNEQkMuFz58TdzfQqK2HuSiUqTAdl4bAqKKLgY1hBfEv7yvl2n
+ pEG8oUmB8RIuuhKROUp88oJ140wDNz2w
+
+Name: native/system/media/audio/ringtones/Carina.ogg
+SHA-512-Digest: xevU265Fp5CpJ2n6FIXiaf4pB_9wjV0QgufzCkKFbXe2uO7r23Ytc5
+ 1GznXISin_Wg47xm52mZYsnWUPbOeT3A
+
+Name: native/system/etc/security/cacerts/cert_D8A6332CE0036FB185F6634F
+ 7D6A066526322827.pem
+SHA-512-Digest: yZBYfa6FkTBCdhbKFqHLl1mFIlUxYaytmm_7ar3qn58hOw_OdomJMx
+ 8MbsNCVB2pA10GHrsggFwvXl__oXQ26A
+
+Name: native/images/bucket_9/core_textselection_fcc_drag_handle.png
+SHA-512-Digest: yeDN15QJFu3Ghkkia-UTwZeVQeM0ZweV802hNJ2Bahh2aZWCm8FCO6
+ yCU1b4E6-27zdri07zPMnEK_4Z7GRotQ
+
+Name: native/system/media/audio/ringtones/DonMessWivIt.ogg
+SHA-512-Digest: krUmkjPQmSOqyIU-oUCHNvJFfIWDsUB-trTa9IYQaBWUnqc-rJP6Ey
+ UYviblS9VXBnhb8Wf8_aykyWZ7A0uLmA
+
+Name: native/system/etc/permissions/android.hardware.touchscreen.multi
+ touch.jazzhand.xml
+SHA-512-Digest: kR0bb-3SCsy4YOZDKt0Jl-sAvwxwBS9vYvONm3w6Lfhj-tg0tH2_ZS
+ KsP4VetH_0BX0VFHt0GWBCgjzHmxOCZg
+
+Name: native/scripts/kill-android-core.sh
+SHA-512-Digest: wBPnFyW2jpg28R6rkKC1dreL1stI1dKnZl_uvMqyjTXwqNsef-fK_y
+ Wd2sG3MOnjWDHxDxzmTC9BPx9iHRAy-Q
+
+Name: native/system/lib/libGLESv1_CM.so
+SHA-512-Digest: kGQPmOCEkcERLtINl8MFY_FzwBgrcRtTKMesWKgIXmSjlsLpdkF4Cr
+ 1xJZxuh7_LWfxxDNprNkOX5TERhSzNZg
+
+Name: native/system/lib/hw/gralloc.SGX.so
+SHA-512-Digest: rULx1FIWKf7unfSzuNTn6tS033qRhSh0txCgQ7DRjGHHvQKbxcCFSH
+ w1sl3bodyQz7Dmst23UJxAmdVzumC8tQ
+
+Name: native/system/fonts/DroidSansHebrew-Bold.ttf
+SHA-512-Digest: QJTWu8A5DpvN7C8z1Nne0VtxI99Xmc0-UA0mBd9cGXw92fWmL2dxnQ
+ EhY_USlGv-9QO7cRYO7iPvd19Yeup23Q
+
+Name: native/system/framework/settings.odex
+SHA-512-Digest: nW0ZijzMaY7oCewHVDK9SH7CDVvq86KY5XJstKnKurh1DvWaPK2ltB
+ AgKenmCEHdzVN_VmX7hixaGv6pkTd7mA
+
+Name: native/system/usr/keylayout/Vendor_046d_Product_c299.kl
+SHA-512-Digest: aJbWl-aQKvKIi597_Uz2Zr6OViMQfYfXddVNY6F0CRZ5sXcoHJiAZ6
+ Wom3FPt9tKPZTS0XDU9WfYMrftebfvXQ
+
+Name: native/system/etc/security/cacerts/cert_AADBBC22238FC401A127BB38
+ DDF41DDB089EF012.pem
+SHA-512-Digest: RSWZGk5SN-RUPjkUohRxh4XnS6v6EHb7jqNOan2rCv41paWcIAwS8l
+ fd59vO5lw5KGwC_PkWlUKiZhtkgcf8QA
+
+Name: native/system/app/Shell.odex
+SHA-512-Digest: FK9xxIUEPXViUpvhzj90PgThDOzAdO4XBgHRJ1RBcg18lgf3PhfCs6
+ dQCUzodH9wa9NvNeQeiOauFNwNlWBiHw
+
+Name: native/images/bucket_12/ic_right.png
+SHA-512-Digest: E-_VKn6MaCewb-df08-doR3a7_Npgo2T23LewCfhvphTVDnpeo9LiC
+ 1b0bEUpV_QNjr8Aq_OoHDaDTay1s13hQ
+
+Name: native/system/bin/service
+SHA-512-Digest: 7lxMcX4U3qsMeIWisYSOAtOvHfjpJoU9FzoO2qBMI5TYXoe4I8WjAN
+ JMNFCd63cN3km3PkhTwnhSCicxOEuEQA
+
+Name: native/system/media/audio/ringtones/Atria.ogg
+SHA-512-Digest: VConuwYeoqhPx_SpNek6iNR_XFHE3uT3NtVtQIyvTMMiuBFDYJz7Yd
+ jaRaCG9ZkO7ZhlchIpJRxYWbQ5-IMZrg
+
+Name: native/system/etc/security/cacerts/fa373084.0
+SHA-512-Digest: 6nvYE49_UqyLMTtkYdxEzNedPTuDFBYrTXVXi925qwwYweVkVE0mfh
+ k8Qo4xvjt1jFrPmksWbvRH2vUr3kIyhw
+
+Name: native/system/media/audio/notifications/Iridium.ogg
+SHA-512-Digest: kVtPR2TqSaTrtIGG1XmJngsgbKi_rPcw2S2-Lti_RBsSomQHNe1f3u
+ av2xyOnncbT_kWbYgNkb4FQf7YVPgQxQ
+
+Name: native/system/media/audio/ui/camera_focus.ogg
+SHA-512-Digest: A4kiTFqv7n6Ni0JAlNV9a1coHBBCAJljvtT5nadYrYYtlmhW-lyDqQ
+ RxegZhzUdoqQpVYY7vWMFi0kt_Ja8o7Q
+
+Name: native/system/etc/permissions/android.hardware.nfc.xml
+SHA-512-Digest: 5bi8KlTRvc23mkdkfckfeO8Nu8oco12mSxDyuxhKOLWAdP6xEcTv8c
+ deOAJdRU0llRsSp80q7I0c-L4g84I1FQ
+
+Name: native/system/app/QNXAppLauncher.odex
+SHA-512-Digest: sFQhXwd8yvzWEnXCy1bhkDFOM34GjBoai-dvYBfMfAb0CD7oCgsdFG
+ BSMMCuYvRqwksWPAKTp_6XHZzzHrMDdw
+
+Name: native/system/media/audio/notifications/vega.ogg
+SHA-512-Digest: 7wTlZ32LCsKr2ABciAffB1hxHN7dHMGiXqyNzJS91svMctmWb4uKK7
+ ZpZNBhT5PlC6S0_4AfykzlNE2nuupGkA
+
+Name: native/system/fonts/MTLmr3m.ttf
+SHA-512-Digest: NVOcusQYG3bQVRs1FW4-Y1E7XytvpK02pH2frQRcsym58xrxGVTeih
+ QReN1yLqcMscq8Jg6nMDKZWl1nh8k4HQ
+
+Name: native/system/media/audio/ringtones/Noises3.ogg
+SHA-512-Digest: eONdt4h1Bq2dIltFLHm-BkN29ogykRCWsxTHl_a20Sd7XRtxcHnd-p
+ YG1lwJ6Is0MA0H5SlYCYsV9TiCefpmrQ
+
+Name: native/images/bucket_9/ic_right.png
+SHA-512-Digest: QrWFx_KC7utD0FcjkUHRbw44NY-YgKDXkGWoC7YdIvHGEBIPiRjsiY
+ zlQHc6ktI5J-3P3uRZ1gOIeRL137iwDg
+
+Name: native/system/etc/event-log-tags
+SHA-512-Digest: 7fkTh6OihRsKHcn50LgTnpZ7HBpgMk95ibADz99XyukL3dyRNPmnSZ
+ Al8A52HGYTRwyS9RekW64Kljw_9YNcLg
+
+Name: native/system/etc/security/cacerts/cert_3E5D358F283A0F647C1C927F
+ FBAAD4852D997256.pem
+SHA-512-Digest: o40RxoBQXsgbzhcZTjL032meNWQl2kPXYH9eAbgeKypPJy5ZBM47SC
+ PDyzQzmrHbtppG3d9FHWErjyOHCUC1yA
+
+Name: native/system/bin/keystore
+SHA-512-Digest: 1Si4r4AiI4qOm3K08HUOdYpXu9D7sBfe4hjQmv9eXgYlwpu619pG-u
+ xiQQ2CohB9I4SjKB0Olp2yyKUwnxW2cQ
+
+Name: native/images/bucket_12/core_textselection_fcc_tap_down.png
+SHA-512-Digest: VTdLqYUmXOF_W8uW0m4Aj1k6xCg9v_JvyOg6hos_ikSbZfmqBB8clB
+ sRiwkuGQmVpyCP968osjgz69QAQHy09w
+
+Name: native/system/lib/libttscompat.so
+SHA-512-Digest: vdQtdaZ5DV_jS227ZZeONPaZ8Az4fR_URmUEnfp8vzjwq5Y2osdBmq
+ QtD9g6iOuItCA2eP8nQaJ9R3ClAahwyA
+
+Name: native/system/fonts/NotoSansKannadaUI-Regular.ttf
+SHA-512-Digest: vrwlzo_taP40YeJ54OmK48ZOp4dkGn8YhgUQwlFuNGUXbdiHM7fL0x
+ bcOiLLoJFJGqXbUWSY0cVoN3zijkNkoQ
+
+Name: native/system/app/HTMLViewer.odex
+SHA-512-Digest: wGpS1LDUeoBTKT2eKGazJis9QQGeemflL7oz3Y9u3aLz_MhP2oEN1-
+ rHzGrTQZcXb-3VOwOpjHLBHPVVzellrw
+
+Name: native/system/media/audio/notifications/Cobalt.ogg
+SHA-512-Digest: skoU7TsvcmSc0vlr4SWHLokHHpL7cOD-YZqOR4Vn1gapoDx45j9F_2
+ gq_Ucwga4Nik8FlUfNw-76W7rqGeXlvw
+
+Name: native/images/bucket_10/ic_drag.png
+SHA-512-Digest: OtcuPX-hQq2WlaPASgkCTPzEeKto7DIv8bOBc_24kXGCq_DxNTc9B0
+ Y5rzu7Tjfvyym_VdLD-RV7fmp1naOCMg
+
+Name: native/system/etc/security/cacerts/ee1365c0.0
+SHA-512-Digest: GeWCSK61pw8GGjNaDidShOooLxcoruG0o7wiZH_3bc3CtciM4pC3Ji
+ gaEoNi-9mgPoOUYn5_52S5FGCWp4dt6Q
+
+Name: native/system/app/Contacts.odex
+SHA-512-Digest: 8DmHbHouWWYEXJf28NugAQLlHb8WSkn2IxkvolV74e5iEVl5z3JekS
+ lN8Q5Kzohvhe2YnAmtmQBll6l-8EQtjg
+
+Name: native/system/media/audio/notifications/Alya.ogg
+SHA-512-Digest: wR8C5fE7FTsYQ_ynnpBMTF4ooDa7VshyzTHGMk8SIdfQFiMcROkrR4
+ KkCotWIREmmerLqhkyaSwtZiUZFCH-5g
+
+Name: native/system/framework/ext.odex
+SHA-512-Digest: b8FHK7gXubYrc1_duTKlHDYczx3ojlo5sr8Fmu23jlH_TMF06kM_PG
+ uHroMYdL0uxwJzhmUxM3NSd4VMPCxgRA
+
+Name: native/system/framework/ext.jar
+SHA-512-Digest: ETXxVY9AvZsy6NeYbRl4JpJ8AsUbdk4HuAkun9NcFnOb76y2P-dsDl
+ YynwxDjUiH_sHwb_y_z7xMqTPqev2lHg
+
+Name: native/system/etc/security/cacerts/cert_039EEDB80BE7A03C6953893B
+ 20D2D9323A4C2AFD.pem
+SHA-512-Digest: vb-Qw8_uQzJzuK7xTf8wrebpSAElMXmgEp9-mTIBcAq05ep3uQXVXE
+ o90iuBCT58OKGMdbuCkqCiKprTVYWsKA
+
+Name: native/system/usr/keylayout/BlackBerry.kl
+SHA-512-Digest: bgiqrKI57LcLZhKEj_uJeqaKkpWsoG3Jls14PABaOlPwCp2fqmvfyI
+ 2vAtq5N8z09GuhlT8v5HqCycg-Ko0Asw
+
+Name: native/system/etc/permissions/android.software.live_wallpaper.xm
+ l
+SHA-512-Digest: 58V89DI85UFI4nbSjZLVOUT0mfqeSIF8dX6yANdPLTjectUJVgCreV
+ PxP05AxmfkEOdVhG7TlsAqrSu8UKEluw
+
+Name: native/system/lib/libexif_jni.so
+SHA-512-Digest: KA-qNSlvNa28sBsUogjiwFl5jeG-0s_ba81sXc2wYH-EQNTPWKl4rv
+ Pui1n3xTfiAAtzNKvOWSka3nBTa5Q-iQ
+
+Name: native/system/etc/security/cacerts/cert_379A197B418545350CA60369
+ F33C2EAF474F2079.pem
+SHA-512-Digest: tTJzcEjrwdtdsgOe7c65glWwZPzHasR_bRud21zjtzihMypdSunCXl
+ GyxIEMp4ZqvetqDEAYdFTiRtm588vVJQ
+
+Name: native/system/lib/libwebrtc_audio_preprocessing.so
+SHA-512-Digest: 5ErG-xYkjLwLVnWA6Hu0zstINaqzMKi3mz-B54ZE70FAelzEUUMoZe
+ w5FuSiTdlhk-d5c7IKq01jLcWsswnKrQ
+
+Name: native/system/usr/keylayout/Vendor_1bad_Product_f023.kl
+SHA-512-Digest: BZdet8PogmJiSEAg8d_IPRnB06QC5WVpWanCL4R1a_5Lb0d0smTIyL
+ Dy4E923GyU04f2Mwfp2ZpMOEpw_71DhA
+
+Name: native/system/media/audio/notifications/Mira.ogg
+SHA-512-Digest: LfVsqh3-Y5dHSGqo-PICy9l3OMumpb4x86AhAqEapMUYmhkOLgRabW
+ m06j67e2FyircEfFpvxxwGSVPleDXujA
+
+Name: native/system/lib/libstagefright_soft_mpeg4enc.so
+SHA-512-Digest: 1qLKFERsnoOgCS2PuSw63-moTBR_AurYuIPaL1yYieeNzvsBh5Uwch
+ seUbgdl9F4E702ZlP0lIHVV-jdEShU_A
+
+Name: native/system/etc/security/cacerts/578d5c04.0
+SHA-512-Digest: BF2SLcu_5tXuKpnZ24FyMh7FWjs74FILmxCCAINIYAs2npTanS9z0v
+ EIkuNgBTl7k5u_wQS-wi2HWlblIpFncA
+
+Name: native/system/app/Gallery2.odex
+SHA-512-Digest: g_RY1osvCKrNMryyh6OPtqyYwuXqAcKrpLZUPQKfpeHZ4mbwStHtt0
+ VTdJK-CChBfQs36uoRUIgHbK3PjWkiOg
+
+Name: native/system/fonts/RobotoCondensed-BoldItalic.ttf
+SHA-512-Digest: g7ZsN9AFYn9ASfjrdknGrhA8xqJ-nHuNUTM977Tnxcj4ElFeJFKYd7
+ C1Sde8mhEJT1OiKAb1EjQfk1imZa2ftw
+
+Name: native/system/etc/security/cacerts/2e4eed3c.0
+SHA-512-Digest: fROyYTSwvsCxLHf7F_Y8pY73DbHKalYpeR7zL9O6WOvF1MpdOrMlFo
+ 96g0A7vN7aESwqjzkmw4BLLP0Ut7gdhg
+
+Name: native/scripts/restore-cleanup.sh
+SHA-512-Digest: TAgZy2zLDnIG2N_HdBpdbhkoc2GOC91P2-PM8DtPNv9SZGFVYRXWKB
+ s84iqmtFj5goKVRv5F1iAL5JuHvQXfyw
+
+Name: native/system/bin/dumpstate
+SHA-512-Digest: AqGJn5V21aAA-ttmrWp0QZW_KWwShrBfj0jmCsdwAg3D1oSE-W6q1J
+ qimmjsYuG4BorGYOmR_pEtp7QVvRHqzQ
+
+Name: native/system/etc/security/cacerts/cert_B31EB1B740E36C8402DADC37
+ D44DF5D4674952F9.pem
+SHA-512-Digest: e1Tm_rKXXBj6hvPfIAHJn_vF3_dRcMC2G-bwYf1c2QkVWSfEM_Bv6h
+ imBYXIaNrlVBF54wB-AOnBHrfTNkqGFQ
+
+Name: native/system/etc/security/cacerts/cert_F17F6FB631DC99E3A3C87FFE
+ 1CF1811088D96033.pem
+SHA-512-Digest: DNMpGjLSGmcX_S26G1EnxKrHqcNAMV22piqfPdX6OXanPOeNo5XLL4
+ Aua7GYgoSvTtVRPRl0uV0FEZ2LVr4ruw
+
+Name: native/system/etc/security/cacerts/cert_55A6723ECBF2ECCDC3237470
+ 199D2ABE11E381D1.pem
+SHA-512-Digest: XwlA1a4Jq9ETdd8Mv8IA2H9nDwGHqHlC9ibfc-Y15L2eCSCrTHLn38
+ W1igRJfjjQF7pzH_rpxSbNZGtQpws2Bg
+
+Name: native/system/media/audio/ringtones/CrayonRock.ogg
+SHA-512-Digest: 4HeL27jnBYqJaqMCzirG46doY7xEAEUP2dmV5oK84U9JAn9wBuSKf-
+ dafVQ8IxrPrLsrfpuo5j3tUy4terhYJw
+
+Name: native/system/media/audio/ringtones/Eridani.ogg
+SHA-512-Digest: V_FVaTJUlWS17PHErjBE5BtxvleHFi6QLK-PtsXd49cXd6wRQNZafg
+ BuxN8pNcB0EH8R7bm3-W2qkx6tB8XnYA
+
+Name: native/images/bucket_10/core_textselection_fcc_pressed.png
+SHA-512-Digest: 2nijHR1AsItiuAXgwqNns9a4YVBwe6UeLTJKpZe7VOTQ1OKlM8Lm2I
+ RLv_16YMDXtrqwvEewDALqcIuQoHE_MQ
+
+Name: native/system/lib/libframebuffer_screen.so
+SHA-512-Digest: 1aQE440_x4A2bXmURpmKevGXEBq-ZVror4v-9Rx9VDjdwPqWvh0OAK
+ K6dyc7CsP5lqDkl5J3V3iTwuV1I29X-g
+
+Name: native/system/lib/libbluetooth_jni.so
+SHA-512-Digest: AsFyv7x6tsLZlGl1vVG_fCQQTbGRaL3VzsUEjC9uUVjX4kNheUh3Wr
+ zPT6B6zRRRkOkx7YSxZKgh4RFXDpJHvA
+
+Name: native/system/media/audio/ui/WirelessChargingStarted.ogg
+SHA-512-Digest: RnL4k2wM0TwwIGdUwphPh84Z6a5o-wPpG8_PoNTTC_a_8E0D1PTK9w
+ a_ssHPhZI64mllbcCjq0EjEMm9j9cNag
+
+Name: native/system/media/audio/ringtones/PERSEUS.ogg
+SHA-512-Digest: yQAPZryTaVEFWmopUy6SFCH1s29BaMnvieIBmWTkPzPg94J4q4SALC
+ DfE7Pvv_WAWnkkBGRcOfq9UjHajCRAgw
+
+Name: native/system/app/CertInstaller.apk
+SHA-512-Digest: pgmjtiDvFVxQ3nttZLvBBsJludlh-BDiYdgFUqWbNzWEBLMlS2D2Ov
+ TTBkM_rcnbJ91W_F_cjT7yED92F4QXdg
+
+Name: native/system/bin/dalvikvm
+SHA-512-Digest: MpCo_T1RQjsXHyaBRBybDXJd_M0kcMRpHfBaW8mYdEs70e7oJjOnOX
+ vxTC5LP1geJQIQC-viil634gLjOltZJg
+
+Name: native/scripts/stop-android.sh
+SHA-512-Digest: KHEDqgN8VWorfVJyW-woLCLlTKS94pTBAmfltGTuDxXKGbj372FntO
+ _F8BzyiDOTE31Tvt6CYNWVo0JECCYKjg
+
+Name: native/system/media/audio/alarms/Alarm_Beep_03.ogg
+SHA-512-Digest: omxu8P1j0i47GJ-tRUFda7rk8jpIpPh-2yqnE3GMecosaC4ukVH83M
+ 1BZnDg45gWabI3wUWBf-n6A3v4qOjtNw
+
+Name: native/system/lib/soundfx/libdownmix.so
+SHA-512-Digest: HYEjtmBw1PK94vhKNyG0Qaf9iK8F_3TGV9nMjEPcoF9X8WSXy4Xano
+ QfpXSOX_vaP_UmDD4gSTPZ3BHrwji7ig
+
+Name: native/system/etc/security/cacerts/cert_742C3192E607E424EB454954
+ 2BE1BBC53E6174E2.pem
+SHA-512-Digest: B1ptO6R_tA1ka0KgmLziTNKRKJhg3sQQU5GjsBaauZoA6mEb9cZx_n
+ 2XrUlLtYMJSgp9F_SjyGXn0h0KKQGNRQ
+
+Name: native/system/media/audio/ringtones/SitarVsSitar.ogg
+SHA-512-Digest: 2PJuImgcbA-udOu6yZ0_-7P9AzlZCt-8WBm3cWQXBJhTc63W8W5Nxc
+ B4UbOw5_pRb3s31WZO94R1-UfvY9Q28Q
+
+Name: native/images/bucket_8/core_textselection_fcc_tap_up.png
+SHA-512-Digest: s_E1Imkp1UQm7hibxT0s3Xop3NgMQWbRem0VD8NnGmJmDRqq2gPW_X
+ MN6JI0_DwMG7zy21c1zKhk8ciLuMYTfA
+
+Name: native/system/app/SystemUI.apk
+SHA-512-Digest: soFvgaa0oNh2kFWDC-kiDSTbRWqX7DxU12PcpN8EyJFhbqLygR5NBZ
+ thYplGQCFb2JLwc5-oaNZdFsa6ckoLvQ
+
+Name: native/system/app/NativePhone.odex
+SHA-512-Digest: p_nDhRdGdYlaaqcyav3qsh9sM40JtHf6G4ExcNT5ZdY5GTIBUz9TDK
+ dcE_ZjWnl9Ab5HaGzwpQRocoLAgJT2ug
+
+Name: native/system/lib/libqnxlocationservice.so
+SHA-512-Digest: yyDs0Nrob1xJ-YHma_XjI3iR7851yjSHyHRPIOFXDW8-409mp7g65A
+ W3N5BmziEUADJIM-DN7oC3WeXgNf_PnA
+
+Name: native/images/bucket_8/ic_left.png
+SHA-512-Digest: z0ldrZd9x0DeLmLhbBnjWGXwFDCWGH5JKHZFkXbfwtUgn720AZqE9m
+ 6Sp0DAgB3OaEVnPfm8m78NWPzo5z82Aw
+
+Name: native/scripts/restart-android-core.sh
+SHA-512-Digest: lSXLs_eeF_jdofDN4846dYXJ-p2HrFM4NdmKewmiP1FUtje1nMIy1y
+ 1XzuYw8yUqml1KTA5gdC51KqJ0iHfvrg
+
+Name: native/system/usr/idc/qwerty.idc
+SHA-512-Digest: phVm7UC_Y2keUAiwNIl5Uy-gE9IfK9lw_6Oq-LeikncQ8S6TeOaHM4
+ _A3KewtDxdaAYDrzqvFaItHa2COYT6yw
+
+Name: native/system/media/audio/alarms/Neon.ogg
+SHA-512-Digest: L63_gtCvgJ_f0Ynp_NY5I5tQgvGrNJ0FOvipMbfn-Dufv54wha4SQl
+ JED3be5ANoRXBwg92NNMiPedEiq1Agyw
+
+Name: native/system/lib/libmedialogservice.so
+SHA-512-Digest: 1aUVZXwstn9mU465ky5yiiShCIvHOnGs4rOiPByZl4KRkqmV5RnbhJ
+ 9ps6o3wLmsbOQQI2kicT_EgfCfnh01NQ
+
+Name: native/system/media/audio/notifications/Argon.ogg
+SHA-512-Digest: 25AEUg5h9x6PVSS_mLkT86nCPGOtn6_QpN4sRe6Lc3lGWnWuAHI4N_
+ Avnmm_m3IszhQjSEf8AXmrj-8Aq_L6nA
+
+Name: native/system/bin/media
+SHA-512-Digest: SGCeBzqvoBccVwyIrlggJndDpSlgCMC7bRCSGKEkbsyfGHiHxvMuiK
+ KTGUn_4FtzMQf8kFVJAfDAlNrURoIk_A
+
+Name: native/system/bin/logd
+SHA-512-Digest: VGLtw3lwEQhLApSK8YMz1k2Jnwe20YUVfPUI0hKpTt_Ipj7kRl3MaA
+ VLVsn04WGklEAs-6VmAUpYidB7H0JvIg
+
+Name: native/system/usr/keylayout/Vendor_0583_Product_2060.kl
+SHA-512-Digest: 7hCOiEHKw9WpGYkatCjiaaed3nfaS28bzLBLeewbsrgDy8dkJ2rluN
+ 4Y-Qv6OJXk8kg0pd_ptkpkY7word-gjA
+
+Name: native/system/etc/permissions/android.hardware.camera.front.xml
+SHA-512-Digest: pgIZYZNZ1MO2Ex_24mdYYWzh1kMiI4CC_o8a0xGyZcARjpEenHTrWf
+ tB692I4bDt9RTvsKzc3mLtN5bj1vTRUQ
+
+Name: native/system/bin/input
+SHA-512-Digest: 1vBUmstfBXEodVnEEwYIVncoZb4cMJLFNaCOrYAEpRyWH0JBQtOJZd
+ XB-BOtflcwOG_1Ot6SJ2nFcFOFFEBgfw
+
+Name: native/system/media/audio/ringtones/Nairobi.ogg
+SHA-512-Digest: TfcZCXgo15lpF3FSTFU_JFByfcnxK8nqN0Y7oV6K4y95LCtTcr-3s2
+ DdAl3Gyt7WmLQLlsbGaPcyWaMQuNvGyQ
+
+Name: native/system/bin/drmserver
+SHA-512-Digest: i2PLzDeYataC5_JQ-w0l2YJfL2BVed4AAP0JrdOMhg2Q5_1E-4TGbz
+ eTqGwkxeAl8EZ6u8NVq1UhytE3q8PF8Q
+
+Name: native/system/media/audio/alarms/Argon.ogg
+SHA-512-Digest: c4U-MXcGNIAwTaYB4KZDQJdQ74qnc9sHBHcp1VNiU8meCOGlGVWgra
+ JwpJt7gbvsdUeJ9QcMDUwKE0FqjRzczw
+
+Name: native/system/media/audio/notifications/Pollux.ogg
+SHA-512-Digest: nvqkjKoBCOOioamkLhAWt3bIq7Zr3fR3DqrYldbwjcHqRiOD0HiWjk
+ 3l1l4TBzt7UK--fQi5PiSY55xS9GjCzQ
+
+Name: native/system/fonts/DroidSansArmenian.ttf
+SHA-512-Digest: xdeFcAkIc9pJlMWe8WxKXmWJpNi8tobzl5dJIqfr1wd8lnbq-ihwd8
+ vAh0aNdk8GWNeAKFHZpG4eypXAhwfZTw
+
+Name: native/system/lib/libvideoeditor_jni.so
+SHA-512-Digest: op0SqcBOHfN3cIkAzfLCJwt10Yt-px9jLBRynojM7ca4PgV_kwEOiY
+ ajjdQR6LM4DB6d7KlF0N4tufCXdLSqrw
+
+Name: native/system/media/audio/notifications/DontPanic.ogg
+SHA-512-Digest: 6IBQcmkglg0ZNG5DcwPf8clu630IdvoC8JINdXTKVfuQVqQI6dbl5O
+ iiW2HSuhvC_fC1F4Q1_NuyU9ctwOkhgQ
+
+Name: native/system/media/audio/notifications/Bellatrix.ogg
+SHA-512-Digest: EkGJx3pa_laOcWPJIxAh06jsIp6DhOBmgsNEeBbWQakgaTPCxMfSze
+ 1k2PlA5ujo7EQK0S4WPf70zpnMRp1WTw
+
+Name: native/system/media/audio/ui/Lock.ogg
+SHA-512-Digest: 3i14G2dwHnLug8t6UVrkUw5XjL4K4ZKPIy-dr0NQMGSF68VYt2DiKN
+ OL0npfEG8uOC4hOGjxHN4mKt4IpedWMw
+
+Name: native/system/app/MusicFX.apk
+SHA-512-Digest: MJnqhnsHvAL0CKkbnhvq8YDMf4Lhaf_MYV644CEsYXyASQ0eZamNOb
+ rYMdUZhtTEHPVosNXzTegXTxqi0S0ADw
+
+Name: native/system/app/WAPPushManager.apk
+SHA-512-Digest: _qYkDZxOyFt4Ij_Cazg4fAXb6wJkr4AIhA7q2pERl5RcOKIQfAogiJ
+ YLbVeTWCnpFox6u4C9TA3lVcXdSa4PCg
+
+Name: native/system/etc/security/cacerts/cert_CA3AFBCF1240364B44B21620
+ 8880483919937CF7.pem
+SHA-512-Digest: 7zF164IAIq0EzT_QXv6Jg6TV9_pOAsurRxgl9FokdY72piTa07GxTh
+ DWd2IrrexXJabZoTW3qh8uREog65Z7Mw
+
+Name: native/system/media/audio/ringtones/VeryAlarmed.ogg
+SHA-512-Digest: xqjWlB6C9KwJcpATYJeBgiUsL62xe7NwM7e_mR0GjrbYCP4ChVzwwM
+ WRYNCnbdhaCCuWhK7Oqkg83bZsNL8u5w
+
+Name: native/system/app/FusedLocation.odex
+SHA-512-Digest: QzUAzowaBtsdPD5Z7GNKuFCeRThz_-WGvW11okDbtCkP2mTXlgFajR
+ 7uDmbBj4hegT0lIAKpXb58pH6NgiN6lw
+
+Name: native/system/media/audio/notifications/Adara.ogg
+SHA-512-Digest: y36JHfA1BGUI0dxFFq3_9j8zl9_jkFzf4B0HAdhCYmzc-fMQb59BoW
+ 2IyaRJ38gbj7bDD51tIxCElbZBC65l7g
+
+Name: native/system/lib/libsoundpool.so
+SHA-512-Digest: uw7n6aQOnR4A3oKv_wnFfa7ETkDn_EisHIeo1Y2UDK4BHg-DdmL8cb
+ T80ZJAWHcXfHkKvRRNa6hTxaYgXThc4g
+
+Name: native/system/lib/libandroidfw.so
+SHA-512-Digest: e7hYh-lXjyGKj3I4nEbYRi_4AvCCskuIVL6IxpdTjahydlqHNpQhWX
+ 0iTzsQ1qZr_WaTODGN76Wf0zJWrUeWCw
+
+Name: native/images/splash-portrait.jpg
+SHA-512-Digest: Lhn1cy0s5dB_tQLWDBYARvoo4Htx9aIgnTXqvR0BdU3GzYNHxEKqeU
+ oDjU4_6Lt7r2_UirTo4zee-1sEQkwV4w
+
+Name: native/system/lib/libdrm1_jni.so
+SHA-512-Digest: HDLyd4kROI7t2WUGbuQU1OIHQOJ8hBvpKufSPu8RKRcDjmbZZFADrA
+ oOCHn4hyKnpXCxEKQiH7aLzrwQ3DopJg
+
+Name: native/system/etc/security/cacerts/cert_5D003860F002ED829DEAA418
+ 68F788186D62127F.pem
+SHA-512-Digest: 5JeO0piD5RKDqAG6Sv8DtbE_ILfjpJrOYP3I_RTOf52rzl9H00HLdf
+ aTWfSK-_ZtoDDRNRiuaEhbd_6KUqdbgg
+
+Name: native/system/app/CalendarProvider.odex
+SHA-512-Digest: qTrRHmYAJYWX0cGXwLLaynIunv_64MjOEFk5VnXLLtATtsARmdYrXG
+ 0z3bSH-LCwhZBML5_QjUhBobhKBEfttA
+
+Name: native/system/app/Calculator.apk
+SHA-512-Digest: qHISa6KcFoFvTCSiTbpcc6XfBApi53WWh4kRXSR23DsGSF9m-w4uhF
+ RjXBd-KnBXCQLeMOwXCouNaqyI_t-Tgg
+
+Name: native/system/lib/libstdc++_android.so
+SHA-512-Digest: p6Le34iQ8SM1_JmQNHr2FECTJHM0GkIpST51cf8-Wghw6ZPqso_Hj9
+ z7yGiMs8Lk9A18OW6N_EbiBARrIfM5Sw
+
+Name: native/system/fonts/RobotoCondensed-Regular.ttf
+SHA-512-Digest: 3lC8L38VoegRHeDcyMwx1MN7sSJ61qkk6DqBnJhNzNfNPu1UqeePKb
+ 6d05W7QDRsBfWurTnqQLv8Zc57qUcxdA
+
+Name: native/system/etc/security/cacerts/cert_07E032E020B72C3F192F0628
+ A2593A19A70F069E.pem
+SHA-512-Digest: yYqtBZG2iPuBAzC35BeEdGstcPLqZUa2vEhpT1zXs-CKZ8Wa-43zCt
+ q6BlzPmuSUXU5F_-0mFCm5-zUt3XO9Wg
+
+Name: native/system/lib/libkeystore_binder.so
+SHA-512-Digest: gUcje-zXLvEd86Qv8k1PEwi8MQbOhAenvswUdjoGVR84PFiO_67WQq
+ O-ZuZJDG4wcjWNwHBdEG_4K4FGPrnndA
+
+Name: native/system/etc/permissions/android.hardware.sensor.light.xml
+SHA-512-Digest: y5oz3EDqxpMl-4YzRcg2Mn5BR7o3qjQIchdapRmYsqicVa9QcCgc12
+ z2SB_9hHBRCPdo27Xzbt0D0ZIf13hWEw
+
+Name: native/system/etc/security/cacerts/09789157.0
+SHA-512-Digest: vGZSdq4_btlhqdLIoke6xCWNBidSj5kbcrJpsWw4w4kW5s1oj2Bz79
+ iNrxTkDZ2A0vAZcrKL6U9iWoB55vHMWQ
+
+Name: native/system/media/audio/notifications/arcturus.ogg
+SHA-512-Digest: H0UoiCJFer_4oXuJlbaqxmnERzE6js6oC_YGFE0AShLFTqMczOHtet
+ SxglqnlgzxRL-WdGvdS0esZTRlvbK_Cw
+
+Name: native/system/etc/security/cacerts/b1159c4c.0
+SHA-512-Digest: OttMATKeK2fr7VNQuJ36tucbrLaI_IRta_CCs_op18yXxn8ofDlvGP
+ papabJKxrWltFVG14P6hCNcFngmsZquQ
+
+Name: native/images/bucket_10/core_textselection_fcc_tap_up.png
+SHA-512-Digest: JhONjkGQOuJE2nu_R7o1GCpbFgP7pPP4J88IN8e0GT1rI_MHmfAa5Z
+ VtPzFL5BTFq52uo4ef_wINNMG5abgd_A
+
+Name: native/system/lib/libdrmframework_jni.so
+SHA-512-Digest: ecAi4yxhUiKOk7CyvsgLOzgalzwKn9bcjrLv57yoEDL0LYO0q7OmEz
+ Vl_t9KBxQcUZoP-onhZalqm3LiTrcfWQ
+
+Name: native/system/framework/content.odex
+SHA-512-Digest: WR7J-I4_c3Uc2il4qTAIRZP5f3wW6JuTp-7TqsuvTyO3RHTxdFLhCv
+ kUwLgr3LZCgedsPzHIBzFx78uZowpuZg
+
+Name: native/system/framework/android.test.runner.jar
+SHA-512-Digest: FPXxPd2Cnc440uKTFXE3jBy-IQp1soBQ7LuDH9FOrMk_faX1kiSZzu
+ haoI-CnTF5zdBExcnZBFpqaC4GA9A-uw
+
+Name: native/system/lib/libstagefright_wfd.so
+SHA-512-Digest: 3cgfwKP68ivW1P8jN-k64senKFZZBNoAc1roya4zoEvjs40rfQOICE
+ d2rk-3TCM9kpDECPvVqcIZVPfBLqMfrA
+
+Name: native/system/etc/security/cacerts/cert_F373B387065A28848AF2F34A
+ CE192BDDC78E9CAC.pem
+SHA-512-Digest: d9XnX5mCTf-IKDB-Zxed7sZ1z9l6w1yMpOOvGJJhsZMLcZzO8xR_ye
+ 1feoRLar97-LvrpOMahS6a7A5OKZgClw
+
+Name: native/system/native/lib/libm.so
+SHA-512-Digest: rvUqtvURoIhWJaZyWU92MV6ZACQ3ORyVkK504mhhCn_Mr00omdqYb1
+ TzZS-Ghg6pik-FLBDtL01LxkEh5QVQSA
+
+Name: native/system/etc/security/cacerts/cert_5F43E5B1BFF8788CAC1CC7CA
+ 4A9AC6222BCC34C6.pem
+SHA-512-Digest: -w6hMDWwqf2J9cIdm12Yu9W12C_O-V9ghCZsn9eKb92fCvWeXzlki9
+ WNea93kDu_IscO_uOxXgNADw4ULQVQ-Q
+
+Name: native/system/app/VpnDialogs.apk
+SHA-512-Digest: gL0etm4rRvYJZhxXx_Dckcqb5SEy40DdT0r6v4hJaP2mhEdyCv6n5U
+ spH7mRJrVcBjBHkJdb_hC-UkVpIlGk2Q
+
+Name: native/system/etc/security/cacerts/cert_9BAAE59F56EE21CB435ABE25
+ 93DFA7F040D11DCB.pem
+SHA-512-Digest: XbKW0T1bfJDAK4lPSrNi_mTHu4bAyBhEMJ1QKw0JkhZ_3PNsiDPDlw
+ cZh0WpPJ1TrfRJzwPIQQqh80kRTXo9CQ
+
+Name: native/system/lib/libstagefright.so
+SHA-512-Digest: tDTzbtaG1g-x3JW0Xd9sbXQ0elBRmBntzMhC4Ceyu9V41XTmZTGgRA
+ qiO9FnbdnIi7RX7OmGA1j7Hx_kfJc1dg
+
+Name: native/system/app/NativeCellular.apk
+SHA-512-Digest: 1M2xtQys9BHPZha1Zlc8COlOG5ErQvzHWmAOw94p4TJycTWxCfhiCm
+ 8I7VLsx-pbNdbg56UW9SyPOZvga5mUFw
+
+Name: native/system/media/audio/ringtones/CurveBall.ogg
+SHA-512-Digest: SHCUnyLt-UNFyA_v9Q9NbM7c5xubSOrjEGPyxsEgw83Gz7mkEqi0OY
+ jImZGfQNQCsSIGnRDH0_za7oOZsax0TQ
+
+Name: native/system/fonts/NotoSansBengaliUI-Bold.ttf
+SHA-512-Digest: GiXXLYi62ebEdTWynx36gKV1D0YSJFvnCJYA5ez0kaRCrKivSMQdaC
+ uYEWL6mEwJ2miyL7pixZaHHjgyBfO5yQ
+
+Name: native/system/app/NativeSmsMms.odex
+SHA-512-Digest: Z-5N6d7qlitNc4yFrRnerUBT7oNK9cIFUo-jzKuH7IyZYHoUtaAnwX
+ -qk644miBKlRPj_N-JnLpgUeG1222y_w
+
+Name: native/system/framework/bouncycastle.jar
+SHA-512-Digest: CUV8H7gkD6b6Dgq_9Ejp5i1FwxJJc41cktKi6-C1O20qT768rnUyC8
+ CTqN1I8FrI7xmFNvqGBPiLMJuQAWx29Q
+
+Name: native/system/app/Settings.odex
+SHA-512-Digest: KesPoi0e6dB036OzvsqAxCKY9W31yZKsj-CAUfduPESbUkB3q5mRDW
+ ulkumP7lQF1r69E9o8R5U76sm7FKQAuA
+
+Name: native/system/lib/libpower.so
+SHA-512-Digest: 7h9SwMTWHHis9R0oZnHf2sXsJK1aXDyiN6NMP_rBtoDSU-MyaPd7-_
+ fH8jfy2xhLhYizdrLgQ8S-3syMYQJmqQ
+
+Name: native/system/app/Browser.odex
+SHA-512-Digest: 2Odfb7bEp1_NumXXOVqKjUI64VJZ6JdCb1xybOOck71iHtO76MTASS
+ vyTPsoo9K4cWGtLeRyl2Hu52cTbLTlLA
+
+Name: native/system/app/MagicSmokeWallpapers.apk
+SHA-512-Digest: vgu3EF1Z78nOVlMMyF_dSDrU-b-VnGkqPMWljSAAh8_DMJYqKd4LTu
+ uMZrQwUgBitCkaTEBuOFfoanVESJi8CQ
+
+Name: native/system/lib/hw/audio.primary.default.so
+SHA-512-Digest: -RYuS29qtgAX5Hf1YhPI-9Eu4NsKAQXXmCVuy3ndvq17YIQaKQDY4d
+ Rp7oewpmmzJsaZOq0N__grIYyB2w0HHA
+
+Name: native/system/lib/libhwui.so
+SHA-512-Digest: ZUHILeFaXgEZh6KQYWdIfetsFoEZMtRs6VXo9C1nOVnBJB4H61COqu
+ 6ncLh9agu-tbrNlZZ8jOpNGKl4UtMVVQ
+
+Name: native/system/etc/security/cacerts/cert_A1DB6393916F17E418550940
+ 0415C70240B0AE6B.pem
+SHA-512-Digest: WQ2Qon7k5K0Ipc23Kk1u2BiohtkGsu-Io041I_HpzMQTWA_FVXNDpH
+ tP3fgTx07RJy7iiGi16Kx-IKc10cjHjw
+
+Name: native/system/lib/libcrypto.so
+SHA-512-Digest: _Da52nDclfN8xvoDzDF31gH2fBhxRhI8QGrJhirP5lRTsrV0w3rg1Z
+ BSTDGNQFvIvvaE-Y9cuoF9uBgXZMFf5Q
+
+Name: native/system/media/audio/ringtones/Ring_Synth_04.ogg
+SHA-512-Digest: jY4aKVKuLQnU_H4FgFGtinKU_OWZWckwoPXb4o-1N-NvbRhIA01MIG
+ sAGsXbhPK4NrF9tGrOo_Fi-mYOccAZ2A
+
+Name: native/system/media/audio/notifications/Beryllium.ogg
+SHA-512-Digest: f3IIOATqd3EsAg3PRlx9qZYPTAmamlkrC-lId-Elhn1GWDMJkkvXsr
+ uYPyvtG14KK8D77fKYygugSsVfBGnUZA
+
+Name: native/system/fonts/DroidSansGeorgian.ttf
+SHA-512-Digest: if7lMGjzzYOzujyk62c7J0MJuAaK5Crt4qojhGkhbwqzHw02mnhP1-
+ dY49KPH3Ko65pG5Tt0APKTfMsZjWeFgg
+
+Name: native/system/lib/libstagefright_soft_h264dec.so
+SHA-512-Digest: L_t78hbSFQAjses_sN8VJCSZt0tgI6ruZJFcWYcYV5gnllvaVQobdP
+ mL8qRCxzm_qd9J8fn7pW9IWJ_UwsvEhw
+
+Name: native/system/app/DefaultContainerService.odex
+SHA-512-Digest: WcsAja01BbOn2Ja7hmORrzcW__XlRJfCUz0I3NRnnB7JRzB0GAsh13
+ fr_ZRfG07S9f0ASC3TM7wQ-TbPpVN5EQ
+
+Name: native/system/media/audio/ringtones/OrganDub.ogg
+SHA-512-Digest: FMZLINtEyvm-8hUm7fFVzD4aGQNtu5e2afPkVesrewgSBWc9IPNM-q
+ 7HUdG1_FRDt-uAVlTGdyMRfSopbbL5RA
+
+Name: native/system/fonts/Roboto-LightItalic.ttf
+SHA-512-Digest: _AwCYoyHIpZlTOLOvgLxEo-ZirTIVGylbvR4Vle9G4H5Wxql-qrspi
+ ze_3uqom3U3_QUl2pg53MiYM3wVsRnMA
+
+Name: native/system/framework/pm.odex
+SHA-512-Digest: lFy8RnBEuMguwkzVKC7fdjCLkkSzgXYrpL2lG7nFwyz1JB_YrXQiuN
+ -ZRigqzaAqVM1oSTI_pmYoFv-Dqohxug
+
+Name: native/system/framework/services.odex
+SHA-512-Digest: hoQiBCZwLwwsCXtUm0zBEz30bbWvLi8DVYkD7qtYMrN1TAikXuHfqg
+ fTncRO2vG9Bkm1JN5h7OURwm5S2O6dcw
+
+Name: native/system/bin/requestsync
+SHA-512-Digest: lALhavtgN-tINh-dlltbayEjNAjPeXzTEyIyvpxEJB34LdpKdi806W
+ 96zac6LOh_lGMS3WYLhEMzJJHr5P59Kg
+
+Name: native/system/etc/security/cacerts/93bc0acc.0
+SHA-512-Digest: rQDLVGY7NtwFpt1nHWEaP3gbi36awMG1PW87kxQEd3KQsrcoK7jJov
+ 2Ee0C9tPD7eaYmY41dKjXeX8VACP-mEg
+
+Name: native/system/media/audio/alarms/Carbon.ogg
+SHA-512-Digest: 3M3Dm816Q65yt228brFFNqnxkrQ5qN_fh8riQ_lxkrmBIVW22GQAWd
+ yiYZLLzR9u00PspZLVSrWD4-9Ndf9-iw
+
+Name: native/system/media/audio/ringtones/Club_Cubano.ogg
+SHA-512-Digest: 1ih1XeotYUoOkemraBV-w8gtopCgZy0Vkyj72sahNm858q4GxS1sV8
+ s5L4nZz18t7nlo07PGJQPuLVWomk9GCQ
+
+Name: native/system/usr/keylayout/Vendor_1689_Product_fd00.kl
+SHA-512-Digest: MaJMu3x_PVohC58OFbOO8hWxTMckW8RYYB_Gj_qZpRpEU707GJRkRG
+ QmqXT8O8X7sLHqW-tZQNbIxtQfm2d9DA
+
+Name: native/system/lib/libvariablespeed.so
+SHA-512-Digest: dJXYbzPNxiptQgn-Pf-VL3s6gBURuipL7EkN_J_rHXjeppnFjOzlSx
+ 7d4CJ7ZoEn2fUxeZK4UQGsOKdm3Gz6xA
+
+Name: native/system/etc/security/cacerts/02265526.0
+SHA-512-Digest: vffrW2aPuisFIRUnzYsZ8x6vMiiK2dmq7pZf0-1OHbsHKi6f9h2oCf
+ 7njWTWDeiIhd7AitiAEblt996YLA54ZA
+
+Name: native/system/framework/am.odex
+SHA-512-Digest: _-khsMvvfXfBcF8bPT8VaitGhzkQUar2oOA4iIMrxWQOdUfUNdd5B2
+ nOQGAtF0I9OCKVsEuRWHJrW-ljJxnZaA
+
+Name: native/system/etc/security/cacerts/1e09d511.0
+SHA-512-Digest: lVWZWPXk7yCi0EeZetJSgytHYgjbHtj2qDKUovwk3yeAWPO9yENrKV
+ 1es6JC2K4yWkbo6Nozw19vDI2Cc8quhw
+
+Name: native/system/media/audio/alarms/Alarm_Buzzer.ogg
+SHA-512-Digest: HxkC8GVZ88981AFCX1uqOefy_9SCTdwSUyHSp2T0TTFZZMpZlej-1p
+ vhgUxkmAouCyrUHU3Gt7QdvuGRRvnikQ
+
+Name: native/system/media/audio/notifications/Antimony.ogg
+SHA-512-Digest: BmsKksIp1oMZcKuYc9dVhdMzVAhxBseI-iEFyePAj-U3_wTke1ZcI6
+ Ik2VaTLBrzegeX80Di2SFb73buU6lHtQ
+
+Name: native/system/etc/security/cacerts/cert_D1EB23A46D17D68FD92564C2
+ F1F1601764D8E349.pem
+SHA-512-Digest: 3zxRIZ0hZD3naRr8An07kiVtjQyWzb2_cy6bR-bNUaFTVKZHhOXVUk
+ a5occfgzAAHmoqUbXokHfPr5MecwJvtw
+
+Name: native/system/usr/keylayout/Vendor_0079_Product_0011.kl
+SHA-512-Digest: 7rcbixVwESz0T-zoiY61YYJN0tQMbEhEB4I66IYlfEuf2yGPxDN41-
+ CRyZhGhrDVV29N8hJMqBP8unRXb1-NIw
+
+Name: native/images/bucket_9/core_textselection_fcc_tap_left.png
+SHA-512-Digest: kIjha-3lECPoZJXdkl-F4WyJTTHwvtuCAmwsGhDXJquJSds8HEBdqg
+ J0arQiEwOTvx-NZrEZwoMmkLOCtyDGHA
+
+Name: native/system/media/audio/notifications/F1_New_MMS.ogg
+SHA-512-Digest: 636rmguSLvozaFyJauEZyXctDqgg5xa2VNZWhFaVCZ-tmO8WoJlEQ9
+ VSi9x3bRbC2K023znwfjtp3I7DGLKp0w
+
+Name: native/system/etc/security/cacerts/cert_317A2AD07F2B335EF5A1C34E
+ 4B57E8B7D8F1FCA6.pem
+SHA-512-Digest: 9TR7YzrDsAFiPjzJXgrG9yOsCwGo0JHNwC_egR_Pt7wJmQ4gL96SxT
+ O1iBNX0rNi6Al40EdIQ8tpOo6ALS7tIQ
+
+Name: native/system/etc/security/cacerts/039c618a.0
+SHA-512-Digest: H9rkhDZlRVN6NO646c05FLBikqqaCFEEdRQr34YWHxI9i5-sFbDGha
+ l5dqxiDysur0E1qyG3Z5CfKkIja7nDng
+
+Name: native/system/tts/lang_pico/es-ES_ta.bin
+SHA-512-Digest: xFTC8XCrgG_5OhJpuNS5GOXfOXbviz2JSjtVL5n6hNgZp1z_s84_K8
+ emRpDPsHY-DWBZn22GT0_LOKoVTtZhBg
+
+Name: native/system/app/NoiseField.apk
+SHA-512-Digest: qmpoO_ZEAU5aOtUbN0RyuBow7M51AMCCxUzkRGhHCXYFMHcB6_1akM
+ XfJ7IS9nTgrMVcGIZVUgawpl813RU4QA
+
+Name: native/system/bin/content
+SHA-512-Digest: 1OglRgMCVFIWs8w6DImL9DahwY6g_DxlGK50V2h6SJyk84vU2rhJTa
+ _S9IGfIXqt26sQulKMGeQwarMAwDniOA
+
+Name: native/system/lib/libsqlite.so
+SHA-512-Digest: LgioyUfHok_9SXY8ngIggVEQmoTKXI-vbPs57D78Br75bDh0pLfwPh
+ jLoS5-rpAPyaWRUOPncaPBZNY70mldMg
+
+Name: native/system/etc/security/cacerts/244b5494.0
+SHA-512-Digest: sBfP0LI-FuUOBS92z4eL8uECU-vh_t-qwDwpM4tw9dgtNIs7zsJEFH
+ k0lzDyNvlaof_bQGGDZvji256IdAkCnw
+
+Name: native/system/lib/libRScpp.so
+SHA-512-Digest: _RVe79ZsjwAhPHzsiu83JuKQnxYr0lOWiWqZ76ObWeTFTrnKlXy8nc
+ mI1MZ7XS9ql86yAP8KWs0qDTeilKV2Wg
+
+Name: native/system/bin/init
+SHA-512-Digest: kD0o5s9tTxmCbJFrqdssQa1A2NxyaA5eZCv6UtMxaH0cXeMsk4Wd4f
+ b376XvJHntJOVBpgYrkkiFEmZV-SVSpA
+
+Name: native/system/media/audio/ringtones/Nassau.ogg
+SHA-512-Digest: 4PuQijAEw_fkfx0hdferJjdSKcWnwFVJrgCgP9pl9Y19za2y5e82iB
+ onuocpy9v2WUZPhobH1d4QDZ5_jNSWjA
+
+Name: native/system/framework/framework.odex
+SHA-512-Digest: OQ9jFXTiQ2qfRGn19Ozv_9v-z8Sx-NMlWytaHzTIuLPjqGMW3_DV29
+ w5dqucurlvxm9B5d3SB3VHPM3mwI3Dcw
+
+Name: native/system/etc/security/cacerts/cert_204285DCF7EB764195578E13
+ 6BD4B7D1E98E46A5.pem
+SHA-512-Digest: xUWwB4q3qiR753KjEwQsb24yPGndwrsjOGVOmEw6-U3fbJM5xxjw3o
+ TkLLlIFOxKSmdD2cRmaAYQTuanfE399w
+
+Name: native/system/framework/android.policy.odex
+SHA-512-Digest: Ouv8V_s7XtwwvlINfo1ftS6HM4Vy3krb1rGV6hhxLtLTUHKc-taOZb
+ sSPzRWxi9euYxDHLU5OgRqEOrZWZ42IQ
+
+Name: native/system/etc/security/cacerts/cert_DE28F4A4FFE5B92FA3C503D1
+ A349A7F9962A8212.pem
+SHA-512-Digest: koXuGz0V-_TcdQHzuHOopGgS0cN8gYkYQnclQ_3ZOMxZnsSufJCw3V
+ b8wml0Ppk96xbgZmHRChweT6VUqhtYvw
+
+Name: native/system/media/audio/ringtones/BentleyDubs.ogg
+SHA-512-Digest: N9D_Yme0_D_a7KvBNr2q_DXvp7A8F1-psg08HtEZWqGkfybJArmwIf
+ 226Q5EuzlHfaYmUnGEZSke1-Bk6U0NyA
+
+Name: native/system/fonts/DroidNaskh-Regular.ttf
+SHA-512-Digest: 7YfGBwUWcKNrzf74fCyvxoPPOifgjaHa4L1VdKN31MzbFUpnHxxW5W
+ qOGh8At9n5UJ0ti-svd7MzxPsKH3HTUA
+
+Name: native/system/etc/security/cacerts/cert_A3F1333FE242BFCFC5D14E8F
+ 394298406810D1A0.pem
+SHA-512-Digest: ejyqMAqXwBc8oKTdFnxAHqppwbGjr4VuO9zx1ugB4JqLt8zuwOjFKK
+ gPR2fpSQ4mfi9ZEonpy6Rp2DWZ0z7mzA
+
+Name: native/default.cfg
+SHA-512-Digest: 2nCstpuLbp1ADMM_fV30n6w2qfKZ9qKEDi739YisRqymrbpSqvwnwi
+ fhAV-QNdKYfKXbENZ06P-aIgxsc5pEdQ
+
+Name: native/system/usr/keylayout/Vendor_0a5c_Product_8502.kl
+SHA-512-Digest: cyGxslwyOlbSSDfaN5nluLDVlt2fnJAuAXk6ZrL80OMKp18cXqmoGw
+ _MZBZKFI-C5p4fZ3irTBZUwkPMlOv9hQ
+
+Name: native/system/app/DrmProvider.odex
+SHA-512-Digest: dQVeLsqUOcfiRZvUStWRgsfCQOdlMPHl6A-PJuwwkbCEGQV8wcEMHd
+ hxx91nJgBaxiMyhDxon93cOMJwATD20A
+
+Name: native/system/media/audio/notifications/CaffeineSnake.ogg
+SHA-512-Digest: ngr7ReEr7CkUhOzn3eq-iv_F1XvPgK_xsh9X5kFLf_EmBbamtPZ-j6
+ eXM5O9T-lQFrNwObmG9In3YZfgmWzgRA
+
+Name: native/system/lib/libstagefrighthw.so
+SHA-512-Digest: 5OLu0wsbkzItd_x_qIdeiOtIzxQzvHz7x8rt9mDgd_5Jjx62G6dBcF
+ cE-88WeYW_V0hgEr76u0fVRMrRpC84aA
+
+Name: native/system/media/audio/ringtones/Girtab.ogg
+SHA-512-Digest: UkD-uOnjxWSBi96J0PACtU45eZpF_tLfEfirc0CCdjtw8RfKFd7jjo
+ B-GH9MsAwf1xwnvqqwoPkMbCqrGRvwyA
+
+Name: native/system/etc/security/cacerts/cb357862.0
+SHA-512-Digest: 1fQD-Ppkv6sJSDwsBXxm1tqtCoM7MNcTy1fsH1jj3fXPYM-8dE3sBs
+ 6h5ALSAN8SwwuvLlfbCAFCjP_-QbPmhw
+
+Name: native/system/etc/security/cacerts/7d0b38bd.0
+SHA-512-Digest: xcHm7g-bqIs25YEJR_RUrCzPtn_ZK1NsBuc25oPpVg3F7IsmL9WIcd
+ oZ9H3ONU2lheiPh60iH36ABAs5T0Sp0A
+
+Name: native/images/bucket_12/core_textselection_fcc_base.png
+SHA-512-Digest: BKqOIO8WqlP0g1OTpRGTM2ZBAv2x1iSlxqCVXHK7MUXDgLnY5cS67d
+ WkhHbPjQfoBsWl81jHktjRtF-AnvfE7A
+
+Name: native/system/bin/settings
+SHA-512-Digest: UwsPq2odwfyVwK27Vr1rlEhdqATZGtHjuhTgNySGajKtwHnaGl58Qx
+ 0VirhGa0kF4qh-ZKeQQXbaL_62Q7Op9Q
+
+Name: native/system/app/ContactsProvider.odex
+SHA-512-Digest: w1sm08_qS96QxJsJPxU5vlHO5Wu6Tm--3XjrETo8_X2dbp7_MSH2o_
+ WJ-Y9AlMhOXw6hj6uMAyPg1-sRDpEQsw
+
+Name: native/system/lib/hw/hwcomposer.default.so
+SHA-512-Digest: DV4Gbx1iPbwQHs5qYtQeEb2YeMpfcIuiovSl5kUwC91JVhYZc17NM-
+ lbapHzOXA1LmMQexS08cTnOih-vq3fYQ
+
+Name: native/system/etc/security/cacerts/cert_7E784A101C8265CC2DE1F16D
+ 47B440CAD90A1945.pem
+SHA-512-Digest: nivPr_gsAAcU9b3F58xfgaeAwIN0BN8EFg8Sm4rEO7tAj_DaXJCLpf
+ woj2BGBzeW8w01e6cckwDwlpcE-NSjeg
+
+Name: native/system/media/audio/ringtones/EtherShake.ogg
+SHA-512-Digest: 5N49BhiQhpkp-c4fNkgV9I42XiTqZ75RCAVz8wPOe1gOFdbDC5dB9K
+ onE4wdvsCqQa03VVNCRoZXEETez_I9_g
+
+Name: native/system/app/SettingsProvider.odex
+SHA-512-Digest: o6K-sV_BO_ANbJrtLmBmLBtbOoLIfA6CcdL2Kj0DsXsZmtSSbDZdfE
+ ztSiRAl310XhU2H8Z5TSrwPz21ILyjsw
+
+Name: native/system/fonts/Roboto-Italic.ttf
+SHA-512-Digest: Wwm_CK9_VI1qyn5K4W6lqa9pzRZprJcCNRIsy0uS51h1XS64Bfu4Vc
+ 8CWlFVJXukevMizTibKXX488ygEGReKQ
+
+Name: native/system/bin/servicemanager
+SHA-512-Digest: qF8jqw9rJ0EOdf1-6Knjh-Kp4j4nU3sIhZif71XwBY2OXjqEPE3ujc
+ HVMwz_qc_D4RhHRdBrovxPUiF04R7mMA
+
+Name: native/system/media/audio/ringtones/MidEvilJaunt.ogg
+SHA-512-Digest: bWajMzHfwp8TIvjvuWTXJjr0fjosCQuyYc0Kh29DHxPloFeEO4LzEI
+ QMNf_2lgO7moEHeXbLdy7gFhP7U26-6Q
+
+Name: native/system/bin/rmdir
+SHA-512-Digest: L3UE8e7Oe555TC4nh3tl1-S4RBX5DKfe-nOxOaQI__z7YQGic6T-vC
+ c7bgMHu2cEk4XZBc540gLE47sY8zYA5g
+
+Name: native/system/media/audio/ui/Dock.ogg
+SHA-512-Digest: yd4s5jXojPqldd3EWIge2161lEd3jp4HOxXfnnxMVrJtZtrw1-euwT
+ CKr3xfE6IKcSMpDaU64JgUw0n32w10lQ
+
+Name: native/system/lib/libstagefright_avc_common.so
+SHA-512-Digest: qh2xTBp3YgvgCe2UxvmpieB9KenM_iZvoKbwFcbn3wi0bSNdmkENdV
+ 3-HSnp7_38Hqzf_7NakOx2iApHb7PkUw
+
+Name: native/system/lib/libui.so
+SHA-512-Digest: GOYz_xnPj6nm0A72RAucojG_AnzGT60AQooBqT1TIjTWDj4bQdtdG8
+ 5tfaT9X9m3Xx7gCtDbZfswSPe13dRYKA
+
+Name: native/system/xbin/dexdump
+SHA-512-Digest: UIhu1054OrCEQgJBUXzoYpX-hA4wQdSdNS5cDfl3HAhR4NHDlfsUrT
+ gVN-SKAFmcSXUDHPYvqa1T_nAjIB08EA
+
+Name: native/system/etc/security/cacerts/cert_A9E9780814375888F20519B0
+ 6D2B0D2B6016907D.pem
+SHA-512-Digest: 7w2_PvgyxL5SVQfXbhbqZaS-LNcYRdqeF8qz8cSni2HDh5-4bE52Pq
+ Q5aHysplrkBWV-OjFMehgEreeiPj0OFw
+
+Name: native/system/etc/security/cacerts/cert_67650DF17E8E7E5B8240A4F4
+ 564BCFE23D69C6F0.pem
+SHA-512-Digest: 2HSYpxrbjiawUpK_eq9K78yQ2G_8tIc_vaPTrePReg_SXzghEpkLrF
+ yirSchuKsD8hkJDIBTOXtp50WPyN3W1g
+
+Name: native/system/app/HoloSpiralWallpaper.odex
+SHA-512-Digest: RXjanEhXHmxNhgNxKVzFSFOLN6LhqGCazAY158_invJpZWnTK-aRmW
+ C-6hlGLaj0ciWEoMPor0Twp22Q5-LLJw
+
+Name: native/system/etc/security/cacerts/c692a373.0
+SHA-512-Digest: kfQD5urEROJozlDxXoyJJ8tcxbL1dMjADi8wfPFraIJgEqr45duGw-
+ 8Wlf1zphzYyjCt7MRKqK50jLu5R33mDA
+
+Name: native/system/etc/security/cacerts/cert_8782C6C304353BCFD29692D2
+ 593E7D44D934FF11.pem
+SHA-512-Digest: PJzbfN-TZaJINd9ngcjhnw9E0m05DiI186vPGUtSOt665h18JoWSNb
+ 9waiKhAX7hEe0uag_wlvTZOjWLK3KXtw
+
+Name: native/system/framework/telephony-common.odex
+SHA-512-Digest: EFz2uKIazy9rxaWPRM3PKTPv0lvOgRl-nzWkDulm1osl9AXXISaGy8
+ b0dS9Ny0qFmbxw670gB_iih4U7H9H5Eg
+
+Name: native/system/media/audio/notifications/Gallium.ogg
+SHA-512-Digest: uqnW3WhfWJcnpwlt7uORy-ax7BPidgXaQDWpycK5McCOseGlzZFUfW
+ fyNQz07GkS7wIWXHHBb7CACi8wjELdnA
+
+Name: native/system/usr/keylayout/Vendor_046d_Product_c216.kl
+SHA-512-Digest: NWmrdZQwE3PWoTj-aC3coRijEv4cROuA0ONNpRGU0ZtNSxjv1Da9rg
+ rGAg735yt_nATZjkzo4WQnNINcuoutuQ
+
+Name: native/system/fonts/AndroidClock.ttf
+SHA-512-Digest: rvWwTUqMCjOMK1z0NixYfGsTG5_dZIi6J8Y5TStRmxxAxxmWZ4nAj0
+ 1d13mL22JXxWUYcOJKIOTRKS-_AWViwQ
+
+Name: native/system/app/TelephonyProvider.odex
+SHA-512-Digest: JRBK4oAw0d98Qce7oTtJ0qkS6KtJ9F3X9kVwkydHieFLxCkP-MchMe
+ NZzkhHiTItvn1G3tT8tpufTprlnkR5yQ
+
+Name: native/system/media/audio/alarms/Platinum.ogg
+SHA-512-Digest: 6etXS2aPP-gzxJ4nhZQ3p9p9QZPNt52vPskfVM2SHzpS4kcuwMrND1
+ PpJpzuEEXG0_QIGa6cCk-5XDtFanPJgA
+
+Name: native/system/app/NativeSpeech.apk
+SHA-512-Digest: 3JT8citfhFVI5KHRDYxyk-ygGOea_L_lRtv_fxx3df5eoMO4DwOCrS
+ 1acjQ2Of8CN_n6DABT4PkhpOL7I86fjA
+
+Name: native/scripts/launch-android.sh
+SHA-512-Digest: pEyIuyh6c3UPCUEtvf5a8LR4XyYVEzxHmI0fxU2K5vUhsx_rf7TdpK
+ EbKj_Dae1AAvJf1dj5_kK-JHgo1bRSkw
+
+Name: native/system/lib/libcamera_metadata.so
+SHA-512-Digest: MlzPaWsPenYEb2e7nMKl6tmSyTNDWFSUV4vmP7FTDHi6wfNJCgRRT0
+ DEJCRleZqLXWSrSGDUqnHTSZ6_CG_atQ
+
+Name: native/system/media/audio/notifications/KzurbSonar.ogg
+SHA-512-Digest: sM2Eg4wp_COHIMaQmZTTDF5pA2lZ0MEGcD26su0xuqPSQGWGZbuuyn
+ JEOIL2USdUom_it8hyBVtJAUmGYbxTyw
+
+Name: native/system/media/audio/notifications/Talitha.ogg
+SHA-512-Digest: pyqG88rcrLutqVsdMmkJm4WHloydepCu1M3P97Q4nusLLZnicRyGgr
+ wD37-1itXe45GeRJJg04lu6pXIqfU8IA
+
+Name: native/system/framework/OSMgmaps.odex
+SHA-512-Digest: xEU-7pS8YoXp2XL3wwPa1xp88ztZKkMko7I9CoQpqMRUNrtk3PpsoQ
+ AfbcJ91CND9dGnAyZnsa6J6bF60TuacA
+
+Name: native/system/app/NativePhone.apk
+SHA-512-Digest: CcTEBKR3DBbKxGBOBDji5GUC_oaUg4EP4IBU4U5Nc1xknIoK2fkXpV
+ 5P0-tDZ0jzIqr1G8nye0MWaDcBDsMWiQ
+
+Name: native/system/app/NativeBBM.odex
+SHA-512-Digest: SX6awA1VKmx0YPYdks0qhYPbzd8Ee0b8DhGSGcD5nirhdYIPWU8WX6
+ mO44XcltVoI8XWGYnD4QXzAfZbLP9clA
+
+Name: native/system/media/audio/alarms/Osmium.ogg
+SHA-512-Digest: sZYdcS2xBeHTLom25AtrXZtiDhRcz_Bt90f9CzG9ymQ9HRl6MUSEdB
+ NPDJdcq6nqPa23MeLU7dFscFRqmOXYkQ
+
+Name: native/system/lib/libstagefright_soft_amrnbenc.so
+SHA-512-Digest: h_8R48ZJHvwPm21_BSpAP0TCHj2JT5zuC2Qfs7fVcHyEtdgmA02Vtz
+ 9Vd1OnWOx0vHcLxLpP_TTgzx3Pl0VsNQ
+
+Name: native/system/etc/security/cacerts/cert_627F8D7827656399D27D7F90
+ 44C9FEB3F33EFA9A.pem
+SHA-512-Digest: CKwZxYjuSt6lkJnWJ43Jr9z2LeZmV7Px8lWG290fiMFWftIkzRvfvf
+ i4yQVnsjErVo6vdB1okCJ_nGNjZ4d61w
+
+Name: native/system/app/Galaxy4.odex
+SHA-512-Digest: aR2zq8G0GED_7MobB8ZIlkBkargOQ2CYlypjabQtoGwRjI8WkS_ttE
+ cujSW6YCMKMIuzy5FK2fsd3gis4m0n2g
+
+Name: native/system/etc/security/cacerts/fc43ba30.0
+SHA-512-Digest: IdGpPW1v2JqMzLevW0xqnCAj-1GO34f-pu9G6U-fbUV67HhqugtJNb
+ APanjq3pDAvdrGQZF9LsBYmUq8wF3S3A
+
+Name: native/system/media/audio/ringtones/Ring_Synth_02.ogg
+SHA-512-Digest: qlx15bKwFlvcf0RlEZsVi3VJ56urzDH2Aq4mdd9SbeCW76P0ICGSSP
+ fyb2ZHcT_h2wFcJvo-f5FIINkdYzzg6A
+
+Name: native/images/bucket_10/core_textselection_fcc_drag_handle_press
+ ed.png
+SHA-512-Digest: Nje6KwqbDK7FI34VYsCNOsDnlh77ZMjtcgq4gMfdbyMeD7aqtV-A7L
+ EXPLSaKEtmkYpT4VCVCCJJ7sLC8_jITQ
+
+Name: native/system/native/lib/libdl.so
+SHA-512-Digest: FRxGdEM3aI9W5WQ9DhNG4-HahzaIcA7vbZeZ_qbi0LhDXop-rFYSXP
+ mFxBOlcI-VIKonfOuK9H-01vZ42S5qxQ
+
+Name: native/images/bucket_9/core_textselection_fcc_tap_down.png
+SHA-512-Digest: ojQtQnbN4cJk6RF_DiQ5haMT6hN5koe4m0oleF_-ijG5a58Q_cne5E
+ wQvuTpklv_-botQqHRg--eRIcd3aKCfw
+
+Name: native/system/usr/keychars/Virtual.kcm
+SHA-512-Digest: NQ05bNb3yEEIJA337xlSt5oKKt0ysJe7gBtIhAJ0ZHsxbuE9Y3BXoE
+ QLAbq72rUZ1rStgEJZrysyDuksDoLJ-g
+
+Name: native/system/media/audio/notifications/Canopus.ogg
+SHA-512-Digest: 3KYQXKcLFpThiUYYtAkBCOsMc-OQdtazN5quzMdC-Y2KAFKBUbUtiv
+ W8wN1Dwet8YmHSXCkM_dNNUgZHn_DEEA
+
+Name: native/system/lib/libfilterpack_imageproc.so
+SHA-512-Digest: CeB2sJxOfF73ZZ9JhrsMtg-HKtTo_F8ip9pL_qOVVO1O5S8iJ35IU3
+ OI0OheUVj1qPxvrQsGGLKHdg5pGj_k7A
+
+Name: native/system/framework/input.odex
+SHA-512-Digest: rlDvkk5CK7iQOCs87cGtrTvEPWW47JIg2D7OVDt4gjfebJxogX7Z9H
+ jicIZKZkaL4hEnYxuqAC8NlaYW4MU2MQ
+
+Name: native/system/lib/libchromium_net.so
+SHA-512-Digest: d2IsbDzxX6HPyP5dNK-w6_8Qv3SKDmrfJH3NgltSst4gr40rrMALNG
+ yJee28AUjVGcMbrvBhGZBhSJ3HNZl5mg
+
+Name: native/images/bucket_12/core_textselection_fcc_tap_left.png
+SHA-512-Digest: yxY6Z9aKhtuTDF93T39eRbiJC17cjUuolmMLDsUntNLE2xhrsbeAJO
+ 4cpwyzZDJ44h7dbRzKTQIp31LoEg4AAQ
+
+Name: native/system/framework/svc.odex
+SHA-512-Digest: 07Wy6Ir0PDksKW2C7H50ZCgq5O6EDZC7mwiDhr2LfdONuKlJVbnSGL
+ Zv-eXiZ27erAidOeSj03Cr4Si8OH-DCQ
+
+Name: native/system/framework/ime.jar
+SHA-512-Digest: 1QWEsjb7BiCm7hsR26c2DJeX4rVJHPf8NNntNDT3hC-MLh_wDP3gaP
+ AMUc79myJ4EiSgR1aXdJUAY_J3m1BLWQ
+
+Name: native/system/framework/bmgr.jar
+SHA-512-Digest: Qpfn4LyFeKQOB6qov2hsAxKSDtP3D9f5IQR2VAm65QR5mtqpTXXKkI
+ U6gLElechooQV-DOnv390Coixpf-fb3w
+
+Name: native/system/lib/libbcinfo.so
+SHA-512-Digest: 3opr7ul8PrVfnrgwC9cWovFsm2QzNsDZwVSm0rb2_Q8w8GGrF5iSLm
+ CF6YXOQcxKvev1xblbws1rdMBO-X2Pcg
+
+Name: native/system/framework/com.android.location.provider.jar
+SHA-512-Digest: jsevZEz56O8AjiO-4ibQjLmCRxhQrhJ-qPu7NoFetidnaB4CbMWnn3
+ HOPlJHCwgPIS6tFRvBiOEKtNff3plaXw
+
+Name: native/system/fonts/AndroidClock_Highlight.ttf
+SHA-512-Digest: CXj6beCncrlsXEvmIjRCWaexctx-QlGspG0Qe0MjKUsCZS-PmlX854
+ qXLu1-neV4KkEJfd3aOW2R1Do5vxCogQ
+
+Name: native/system/media/audio/ringtones/Machina.ogg
+SHA-512-Digest: VQ-533mUQhMSYikiFaYWN8cP5I4RubO5xiDEzWx027Y2X4aZ6OFE-Y
+ RIrPXncQu5gmWFV4ZvQZYljLcF2nPHRA
+
+Name: native/system/fonts/NotoSansBengaliUI-Regular.ttf
+SHA-512-Digest: LfnSm2SrS5g02kaHWd1QTDyYP4O082cTiZ1rfx3ptwgg8TGF1p5uoj
+ BSmqKJ27NqjWGDBoGXGyz_JVnCo92leg
+
+Name: native/system/bin/getprop
+SHA-512-Digest: qWV05xnr5OXcsHVrVbltIcp7zxSB7Un20g9_RXj3-5SOUl6TC899uL
+ sloFN09RfYzDu1XNTTdmxpeHeg2fD18w
+
+Name: native/system/etc/security/cacerts/930ac5d2.0
+SHA-512-Digest: qPyk5TLflX3sGxcVW3gSL3tnWYk6FlH5TOq0OiMSIyjapZilxZIKGv
+ FS5_1UQszUL4kv1F6HoM32xC_gDQjJog
+
+Name: native/images/bucket_12/core_textselection_fcc_drag_handle_press
+ ed.png
+SHA-512-Digest: gMMh35hC4JbygCRifpedNPxzCycjrugEr9YdBHtFqTcCb8aCkY83Dz
+ OBMam5IaNCAGsXkB4LDvI3aa_5fS2D7w
+
+Name: native/system/lib/egl/egl.cfg
+SHA-512-Digest: pq3tSzFZ8bjbb9xSsvkbw7gBohWoHqqfSAkGkW7Bj37ZUHKR5KWUtl
+ PqBrT-GpmpvAbFdIiDYV-Zl_ec_RPsqw
+
+Name: native/system/etc/security/cacerts/f060240e.0
+SHA-512-Digest: RsrGzcosKg44jYHeF9bbwx3mKJT9dj5_UMehbRvW23AGUCTb5xQdxE
+ -_H3JmGgC-kU6RYB2fYX3XmOwb2vHfcQ
+
+Name: native/system/etc/permissions/android.hardware.location.gps.xml
+SHA-512-Digest: rUvWaetBfLVpPuCKckMScXiiD4a8WF8GSI0P2xo9aKw9sJyexiWQP_
+ uJKsQjBs0PxBxLLSgfS3wdzNYRSbQQyA
+
+Name: native/system/etc/security/cacerts/4c35a837.0
+SHA-512-Digest: bCQsqfOutu2r1wxx0Bs7HeT2vEsF43g5TDkPsGvhK9FWv1wT3WxorB
+ B-Zglf7-0Tgj3YSwNIv-z5vLId3Yzc-Q
+
+Name: native/system/media/audio/ringtones/Playa.ogg
+SHA-512-Digest: Nbrip7jov7xswkxTLyj6wznZqtRmy74r9zSn8QLfVsfDiJSfqMhSsp
+ w3gFYi0dOzbEIy6jIZ95Sv7UpbbrSOSA
+
+Name: native/scripts/clean-android-core.sh
+SHA-512-Digest: SzXOO7G7yJaePyhW4LHwMCdZg8LiHYUcxwINfykE37qHhMNYXF6Q6F
+ 8tIS_njqQ30LVxQxjeuKuX8TnoT2S_yQ
+
+Name: native/system/framework/telephony-common.jar
+SHA-512-Digest: 4sZHx108Q10epeggSrtAfiDbJ3JHH6UKxrN1QmWQT32g21cgL95b8B
+ g-T6BYKiVO2uVFpsPvquJzQB8UQEin0g
+
+Name: native/system/etc/security/cacerts/a8dee976.0
+SHA-512-Digest: Wq2H5rUqLZ3tzEVbKEFGOPOlnLEjBHUdz5Qzp_BmrTlh-0gNvPuPnj
+ CyY-MsBwqt4nfq36GuEEfPUT-0g9KC0g
+
+Name: native/system/etc/security/cacerts/cert_293621028B20ED02F566C532
+ D1D6ED909F45002F.pem
+SHA-512-Digest: xtdRBUNFctgYOTZK1ysFmyuymblrn_A5VuLADVFn4Ba8Au2p51lG8n
+ BZSA2UW7aaF89Lx8VtrqueXBJb7w1oXQ
+
+Name: native/system/tts/lang_pico/de-DE_ta.bin
+SHA-512-Digest: ZGKvbWkiMMUdzp_861bHthZJhHHII_s-_SuB3Z44XF8jLqEXs2boCN
+ saJr6-5rWt3bu7ksROSZILf4Ghbwzh6Q
+
+Name: native/system/fonts/RobotoCondensed-Italic.ttf
+SHA-512-Digest: txH028PfMljKe_1LX0ecnHPnLnkNQImqXcFwtJ4F_SCBNm2IwkBzOs
+ 0Vj9diFs6okHjsdoYtWM_42_0uqvw4dw
+
+Name: native/system/app/KeyChain.apk
+SHA-512-Digest: 7PmNpX-U66-tkXobw1sqq8Xj6X41BTgWqBq60WHPGzyLC9tjfexX1q
+ NsCDL52ELtliHcfmxYbFkQr9oijnvLBg
+
+Name: native/system/lib/libcameraservice.so
+SHA-512-Digest: ue8O-QdWA76rC3BVMctKhwppRdkbpgTXUmM5iKtBRkQCinojAwdNLo
+ or8Aag1oYiK_dcrv2GMK3bgE_r3FDz8Q
+
+Name: native/system/media/audio/ringtones/CANISMAJOR.ogg
+SHA-512-Digest: meK6z24xBgI2yZBpQyXdrrgREWhwugMcFmcygXJ98CCuriUuXFN2q0
+ AaEEUqe-xL17D0098BgISg6s5Jllp0jg
+
+Name: native/system/media/audio/notifications/Doink.ogg
+SHA-512-Digest: aNOncsPv51CtdE9ylM0_bVDM8YhvA-g2bKHlyO2kjdIk-DwIDG8qd4
+ xoeD9jJ9rx5aKD6Raeb9-3CQZeb_YoOQ
+
+Name: native/system/app/Gallery2.apk
+SHA-512-Digest: nJ-5S0XPsF48x7_bK7E1nfS4YpIbxRnhjhpZLXUIo5DmRQDLTFLTPQ
+ xUFfL3AzEQe1jG0S4nt_sh05xUBPNPJg
+
+Name: native/images/splash-landscape.jpg
+SHA-512-Digest: C9Q_EVNU0crqPIulX6KCF0E2Mjv8w_GMa3OfyY5PdlGL3LUQ4Edpoh
+ meTYgryRZEnC1cGFM10fxjq7HJxyCpmg
+
+Name: native/system/lib/libdvm.so
+SHA-512-Digest: lxZ-QBjVOSCuzTulqj8LhlJu_Pk49ycly5NtbEepSRfcwsnYYRUBZn
+ bvQUORD0E90hfPTlDPX7EcK3p5245DyA
+
+Name: native/system/etc/security/cacerts/cert_A1E7C600AA4170E5B74BC94F
+ 9B9703EDC261B4B9.pem
+SHA-512-Digest: zsqIpkiY7eV0_C8ql8j8Xk2kJEnAQ7TzYlmw5IdghgYioE4ZTw_xad
+ qhcNz3RLA-EEvEYba5eva0X-Xy6OY19g
+
+Name: native/sbin/adbd
+SHA-512-Digest: 6phnHLCk-3icSRAS4vBeuLKguJFNQ-HTacUJLYWvwmSztfEpu-JLW5
+ 8ie6udLbEVBonXx8OmGsff_8trvPk1cg
+
+Name: native/system/etc/security/cacerts/cert_3921C115C15D0ECA5CCB5BC4
+ F07D21D8050B566A.pem
+SHA-512-Digest: NWytIF_8i1GLktBeq6dvHCN_jJqWEau4__hovqi_TwuO5CMSahL30O
+ vf28dYJ1INPLowJWsGK_Hb2CYtmul84g
+
+Name: native/icon.png
+SHA-512-Digest: ONs9nY6WWiCJdt3V2kEwTqiQl8INU2bNeDk2oeYX42J9UxpvVBiAbj
+ prK-xC76dcDEQn3JS1_pOVi1arZAP5Mg
+
+Name: native/system/media/audio/alarms/Barium.ogg
+SHA-512-Digest: 54U8wul1lTI8gF-rDulY4nN8NJtoz3_0vC4JW5b4KIB3rFFuixGPjl
+ JY1SzfjocV6EiHQ8E0yskqDbROCGX6eg
+
+Name: native/system/lib/libpthread.so
+SHA-512-Digest: YMDTBA5bPcoXMpUfpxG5K8Jic1bI1il3crRrcJbxGw9XuuuQs5gyxQ
+ NKnOV3egnMC5V0wRg-Ysv9w3I0YYiFjg
+
+Name: native/system/app/QNXLocationService.odex
+SHA-512-Digest: jw4hW2TZjhLoxivQVZ4TwWGfo_4lQuewDlGLdkYMc6HzoGElQ8VnsC
+ 0vsW6eKVVyPXBsYhE8JIojk0sut5dTQw
+
+Name: native/system/media/audio/notifications/Sirrah.ogg
+SHA-512-Digest: RMxWfMYFiYHjvkAmVSQzrqrOaWg203UnnTxlGekMgLFe4RTQwmMozF
+ 9kB82YqqoviuoLXqyd4H7yCR7defLenw
+
+Name: native/system/app/QNXLocationService.apk
+SHA-512-Digest: HBTMZyLtiWP3Si5zbYEmiJ8-yQ_t0HaigawdWFa9wa7Nc9nWrC25VZ
+ c0mo9_J6lqJ0IThkvV35s9MSUAxDxxTg
+
+Name: native/system/lib/libdl.so
+SHA-512-Digest: -xJaX1RnZU6V8O-ak_bUkmmPmkbk2wr_YcW4hh8uZ3GS1QO9uvxuHQ
+ MmQ0XdenMgdeKCW_Fo8qlXuAjCSmTsdg
+
+Name: native/images/virtualkeys.80x320.png
+SHA-512-Digest: 8TEcFfnIlwGZda2iNPwGMM9Eh8FE06qfPfQe61MEHrdrCq4OMIBlCD
+ 3HJw0b8gDztscwCe-BLZDJ13GsN38xiw
+
+Name: native/system/media/audio/ui/VideoRecord.ogg
+SHA-512-Digest: 2J-XrtIZSEmrniEKzW9oo96ZLsslCUdCZDt0VRl1i9Ld0slAQqpk8g
+ Zrxoiu8mvQ1nh5OW6NX4DJINBNI_YGvw
+
+Name: native/system/lib/ssl/engines/libkeystore.so
+SHA-512-Digest: M7z2JV5qdEeNNih2YiNnAGcQLLFilzMYX1Atzp6JDPglMhxvKRuyqN
+ eaRZRa1f1RPIVCiKVrgO5YNi_TwY1MNA
+
+Name: native/system/app/VpnDialogs.odex
+SHA-512-Digest: f2eOQV0MFZmnhI7bGHf8t0mOQUVtX9ojfXsjBGtYW8HLt_EcI02dBN
+ Caq6H1yWTar5Ye6WUuTU_4aKvnsANKlg
+
+Name: native/system/bin/uiautomator
+SHA-512-Digest: e_c9S2JuqU5l2aKw_JyeZysdkomoezwHdeTkcWz3IznJWRIyLDOtzv
+ Lk156GEKtHgvlXFfQSijuVqbA2WcJNAw
+
+Name: native/system/etc/security/cacerts/cert_51C6E70849066EF392D45CA0
+ 0D6DA3628FC35239.pem
+SHA-512-Digest: 29WISAs-h2GYwF2JLZqlOdvR2N11nd4ovGfj99ubkfU0XmYpRQ83C7
+ uGbB1I1-OdP5lYkVb5zaG_t7c4_pW6-g
+
+Name: native/system/framework/monkey.odex
+SHA-512-Digest: rjTQ33g4p9EAfinNKAz9lMSxsIdFpU2lkVnvhGSCZn4autc3T0mgxT
+ EOqdDj68-0sWuVr9GxFc-X5ef_HywL2w
+
+Name: native/system/etc/security/cacerts/cert_DE3F40BD5093D39B6C60F6DA
+ BC076201008976C9.pem
+SHA-512-Digest: PrS4cl9uZ3oGaVzoTs9HWmBAGuRpqZslIyskb8IMKTWQsrDKMUyi_F
+ sySnycIRz5Bv9knKrBn889rxWSUowU8A
+
+Name: native/system/usr/keychars/BlackBerry.kcm
+SHA-512-Digest: F6ckxe71g0D-fMNs1KisksJc9wJs6_mgght91TAK6TUag-2MGw3snK
+ tJNHzlOZgYal6p2DC-iRLfKoRKl35dmA
+
+Name: native/system/lib/libSR_AudioIn.so
+SHA-512-Digest: qcYHAx8w68u1pGJntieBjAXk3G6u9gZWdOD1uxNJJJg5zRK78NtICu
+ eTqXVTIxV3_X1gtAO7WbVjc0Levhs0rg
+
+Name: native/system/bin/system_server
+SHA-512-Digest: yqkkU33ukdaYgg5d9_McHVh6HMd9k2gqpmRKH0iynOWpR4YFdWl6eT
+ GjBAzmOYg-k0ch6K-u79UYKSWNOISioQ
+
+Name: native/system/media/audio/notifications/Rubidium.ogg
+SHA-512-Digest: cqFK9vbLATQah58M0g_XQ_qWikhJ1mKJ-i-gdzSnxjSWceEGJBTX06
+ dRiH8uRQxEu_VrMPjO8PQRcPbBjJt2qw
+
+Name: native/system/etc/security/cacerts/cert_CF9E876DD3EBFC422697A3B5
+ A37AA076A9062348.pem
+SHA-512-Digest: aoqkx16jAMJWxWsUXnxJyW9kvxuxNBPgvJghipM2j0btK6WjplQiyI
+ EbVID6kSGmamrkXONEPgc_13PlQXGZkQ
+
+Name: native/system/media/audio/ringtones/Safari.ogg
+SHA-512-Digest: wAp10pvwo-n6oyRuIkiLrrDiClM6yKql_Op6Og-KI54fkh4PKDiT_B
+ Z-ie0nEeO2SjdbyNh26UNLg4woTFQgxg
+
+Name: native/system/lib/libandroid_servers.so
+SHA-512-Digest: DG37G81UVfOK0dplXWgNxpWivukY-M5oi3hboMOjHHULDySBePPRar
+ wZ8RYwOeL8P5AM304lf0pvpN6GbSEsFA
+
+Name: native/system/bin/dexopt
+SHA-512-Digest: En5234J-fzdzKKg_NidaHZ0a9D3lu0yrjByq1CxpFqTCfRN-and4PW
+ tDJ7Lb4HFLRzDoPqfUVwUL_m_TJ2ZxRA
+
+Name: native/system/etc/permissions/android.hardware.wifi.xml
+SHA-512-Digest: nOazODQgePer3UBpUP77Xm4vYlLYQY9k1gzfmd79PjIfjh6hBwfQ-Y
+ ZKN_letqrazcotLGXeHpqQzcNWLDvrkA
+
+Name: native/system/app/CertInstaller.odex
+SHA-512-Digest: qDeghJlShNvWncYDwFEQGtRPKmInAUEDTNMHgED8IcynqwF_Uo4rPs
+ 38VMKeNWm0CZplaP-y9X7-LuBqVSEyEQ
+
+Name: native/system/media/audio/notifications/Zirconium.ogg
+SHA-512-Digest: b-GMyF4zYG6Negpwl6fYFkN6v594tiSB3QRwMau5EEIvJLesMeADyh
+ KlbD9bkt9hh1A1m-A2H7N7GhefJjinfQ
+
+Name: native/system/media/audio/ringtones/Zeta.ogg
+SHA-512-Digest: Mu-5ddRazbM98bQpsDi03GuBgcIk3wkGP1qb9s4bg6mqU-YAJjg4Tx
+ ciOnYwnnONG8Qv-5TIvZ94Kohl14QpFw
+
+Name: native/system/lib/libstagefright_soft_rawdec.so
+SHA-512-Digest: xMPvSkkSDAXwUqqFetFb3cwb7dl_kvkr-dcysslo1nfSbLpOtq5BpM
+ gIRx6yzJRJJDwBZdJmKyFSsb1dmxDhGg
+
+Name: native/system/tts/lang_pico/en-US_lh0_sg.bin
+SHA-512-Digest: qX5U_D51H_OT1G8XO7bWYSLh-9mHaGP_u_bCKsj3kJ3JvFuqye1zjU
+ tOaJ9VphEaknnRZlS5jYd_DV3wU-Mbbw
+
+Name: native/system/lib/libETC1.so
+SHA-512-Digest: xdjvVVZJiBzHnIhFoC9Mu2Rodfe_kXXxNrWTr6WNenQ5jStosldz8N
+ apmIJ-PGHDEzOCjJIqE1e_tmPGGgCh_A
+
+Name: native/system/lib/libGLESv2.so
+SHA-512-Digest: nMLb6wLX_38iwPwE_Qy1WAfvc7J0gWwiveGRNMzziGZLLS9iwXqVC5
+ FkQ-Jun2MNqaSZAp4Z0S4d-kzpgY_5_w
+
+Name: native/system/bin/sensorservice
+SHA-512-Digest: PaqFgpEj0bF1kHZt248h1jNrE_XKaanDMl10_ZipvdScq9dM2xq5-L
+ PBHPaM7iVBpd6lGn1Sl1yG06CcfBGMqg
+
+Name: native/images/bucket_12/core_textselection_fcc_tap_up.png
+SHA-512-Digest: UAilYgz5hLifJ4QuvpV8YkVy-FfFBluR2IPpgSlHOeQ02R8g6Gb_zZ
+ u5vjxc7_1jdt9yz0WG9sgRXz7IFsyHHw
+
+Name: native/system/etc/security/mac_permissions.xml
+SHA-512-Digest: Lm2zvuov28duSbDor_sPWOwKGZqmVFGdvGpUXPd0Ll0LnxoFf0fZCF
+ uacGt7l0LZcQeBnqjsR-a6nPuo0H58Uw
+
+Name: native/system/bin/abcc
+SHA-512-Digest: AhWP3_QVQgn3IeG3IlMg3_EgCHbnxu2bLHFtPCYWl5sPw3Nshr_UUi
+ Ru89F-wMRW8dd5xHHPgRj_hFhYb0uOeA
+
+Name: native/system/lib/libstagefright_soft_flacenc.so
+SHA-512-Digest: HPCMuek2kYaiV6MWY5wV6NyncAsg6xTsTW4gAqCxBlkgijdZDxMJVr
+ yTB5Y5OGCcAW8hDayBTanjEGgkZqETMw
+
+Name: native/system/etc/security/cacerts/106f3e4d.0
+SHA-512-Digest: 8g8ATS6fRuCLALtPWnW0vW1z-K8RfO4U6yQ8Ui7sLprwk0ZMd1wsO5
+ ZnzibsSPaEh7nbWAXMG5Fdn73fYscqnQ
+
+Name: native/system/media/audio/notifications/Cricket.ogg
+SHA-512-Digest: VNgGuO_zNxV0TAH8h9FlXFQFuGbX2jW0OimKxNX-Ll9LGORh2Cwjtw
+ hJJHdmT8UDUHpCLaCWsydKq4a85WCLFg
+
+Name: native/system/lib/libsensorservice.so
+SHA-512-Digest: 4mMcZuKNIwzsUpPaysSZJYNLqwWErjX0uo6tcKv8kspmU-os-e2rW2
+ Hd0ukvB1vatu98sgBjUl3q_Fy6sAkI8g
+
+Name: native/system/usr/share/zoneinfo/setup
+SHA-512-Digest: -2-pEOknoetO7eLxUG_ifQsIx5FvOF9scmZq0yOYsBjtt7iiKjWDmL
+ 2H1KllL2kSq3EC4t9i9gRtEkahsMZ8FA
+
+Name: native/system/etc/security/cacerts/ee64a828.0
+SHA-512-Digest: hWNTWBMdptMAoIfVIKijr_s4jkH-e8v9Xm8rF3zglt06qpRZXhXte8
+ xikzZGWBijdWMMA3PESeBYi6B6XA-C9g
+
+Name: native/system/etc/security/cacerts/cert_B51C067CEE2B0C3DF855AB2D
+ 92F4FE39D4E70F0E.pem
+SHA-512-Digest: JQcoqzp7pxzAafkFFuZpAdBpXVo892DN0fkbzD8OUsORZz7eQ7tSXw
+ nQGja4zQwsPuwlfFSmMXH-KQ3kh80Jnw
+
+Name: native/system/lib/libjni_mosaic.so
+SHA-512-Digest: M5rG0WD3eTVadPwAtMU-HXgO-FURWmnZAN8OKsWk6pbfLOyuKEEpX2
+ y5cw8ghDT2_h0ftUs28ETukqOyYLxhcg
+
+Name: native/system/framework/monkey.jar
+SHA-512-Digest: cSh_47snxEvmqPZf91Kv-xoLnkchSi082GHOcqpdcA9aD1FFFGtsP4
+ j1MMCjd2GK2h3Gog4H19wOxJrZd-KCbQ
+
+Name: native/system/etc/security/cacerts/b13cc6df.0
+SHA-512-Digest: 7N-tunw2-uEjt-wNHEPZofnSbTifpyH160s-7DqLsOO699otGRMkMd
+ QtZHpMYmDHmyf0cyfH4W-soL6_Z0-WSw
+
+Name: native/system/etc/security/cacerts/cert_23E594945195F2414803B4D5
+ 64D2A3A3F5D88B8C.pem
+SHA-512-Digest: 1p2-t2iLUtGGoJ5ZHeVPDnYIJPZ7X8X1KLzGAEJGxPDRyEj4eFb9xe
+ AVQPYfcvlQPF0TCdKAuKxxkySEMhhENQ
+
+Name: native/system/lib/libstagefright_foundation.so
+SHA-512-Digest: H1lEOWzXwEbnLqN_aYS0ALTixovy41992_tItYwkSlea8BWaRNOqpH
+ wXqcSNMfYxoNZVm46H8j-xViQrYHuo9Q
+
+Name: native/system/usr/keylayout/Vendor_1bad_Product_f016.kl
+SHA-512-Digest: j642N5sjnx-vCZz_oG2S36wUI_N4AtBaRAZUS_rmiuq9SGcvBLZQdT
+ 6HXwh2-bitUzc-6OY125XxvSBKB_2FGg
+
+Name: native/system/etc/security/cacerts/cert_216B2A29E62A00CE820146D8
+ 244141B92511B279.pem
+SHA-512-Digest: g5IQnZWwFaoY4jfEsTAS_vb3FR9zlXoCgInErG78cy4obo6YgREB0T
+ lIDEQYgCvPefmj5Lp5XWWsIRlGsDBbNw
+
+Name: native/system/etc/security/cacerts/cert_B3EAC44776C9C81CEAF29D95
+ B6CCA0081B67EC9D.pem
+SHA-512-Digest: jjQ8NgVRfT82s-tuXva624VYPgcmaqxR74T4ud06Nf3WBKN9WRU_L0
+ x1mNlREs5vo3soh6V_ICcYFcUbG0V8dw
+
+Name: native/system/app/PicoTts.apk
+SHA-512-Digest: 6qB-E4YiAjrVE_0SE0q9CGtvhjp1n3u93XMrDXIEFPWVVfroeNKn1Q
+ rJRSGE3VC5U1QSygcU4JMgWoFzYhHwbg
+
+Name: native/system/fonts/NanumGothic.ttf
+SHA-512-Digest: y8HJICYf2ObJm74pTy_pKTCOYUBkhHJxCY7AvaIYwfnQkUT5PrfRGM
+ qbowDKISlmhuuDB3DdNgaXV-mVEpqEYA
+
+Name: native/system/lib/libnfc_ndef.so
+SHA-512-Digest: Gc-b4yOsBj14ME3F2JijOe5XsEFq0g3ybZ_ddudMD8-A5LwkGUrqc7
+ hHpqehAxJr97BuZJOsmv9cgA8uaMYyoQ
+
+Name: native/system/fonts/NotoSansTelugu-Regular.ttf
+SHA-512-Digest: bZZ5eHGaeTS-fp0PR2hbvlEwB9ibyJ1iZZnLEPsmLLzfDllwDKDOr5
+ rzKFpcaSMlHQzGL0emIips-PIlrX5QYg
+
+Name: native/scripts/restart-android-core-wrapper.sh
+SHA-512-Digest: AVIC9m7MxLH9weC6R3yTKrN3n8qKjX-6Sv7sBewNOGEcVEFqiz5FI-
+ Bm0rfu4xsBY4bjS8iB85j9CoHRCyrz2g
+
+Name: native/system/lib/libstagefright_soft_mpeg4dec.so
+SHA-512-Digest: PCY2S6a1jOcbJCNuIUqf6S5uc5oQ8Q_8kZq_SQbXQffPdffL7qzCKB
+ sbZPWrE4H7y7QPtdk71obxKqyIF89Oiw
+
+Name: native/system/etc/security/cacerts/57bcb2da.0
+SHA-512-Digest: _tFS1hDITjldPF3aX_zD1nf6QxL12vA2JRl1if8FKRCxuNMoyhSvfd
+ SPW8MwMCfX39H_tnWHAAeZNoKChap4gA
+
+Name: native/system/app/NativeFileViewer.odex
+SHA-512-Digest: WorkNnLN8ZFdi1Ka37MJyqCEcajN7NF04afX91tbuFq2roHjusdItH
+ uBydImS8QSVPpc0-jTubpwA9i3nogQaQ
+
+Name: native/system/fonts/DroidSansFallback.ttf
+SHA-512-Digest: s9JbTGJtQNWZ5PcA5yUoeZHLD-qQ1ukr89DjJkPHKzT3n8WUUk3DVa
+ pq2U5bhvq2pUcMUnue_bovW4grO0cziQ
+
+Name: native/system/media/audio/ringtones/Ding.ogg
+SHA-512-Digest: EC4HQveAiqq8atruU_eGBhv4R9q4woVRis7bevcnlMVK4CgVhLsi0G
+ rjs7qjMRMuciaYhV3wFbDb5ZChIc__LQ
+
+Name: native/system/media/audio/notifications/Aldebaran.ogg
+SHA-512-Digest: UGWIT06Ap3JhGZx1nBXgzrZHRzQJyOBfJ57l1_sebB6awfkGRfiIjB
+ UbXIOqJ9EJ7OVRHXUgqSMu1b24q4gXeA
+
+Name: native/system/usr/keylayout/Vendor_1d79_Product_0009.kl
+SHA-512-Digest: gQFXxb3bBuFBPkKRnFBcBQBvf0g5zPD47W5CkZ6dMqvGdv3RxaPfDj
+ H426r4pXZtVCfMg1JXz8s-Qq5ybwBApw
+
+Name: native/sbin/android_launcher
+SHA-512-Digest: 5u1l_Uos7izWxtbJdR1swWHxPEu4yHuJbjHn4qoCB_ARoWRr2dxan_
+ Va0TiyajEWNofSuXCJnPYTHFcH21C95w
+
+Name: native/system/app/BlackBerryIME.apk
+SHA-512-Digest: GUJQNROsyBuGcBybfauHNjSmwbwkJ2o1CL_YEG3Xs_be2ATCeyaT9v
+ D7lBVclmKAC2cnTuooD7qmo4Ofe8riDA
+
+Name: native/system/app/NativeEmail.odex
+SHA-512-Digest: oUXmePWibkDcUfHjVsLwwKJZYmQqV_7i388wUy0mif495QuCYMZfEY
+ ugAVWB9hS1Pot2Kb9nGIApDwvx79vZsQ
+
+Name: native/system/lib/librs_jni.so
+SHA-512-Digest: 8RzDM0pb_OUAVFCTecc5lSQLxZUJWZc87k-v0R_kNfvkr2iSVuzArm
+ xQRJCBjsxWbKFJBq9lMkrd5CBjpeePWg
+
+Name: native/autolaunch.cfg
+SHA-512-Digest: a9UjglIyvtaC4BB6BP_y662AzSfUkdDv2dIirlMm-jEpQGfk_-DjcC
+ 2q2FjNLhrSeeHd676zpbS3BaHqu9kFqw
+
+Name: native/system/etc/security/cacerts/cert_D23209AD23D314232174E40D
+ 7F9D62139786633A.pem
+SHA-512-Digest: NubYAt7aIfC-1Za0LvkgNpeaYTBFbhxbSm19JEhOpAYJPkARE3s8I-
+ lePy7ttbLUAMtQ548XA2CfAzFZkXTNKA
+
+Name: native/system/native/lib/libstlport.so
+SHA-512-Digest: LP9qXLbJt1IHKeS5V7huGWZkWNQK5gXsker_ohK7kKFG6VGKl7iZVX
+ k7nOOE1EebFRDy131esVWA2qZwh1QkXg
+
+Name: native/images/bucket_8/core_textselection_fcc_tap_down.png
+SHA-512-Digest: 9Y3oTkzsPoQo-AlrQpWagHYqrDUM_7EwlwNTaPKD-Aj-HpESsRpEyl
+ eaFsN9ukXafC7V_zwyi3cSCsfUlRvqNg
+
+Name: native/system/media/audio/ringtones/Glacial_Groove.ogg
+SHA-512-Digest: SfkRv6ejAKnLUGQuikrXNW3xb3Hy5bzJl5ynphEZqVn8BN6bKbM-cX
+ WwYz_V2MvbmWMNbdimNg-ysnn88WXnIA
+
+Name: native/system/usr/idc/qwerty2.idc
+SHA-512-Digest: Kg6VV-X1PdW8ThRpWw-BWT0D0UXARJuKiCsr6dNCaxtOC2aheI6CVm
+ F_d-7FzBsKAawEq4Cpw2rEwsShNkZu5w
+
+Name: native/system/media/audio/ui/Unlock.ogg
+SHA-512-Digest: RTVgPUcHqKsjpmbytQCgHmHpR_4ht2OJ1l7Zm6wfg_CAmovsE0Kwqh
+ 0lRKbnx97JxycUrtjwEGGPlZAJ3yV78Q
+
+Name: native/system/lib/libclcore_debug.bc
+SHA-512-Digest: vMwoKKCCRbhowSc3SAAA6Pa-Si_9fC3Np8LYja2qOyKRQe6hhrqdyP
+ q6GR6sFumwetJBh4qDJV1qzb_urNrUVA
+
+Name: native/system/fonts/DroidSerif-Italic.ttf
+SHA-512-Digest: er1xGIUTpGX4QWlWB4KJdKHlRigYq3wOGu2Z_avinsNwAoWP1SDc1x
+ XN1tifzp6EdNBKms7gEqHtMvdrnrI4ug
+
+Name: native/system/framework/bu.odex
+SHA-512-Digest: ldHYE_Nog0UGKjoJMP-OTmO95i75tkKh16TOsM00TJU3WZ9oAAZizD
+ X-1TqER4lP4sCdp-GMVUs7Bsnsw835gg
+
+Name: native/system/fonts/NotoSansKannadaUI-Bold.ttf
+SHA-512-Digest: XDvbk5rKzth_SG8Wug5qv76mTq5X0f861k0Uk5_y1i1HDxHEfQBJA0
+ FtQkiM-RySbgV_ABHU9088P6fP2CaiUQ
+
+Name: native/system/app/PackageInstaller.odex
+SHA-512-Digest: fj0F0do6PBqCU6cIAFbm6Vs4XwMgsm7UmRRiMCLHKgkLoAPnZ3juc8
+ 9l3XcrB_RKWsblnuCSlFJtEvkR6FV3lg
+
+Name: native/system/media/audio/notifications/Spica.ogg
+SHA-512-Digest: 6ezfoDu0ptTJOMQVDbYzSwiFAQX3hiDw2X-zUzBAHLJr_gCIlYrqLs
+ 2x4LWRwAzeu4hikSOp_dh18kDdK7JiOQ
+
+Name: native/system/etc/permissions/android.hardware.bluetooth_le.xml
+SHA-512-Digest: YhOzhTNrfJnJ41fQoXocwgPMfK6aIKfDQabIQCh3AWXNbqRl6HxKCJ
+ Klhg7khes6N4yBT_qiJ4n8HKda3c0vhg
+
+Name: native/system/lib/hw/gralloc.Adreno.so
+SHA-512-Digest: sKwW4dCnG3-gSnS7rlA7pSVisWsEZGRP57BKPSXFT1aucvLgSnOjVh
+ NU4GhDeWcHzok0Uuusf71RwgRs8lv9GQ
+
+Name: native/system/lib/libhardware.so
+SHA-512-Digest: yQq4UKY8g2b579uay8Fnw2hrJWBouYaC7A-84_NJ_-mbDQb0foftRf
+ u28JckW-QxGH2TMhz3xqkBVvAfHQeAkA
+
+Name: native/system/etc/security/cacerts/cert_8D08FC43C0770CA84F4DCCB2
+ D41A5D956D786DC4.pem
+SHA-512-Digest: VRVi8Nf3f8vW-pJ4dRuKDPRolJxlRfgekV8D7eSY85vaB1amfoUnQc
+ XWMslKK5aveIW9_O8m40zaChohKpgIsA
+
+Name: native/system/fonts/Clockopia.ttf
+SHA-512-Digest: T5As3kGppE6t7h2J5p_CtIiDFUJH_ke5zMNh2yihYf59ZneMHNiAix
+ 2rUkLnrRBAoj6OIWamggMMSJLFlmqvDQ
+
+Name: native/system/etc/security/cacerts/cert_74207441729CDD92EC7931D8
+ 23108DC28192E2BB.pem
+SHA-512-Digest: w6kR9aOpLHlYnijw0pozg4fdz6sYDOcOi83MrW8Mmr5gmWl3eqtp_9
+ DwuqR4-YG8jCeJ_5X6taxMfVuNYU0jUw
+
+Name: native/system/lib/libcorkscrew.so
+SHA-512-Digest: eVDscDK7Wy-oN0-F3-VrAR8z0ThijkQ6fgh-6scQcl_sJOAvLtKysi
+ bjyOtobUZTGsQUJThyAffyTkAb45o0mg
+
+Name: native/system/lib/libsysutils.so
+SHA-512-Digest: UG8p1sDcjMZKpUeTzWQG1jo2OsNib7NsNb6a58R92tBFZFfJ2_sYXt
+ MEiZxNvZ8x-SsxmjlSaFSBAPfIwEau1w
+
+Name: native/system/bin/mksh
+SHA-512-Digest: GohZy-kFkqsY9ceWKCEzhWxPXZgEoNyjIxtFrr71T0cKO7n2QgkW6s
+ mHBxGMn38vwaTKy9QYwq9qjmPx7T25vA
+
+Name: native/system/etc/security/cacerts/cert_99A69BE61AFE886B4D2B8200
+ 7CB854FC317E1539.pem
+SHA-512-Digest: 0PWOsYiv97zsJ8QgFH2BcqRoOcHlkartYol5M5qdtgABKQqgX8LzhJ
+ fVUQ8_7K47Ud-8xPEQ2Gva_1BsjwYN6w
+
+Name: native/system/media/audio/notifications/CetiAlpha.ogg
+SHA-512-Digest: qqo0MFX8Q6ojx0TGrROnVfX08_7qhmuLMcuulN1QLsnef4X4pMz9SS
+ 8fq04-f21q63ULeL4ZgOa801b46BgmDg
+
+Name: native/system/etc/security/cacerts/e2799e36.0
+SHA-512-Digest: TwQyEmUSEf_bDxPm8kPHzKJwJX6fP7DdHYD67ImAYucYn2b96d0vJx
+ rCUB6Sq0QLPruGzhpanqQYqgQXRpbz9w
+
+Name: native/system/lib/libmedia.so
+SHA-512-Digest: lIUfuF_tmZBsd6nE2PBBPhWvurJp928x9k4AwZfmhKWSibXBBJHiHH
+ z3D1XEKgiOVxMcjf5Cpj6txQFPki4PPQ
+
+Name: native/system/framework/mms-common.jar
+SHA-512-Digest: DgQFaEU8cnp_T87PfxUcUSiyZINTtC3C0xgsNrsnTIbn49oIjl8uTl
+ Ud7af2f95NKNkZC2rF1DRFXkEs4Pjh7A
+
+Name: native/system/lib/libpowermanager.so
+SHA-512-Digest: We-5zo5H-xwcfjK8UXjYWU_LIPcMB0BeCkcxsG6iaeeVihVp9pbAXg
+ FKT5UQm4sMep0ep4rDbkvrJGYpbVmFwA
+
+Name: native/system/usr/keylayout/Vendor_05ac_Product_0239.kl
+SHA-512-Digest: z0Ulzz1Vvu2r6yKFINZ7GvDxBhE-cFya-2_v0m3UT_Hb_xQNG57Es4
+ GQlo_I8Xjzrv8eq5l8gF9XecWpZqE7aA
+
+Name: native/init.cfg
+SHA-512-Digest: RrAMW8TGvR5urVWn2EuTWvOQqQw47ILnSJNGi2LxtiDO3TJHv-LFpw
+ CiO_TdFLKbEP4LaH-TLS1hfQU246j4jw
+
+Name: native/system/media/audio/ringtones/Aquila.ogg
+SHA-512-Digest: OfY0lEvVlO5eoY6xL6CSXcsu-ZLwZd4QHWHLMnfMPxbvYlV-nLvWqp
+ HmDr4hsE_Vhb0IDImdgahLV5SCbf9j5g
+
+Name: native/system/media/audio/ringtones/SilkyWay.ogg
+SHA-512-Digest: OCPSyjpA-jSTxacVu_g-wLPHsjw8mCgpz18X9VbwqAKq5k_VP4nP0S
+ dn-k88Ff3vs8Os3uJ85CSYA3bQJuIX2A
+
+Name: native/system/media/audio/notifications/Tejat.ogg
+SHA-512-Digest: FwoYlG5CSYynKRVHvkT6FEJgM7dzk7SaVePWfGuKeWg4D6vQz0wzyB
+ oii-DbYspH7Tl6R95BFuaJkIPBb0IIIg
+
+Name: native/system/media/audio/alarms/Cesium.ogg
+SHA-512-Digest: xtUTAabx4zfBHolm5ZYCliuPFWi26-Qvz8z-JUyUB6oiKJH85kOaU9
+ 6N11knAVhcyN7oiLaRTCRyqrFswrbiZA
+
+Name: native/system/etc/security/cacerts/cert_AD7E1C28B064EF8F60034020
+ 14C3D0E3370EB58A.pem
+SHA-512-Digest: WW4DM_5NzqkhnUKzO-91UeyBMWv60f1GYB3rlcK25MGlvNCDuEr5rF
+ pf9WUsPFOnoZGhH0yFWxGz0KD_pOFIIg
+
+Name: native/system/media/audio/notifications/Hojus.ogg
+SHA-512-Digest: jmcIi8TOjy8FTgD3X--TEdq1wVv8-9AdfhczSnyyPUAVanvTTjnU_i
+ ZFuxpYxIAbGe4dk84Jz8BXwJbNgFTgiw
+
+Name: native/system/lib/libhwcwindow.so
+SHA-512-Digest: 3Gru8XIfv1lFzUPkycRlNqYQYF9-jCSALGTDfwqcwqg6LmthmbU_tI
+ lb2hasyBtgs_Yw31pFHvVUJdx6V431fw
+
+Name: native/system/lib/libsocket_android.so
+SHA-512-Digest: cywB1HQQvGalEgyhVJPNs6GgejN3UHXJG6Vi19c-AHD-ApdsCUoFOv
+ zeXVAQxVZ0B8I7Q4RBv3zH6FqwIyK21A
+
+Name: native/system/etc/security/cacerts/ef2f636c.0
+SHA-512-Digest: EuXDf0CJLlV0-fN7vWHYGD6DpA8Ix-xJn9c2IA3KYBweLuUzmUcE2-
+ 7Dk_V3aRbLMDEFtuRZxXla8xwdj-wRLw
+
+Name: native/system/media/audio/ringtones/LoveFlute.ogg
+SHA-512-Digest: nP64_QvsWl3DPRTNseR0hEm2mneNdyu9uPmoycl_5fv6ZeUD7B1bg7
+ UZW7_MdW_6ZqHQjT8_Gw_sOIOOUBO90w
+
+Name: native/system/lib/libRSCpuRef.so
+SHA-512-Digest: TNhqAHc8IIAeCtAW7546ZoRPxWZdyeaAkWsh4BNRbUPGMIpWbeE5Kk
+ ALuptLj_hDvx_vtoJNu_F6aI_YYJ1Y1g
+
+Name: native/system/media/audio/notifications/Lalande.ogg
+SHA-512-Digest: kVDI4Nn4OsPtA59-TWrIoJwrg2BBMfPLnAMacQDboTwPKdGzObUmmD
+ lAFW33ctdJan2PbTisqsJdYAjcybXjMg
+
+Name: native/system/lib/libchost_log.so
+SHA-512-Digest: nVQCwMzV1yIEWtqivYOKgTTNtKJ7Zi-6c84rkosAgIP1tmMKogGYbi
+ TzFk27tzLd8W3VZsIT9AuVrxCQ0G6VFw
+
+Name: native/system/etc/permissions/android.hardware.sensor.gyroscope.
+ xml
+SHA-512-Digest: GJ68FDJQxQ2jUub5i09M8qgpQAJNnRPVSgwOK4xWL6_6PbOtLhySIA
+ 4UZW0s4kiYRhG1x4dY7qqAC_gaWN8uKg
+
+Name: native/blackberry-tablet.xml
+SHA-512-Digest: eB0L1lTcbCYPjIIh0CnBDoKC3PS1iceYT5dD3gIPB7Lr_-zNWSDjeF
+ WH5s8w_Ei-0UFizmPyNZtgAxzmnkvHeQ
+
+Name: native/system/lib/libaudioflinger.so
+SHA-512-Digest: qwxXnE7UvP9dAoqugMgyvDqsQBlk0OgB1-1EnNrs8SBEnND9L3KiR5
+ CCTcR65JLtykNxQYlog4PpgZKaFSnV-g
+
+Name: native/system/bin/toolbox
+SHA-512-Digest: E5IYh9q-Pz2uzFJRXV0rY_AooEEy2ENnREnNlbkKc_dc8vnNveu2oC
+ V-T8IljbAQN7y64_Lwkw_XwI22-1uVaQ
+
+Name: native/system/usr/share/bmd/RFFspeed_501.bmd
+SHA-512-Digest: APqdK5yowIaSV4-WrHMMEms0emV0Soam8y1iQt1CxmEjtagA_M9DQG
+ 7KsHvo-Iy1cg25yKtvXpDzmQ3UOKAMmg
+
+Name: native/system/lib/libstagefright_soft_amrdec.so
+SHA-512-Digest: uxQv6JIFsvHM0PotyMiQN8sslell-VLs0_oQ1NcMDGQkbqCe9Ghv--
+ Va3Xsxxg41ZOvFBESck9-XqMWlY9IleA
+
+Name: native/system/framework/svc.jar
+SHA-512-Digest: pq-FNiH7qXpL-KUFeBpWLiNIOqL85Rfez8O3rJJUzugndaO2aEiMm6
+ m06hIwwZ2M0uA1_-WKfFpeTscvrNotcg
+
+Name: native/system/bin/mkdir
+SHA-512-Digest: tB2f76Fi55Bv8rTr2xEq2powknUZn45l8KLTUFcm-lUhRMBzLoxR6b
+ Vq_i2AAivcEzfC0_9pOUQmYED_V4T_QA
+
+Name: native/system/framework/core.jar
+SHA-512-Digest: 2PH0hTHLBXWPShKQTWdRjsOWhVB4g2RlEtLMzqtG-FkOeqdVvknFnJ
+ jyWWGnXqQrmrEPvh_l5YnB08h0ljKWaw
+
+Name: native/system/lib/libsmartdl.so
+SHA-512-Digest: KZG9_IiftVG4R_Qw5-4yRWTkp46A3wlzQb32U0ux0eBn1sLXU7fphG
+ rALMnIl0Pa-jp4EtwMFw9MoCGBLdspsQ
+
+Name: native/system/lib/libjavacore.so
+SHA-512-Digest: XB0RlxOLvLOlouKDqghOT1b9ZBwwcVmIJIZaO4lUR8D3t-tx77AaHD
+ 7lYsoMBDHMFqkzeSZK1hF0xMVWwMLHVg
+
+Name: native/system/framework/core-junit.jar
+SHA-512-Digest: k-Thvrzj819_rjpgFp1EEMHw_HXw26yl_hPJKQhq-X7TIFn45UVziu
+ fk0G1kEV-JmqTTFKt21na1EJ6U4tvtTA
+
+Name: native/system/app/ApplicationsProvider.odex
+SHA-512-Digest: wTRm7zYO8H-5h8KZw93-j2IJ5bZxdvI0c_Q0DNeVeB7rzMHE9LKRaJ
+ SIdM1_3NAO_DDzIsN01ZvdgjF9O4Pb9A
+
+Name: native/system/app/VideoEditor.apk
+SHA-512-Digest: 2GOrHKmGlYotcwMnj3AyzQudyJMH8cpaE-pc34PKduXOKOhuV0BGwk
+ xxnWmHTZeuBy-8HimLC2Kl1zjiuRefpw
+
+Name: native/system/media/audio/notifications/OnTheHunt.ogg
+SHA-512-Digest: ZM91zYWpsHABfhgepQtB87jL3lQeLr0hISO2R22l38j33eqz26-SSh
+ lWchtC17p9tDO7-1l9vMjmgBjBP07Aig
+
+Name: native/system/etc/security/cacerts/cert_B80186D1EB9C86A54104CF30
+ 54F34C52B7E558C6.pem
+SHA-512-Digest: 0Q4KxsHE0IfGsl5mELT4UHKBSHxyw3peHlYxrJAZm8GBizQHojX6mz
+ PGAD3gnkGa1VLya43ewO-ZjOinvtAXzw
+
+Name: native/system/media/audio/ui/LowBattery.ogg
+SHA-512-Digest: RIq0JBSGvHKoUp73qiJTe5922zQC-8KAlaC9Vq0xJ3qiZ-IzTj6lQu
+ 6XZ-SAydtqOLXHuXXdoNiW6igEUM3sDw
+
+Name: native/system/tts/lang_pico/es-ES_zl0_sg.bin
+SHA-512-Digest: P-rYEnkM8-wFOzFM-YEIrhA9YKoTv_hQP25HdtDPV5e2poiGBAZd8g
+ KHjnDHVBMTPqhlBuvoCuICHljSUqgSYg
+
+Name: native/system/app/InAppBilling.apk
+SHA-512-Digest: Q18Og4CuM8X2bavNSHtKYrZeycp_X7t9pcG0dmERxFmdqJiet-NKJF
+ 5j80WD5GqPRnwS-XoyQFypBiB9TNOPhQ
+
+Name: native/system/app/BlackBerryIME.odex
+SHA-512-Digest: Xhby0unV0FlAhIkvEQTk_cR7t5VMoFRPAraHZ3EHG-vD5YLMJ9xyx1
+ 4vUUKd_qTX1-Z6svN33WRYrUpr5hK98w
+
+Name: native/system/etc/security/cacerts/cert_6631BF9EF74F9EB6C9D5A60C
+ BA6ABED1F7BDEF7B.pem
+SHA-512-Digest: 15iCsG6K-y9bdceA6vwRLAbjT9NvccgrL9jt-POaVsrZTqOTLQNFtE
+ ygbexpPuPm989ufgaK8Z9R6KfqSsr8Cg
+
+Name: native/system/bin/wm
+SHA-512-Digest: HWCGn9pUuTurw0NpVZNoqMRr9b6hl-Y8neFdsSdCEJLhor1JeCGgLy
+ UhZfLcvCoUQAmjQF8UzE4BqVRyU_7XKQ
+
+Name: native/system/etc/security/cacerts/97fecd7d.0
+SHA-512-Digest: KAnNqeSQUgZ1McbTDB2nCvW05jzYOYFK42evUSGshZeDX02cWjIOEz
+ jd9Y4OvnStrWROxB6tXTe2SDj_ZWNmDA
+
+Name: native/system/lib/libstagefright_enc_common.so
+SHA-512-Digest: 4kG4vX_Oqgv-4pvjNJUL8EmfTcW4aYYwd61-2THSEI8R7_ah8E1d6h
+ wwVfIiIVCax-VqYwndsKoT3nmk7DJwJw
+
+Name: native/system/media/audio/alarms/Hassium.ogg
+SHA-512-Digest: VXbwD9BHSK5k_fOKjZ9bk8FYN7Nq8Yl68AkvWmZFM8NK0p3Gv6_gWC
+ fJWQMHzMYMqR0K1kNaVzo4yQeNDex2Pg
+
+Name: native/system/lib/libbcc.so
+SHA-512-Digest: KEAzjOzICuiA867vyAjKgfkWcnsM83F_9y7Q3sgk3ZUBkyxaQPNDfX
+ FxS_TL2wWxkp84NJKjcgPew_dYpT1zIQ
+
+Name: native/system/app/Development.apk
+SHA-512-Digest: gTJCkYJcIr4D4C_suMsXKWfn9renY5Vz2pIJVyCOKyw2ijjpLBQg9E
+ QwD7Bf2LGVFCowXnzklBU_b4eQXrmq3A
+
+Name: native/system/bin/chown
+SHA-512-Digest: AQYE2ivPHqGrNm1RPiyiNxI219Kygb3zW3kICHL62J0yHZEpimeHG2
+ F9Yo70_FLKYoLlPfKw3tAw31pIORXlZA
+
+Name: native/system/media/audio/alarms/Oxygen.ogg
+SHA-512-Digest: mbP4psHF9nqi4_N17JfLrGOS8Z9DG2iHgHQkjw46dsdpyNayuzT4YW
+ TnwOhM1-_FFVyorc2sctmMo5ZMbkpv8Q
+
+Name: native/system/media/audio/notifications/F1_New_SMS.ogg
+SHA-512-Digest: 9cMzNJ3E5xt_SqXRbR0LiVWlAhtGBnPAlE_kjyHx7N0910k37yuoe0
+ 699e_iK4W6qqVIwP9DpJXiyXVJSciOPg
+
+Name: native/system/bin/app_process
+SHA-512-Digest: fRy5d94XGglLQA2pvMiqGtxkKFOwUSJAvQXAg6PBfbk3lVfmC3MAIn
+ quKW5hOTrVQDUwbQtxdQSvIxtIX5gNpQ
+
+Name: native/system/lib/libsurfaceflinger_ddmconnection.so
+SHA-512-Digest: CDDRhQO0R5IV9SHLjxcDleHwT4Sbu61djkz99CLxw19X41QjIkWo-p
+ uYilQRKLiXO7jgQq7hThhlxYLOM4SjGQ
+
+Name: native/system/lib/libwilhelm.so
+SHA-512-Digest: UAmVVg61J11ro3SMubkod1XMs4XHlbTLRE41VoRS71QttpWP3IGQy_
+ sE18CfEXp2YNYIBpPReA456qah3atQhQ
+
+Name: native/system/etc/security/cacerts/63ea8c08.0
+SHA-512-Digest: awXsDZAIo17T5NS6fn5GkAUt9TZpZbtmLsf4d9PEE3LtycxG7xVKO6
+ 6AdbMToMlFqMWWNTpYoqrnSR5MNt2uBg
+
+Name: native/system/etc/security/cacerts/0f11b315.0
+SHA-512-Digest: 4PNoRfxTfzNTiPaFi-M9WeRCdlyjbPaOUT2emGBG_reSoweUl19Gqp
+ 8GOAW834ulWY3G2uoaLbeWbVNxdNvlYg
+
+Name: native/system/etc/ppp/ip-up-vpn
+SHA-512-Digest: KWQ3oPG32YzRwGPO4rYMHD1MK0lSlRsscNxutH_C6Y9nJm3XxNvVQD
+ bmGjEYnZ8KfI_9znluZOnJc0seDpSPwQ
+
+Name: native/system/bin/svc
+SHA-512-Digest: aTcP9YocX1adaWstg1MdoV5e0__7ulSht6uQXIr5_6qdLd_nBECBh-
+ 1-uLErSG6xlSax__zKk8Q9DwuMgHpCcw
+
+Name: native/system/etc/media_codecs.xml
+SHA-512-Digest: hRGj-327-K-HZ1SUtgHRgr8YTi74ifiIDrFuFtjPGWswSvWlwR_Rx2
+ u65Cn9Si2sGIw6HQKAQD_xVNQ2fn6acg
+
+Name: native/system/build.cfg
+SHA-512-Digest: cZvjAXe_UQjmBMpyLlB1D-pwF3oQaglI1vAKPh0-fxjfh_VWhKIU2P
+ xKAMRu7sMqshh3NbGzMlCONsDGCRVueQ
+
+Name: native/system/lib/libhwplatform.so
+SHA-512-Digest: 5FZZqfyW5e1dSgouBbxDMccp3Qm2RiNnV7uQ2vM-hvFps_jEjAIgf3
+ Jjqoo1-b_G4_Ns9JqnyYureFx9oZB9_w
+
+Name: native/system/lib/libssl.so
+SHA-512-Digest: r3brEFn3F-QqoG4mTuhhI3X23Cu0HPeZ_g9rG3sKUUvXOM264oC3Uu
+ bGYfnfzHknAFEkinUKbT0dZs1HZEY3BA
+
+Name: native/system/etc/security/cacerts/cert_D4DE20D05E66FC53FE1A5088
+ 2C78DB2852CAE474.pem
+SHA-512-Digest: YkcMqnlnVXtp0WDd-LDb3BJeKtP1RKOqHCuMEzHNtfDcZv3qCcZD8E
+ TJsMfX1grLnmRybbcjOjDQudtslgfhAw
+
+Name: native/system/etc/security/cacerts/cert_8CF427FD790C3AD166068DE8
+ 1E57EFBB932272D4.pem
+SHA-512-Digest: E0I9jO27oHEBIsCxqR50SfojGseCyR3LBKLQOdo-fsHcT133WXVESP
+ 7fh0RXgK7w7TyPCtaOphUPVQCLFDNXjg
+
+Name: native/images/default_audio_track.png
+SHA-512-Digest: DCvJhB02ffWr_rCGHkvtJo7gMl8M97p6TK3e32ywvOGtChjWgvSOpe
+ pLcKgvhMojze7k3koDYR3_z5VPvvwb8w
+
+Name: native/system/etc/fallback_fonts.xml
+SHA-512-Digest: a6GBj1Mcev1flUckGXcAA7F_EPgzXi90pcqVzILyJDEDFbZ8rhzCs7
+ O4H6Sc_K_Hunc8RdTnqyEv9wI0qx4z8Q
+
+Name: native/system/etc/security/cacerts/5f267794.0
+SHA-512-Digest: NPs3fbO_-hLmZjYP0bUOCthxocIS4BMpsVNQpr8rwUYvaVauoNCChJ
+ cF6jl-LysXB138mzPjzVr_kjLWaNaY5Q
+
+Name: native/system/bin/installd
+SHA-512-Digest: TKUzrXiTd2pMLGfDgAkJjm43OOuV4mb09aPbI6qhTw486ilcdM1uo1
+ Nt79VKNc0S7LqWPNdBpg99lpU56KdOIw
+
+Name: native/system/lib/hw/audio_policy.default.so
+SHA-512-Digest: 3Fs7LBfm8UO4SGLDfqX1gdUddPRvCMpuAS28dU-RRueBkZX2xRVOI-
+ MiG9GeEXBbgnlC7iJy5p2vBzH8zlwuuA
+
+Name: native/system/usr/keylayout/Generic.kl
+SHA-512-Digest: 4mLfpIgEf8j8kQQcfbZolT7Bkh6ijRL1_A71Af1qFQfLnudtLt8i-_
+ qedvi6Fx6MH0A3R5SlmJByKTrdM63l9g
+
+Name: native/system/media/audio/ringtones/TwirlAway.ogg
+SHA-512-Digest: GgsInovcZW_nwK-vcNKOXJiAdooYrcqmoOOZoDCINUmbDItTDjcMAo
+ gW8cfaDgPznHrkfOtiKOOt4Qsobujdgg
+
+Name: native/system/etc/security/cacerts/823a0832.0
+SHA-512-Digest: 1NbzILXto_ydJvnSAlKOu9g9oqoHU2hA7Qfj6T0z5je6ZbzNYQUrPO
+ kXyfCIwYFRSDaN3soi-gVxh-_jwkeYjw
+
+Name: native/system/media/audio/notifications/sirius.ogg
+SHA-512-Digest: o5-r2rW26Fm-vi6J9KUZRmuWly1x4xr4aFD3xF6zbVkibi6Qx-ATmB
+ 0HBz9YX-Eo31e6lINMODjzWAdxwH0mBQ
+
+Name: native/system/usr/keylayout/Vendor_2378_Product_100a.kl
+SHA-512-Digest: pK199lqNWVA47cLVKozNaoI4UrNHghKz9HASNN9INfsgpxKHlEcfgh
+ iJrVMkPY5Av2miak8Imr_lI4gEWfV-hA
+
+Name: native/system/fonts/DroidSans-Bold.ttf
+SHA-512-Digest: G7yNzIUoR27Z4waHS9irHf3sIqHuCplqHO_Ofuj4R-6O_IDj1b4dad
+ vRlXv53fRC9Pbp-NCGbCKIMi7_gz3b9Q
+
+Name: native/system/etc/security/cacerts/201cada0.0
+SHA-512-Digest: xcunC705PEhFMyR3ztCzeuNtIt175rGWYvbJWT9WRGj6brvO-ZPatQ
+ L4MHgos6wAZB1KDk-9ay6BSRxHgQYBqw
+
+Name: native/system/media/audio/notifications/Xenon.ogg
+SHA-512-Digest: ZQwxnTyFEYPwOAU7y-ux-HA5uZcys0lWGPACi2F6t7D9hoamVBjw7y
+ U1yqOYh6qkq0WzO8FByEDdOD01hyWZxg
+
+Name: native/system/etc/security/cacerts/6faac4e3.0
+SHA-512-Digest: rCOl7MxYIyQ9712oIGL7dT-9EtuAIneuy12qmtsvVdp8cglkwbuTWK
+ EjwbSriupLK9W4rEc-YF0sUc0lxdXRbw
+
+Name: native/system/media/audio/ringtones/CanisMajor.ogg
+SHA-512-Digest: PlWCAkNuEvy6juq-SfBY9eUSGLuJo2UtucNT_CMeSW1LIieWcULKLL
+ ICYFdXILA8sz7Nm3pkQo6qC8e1bXbUCQ
+
+Name: native/system/etc/security/cacerts/c01cdfa2.0
+SHA-512-Digest: dwZr-v8wfM6XW7TmGbDEUoWuKtG8vuqB9-H6LlZ6Qzc8o_6gOKVIxx
+ UNFM2dBZFYamWrkJhDSYG3RenEf2Xvyw
+
+Name: native/system/lib/libcommon_time_client.so
+SHA-512-Digest: g0_pnNof0HU2Pl0VjMfh-k0a1TTpMxC6SlUcN0EwqJUtA3fLNGucs-
+ 5agcjE63aHOrWMnOMvL_AlmKSpJRUKHg
+
+Name: native/system/lib/libclcore_neon.bc
+SHA-512-Digest: kW5qOQwBwUTqXe7Szy9hg0t2EFUWFqJzCXUzghcHzEtIXK8q9gvQ_z
+ ABH5cIT6IZsboCyN7n7-NyyCyyGbIetA
+
+Name: native/system/app/NativeFileViewer.apk
+SHA-512-Digest: 33EbuE8ifSDNj8XRP5rSy0dKEA3z9mviG8ZM1Sq4N_57i7gVwOG9YF
+ n7X269zE7WfOFsPWHzNwQvHmP_1vz7Dg
+
+Name: native/system/lib/libexif_android.so
+SHA-512-Digest: ATyuAP3FERS0OE2tTHbCZ0VnECwDYRq9jE9dzApT4gki5MzrRMsE8y
+ 8mFlgSYYiYZdQTwSw8nnN69A_V7xWv8Q
+
+Name: native/system/framework/voip-common.jar
+SHA-512-Digest: zG21ocKmnkBPJStf5q5ppAqJwP6FsNuO4B_z8vwe38jmqVUWBWMTdI
+ nj1lZNsYtNn_vLIia8NgPw38Nr-k-yfA
+
+Name: native/images/bucket_9/ic_drag.png
+SHA-512-Digest: zvlE8K6Cpk2QUnh2zfALOz1g5A_xhcNE6He2kmFTOfIfeMyiMv0q3H
+ wRUVi2hd7whau5x1Nx6e9tIuJBiJg_EQ
+
+Name: native/system/etc/security/cacerts/c5e082db.0
+SHA-512-Digest: HI2IvjYnIFwipVLUbP_SDai7ws-mtuSDoyOetm5sgDRSSGmgzXjdrr
+ eto9TVe_czThZVWtMtksPJW5SjQ34s2Q
+
+Name: native/system/media/audio/ringtones/CrazyDream.ogg
+SHA-512-Digest: Qyg59l6PMk46uykzcNnRttsvUMP0WS2RyXFC28qnTcIzRuWoF8gFQJ
+ PEZBSgHjYZ6YdTS_75v6ansPrubn86Ew
+
+Name: native/system/lib/libspeexresampler.so
+SHA-512-Digest: gH3CVwiNT0QgADUq9HXn5TRrphNudpDwGicxbDyFGsO0TrlNw3_fAK
+ _CkvJm7FunQ1ESGhHWoY4cSUnc5wABcw
+
+Name: native/system/etc/security/cacerts/cert_9F744E9F2B4DBAEC0F312C50
+ B6563B8E2D93C311.pem
+SHA-512-Digest: Z1CW3kWMhyJp527tjwNEcTMxi4qYhfKJXUJR4BFMI4rIIEPgfINHso
+ qHcs_XA0l_y-JKMSROjKdjt0EC5qb0vw
+
+Name: native/system/etc/security/cacerts/cert_8D1784D537F3037DEC70FE57
+ 8B519A99E610D7B0.pem
+SHA-512-Digest: OzxnVvsRPrMw-WOC4xb_IsVsHyIpf22Tv6xovL8Jy0nSJdnU88yDRb
+ z9WkhyJ903zlDu8Sit0h0AMOegCZxURw
+
+Name: native/system/media/audio/notifications/Heaven.ogg
+SHA-512-Digest: uAWM_EilcCEOPGYFwKBKS5KIE_7Ik8hVXeLc-fdtFiv0B6Sr8V_-v1
+ 7XI_xMp4074y1cdAjb5E8-qtIIk1cwSw
+
+Name: native/system/media/audio/ringtones/ANDROMEDA.ogg
+SHA-512-Digest: zG4XgL2smwkcTBorALKq4Z4GWKpmAupTh-RNmZaqwot3uAdp0L0Ik9
+ i9fMQTYEn_uYtezxyRh7qYBObE2KaDTg
+
+Name: native/system/framework/media_cmd.odex
+SHA-512-Digest: Gzx51LgKkD8sGnRlkGquX56sdTW4VtvM7pTS58Pv4PfjAZKm1_Ucp9
+ oFPLj_-fzVciKkYrY2Emqa8NiKXFlSfQ
+
+Name: native/images/bucket_12/core_textselection_fcc_drag_handle.png
+SHA-512-Digest: Q5mRaivqAChgI2Lr1fD8G3HMGTXRpfaTxIwTltBpn4FcOvTk2Up4mH
+ -See2mZLUvJ6PQFxU4jUZHDHESFrgeaA
+
+Name: native/system/app/NativeCalendar.odex
+SHA-512-Digest: Oes5NYbwMA9XCVEwlrQKmZWWSMZRAadwcEctP1UBRlJLnhCr2pfwbt
+ feKwzr31QIseiukOUEw-1GDMyEtH6tDA
+
+Name: native/system/app/NativeBrowser.apk
+SHA-512-Digest: g1zkTk8Ic672Xa6KDpZzGKrXy3LuyHjS66ukXxjxY9XVllHOeTK1HM
+ LVHH4sDsdCbe7oyPZMjK0BGgkkRVOxaQ
+
+Name: native/system/media/audio/ui/KeypressStandard.ogg
+SHA-512-Digest: jabPkfRkyzm_L2XcdAG_gRP0DjVqBfTzvfuc_5jRx6gs7UMWQ8Lkwn
+ qIFM6_zvGx3zlUDHXLTs4ZjIo40PUZ6g
+
+Name: native/system/bin/rm
+SHA-512-Digest: B379ADg_iJhJBPmKmrv6PyNpec2HoieFjnmm7eLmkvtAgxWmkgQJ7J
+ lW7xuuM-UtBXi-bGQM0uVVddNBukMQNw
+
+Name: native/system/app/BasicDreams.apk
+SHA-512-Digest: -w9Ube48rPSdChMq_nl7tOsGResBbj7G3bYSi9iaMjpIvaPWymksq5
+ Vt17r03V5ZJzOmsdqp56PKWP7dQHe5QQ
+
+Name: native/system/media/audio/ringtones/Ring_Classic_02.ogg
+SHA-512-Digest: 7bK599XgzdT-3zPFe3wM-ofidSMa3-Bk4iarkx4ZZspWZO_kaDOZSS
+ mzYys34MfB1JGfjyQY0ErYrYmJ0-BKMQ
+
+Name: native/system/framework/apache-xml.jar
+SHA-512-Digest: ICkA25hvl-RFYJhKW8aG6EbyeUJ142vcHIxDjF6brA5g6-A4gb1cch
+ 8hwH_RCrUlGlG2jWieuttlRagkZCFX8g
+
+Name: native/system/etc/security/cacerts/6cc3c4c3.0
+SHA-512-Digest: 5q0dpwfSB89iIR1VYCgnW3YR-yN9amLR03uuw21OMphkzB6Jxk_23a
+ Kc3bGbSCXgv78Itqv_Ke9bgsV_XgYrdg
+
+Name: native/system/fonts/DroidSansMono.ttf
+SHA-512-Digest: C3lSRENG-3nFE71bUJnb51U38ENC5o7jadw8Qa6T9T6aUEXxbistgm
+ mwJRiKQhZiue2tsE623hUj_SgT9xY4MQ
+
+Name: native/system/etc/security/cacerts/6cc3c4c3.1
+SHA-512-Digest: S9uON98XOXUjk04nS8H3EuIAUNpuDpoU4f8lAdXIGwBjCtw6PnSpBo
+ QcyPoanwSglRSZYrsIekkVv7uE5plYog
+
+Name: native/scripts/restore-callback.sh
+SHA-512-Digest: JoYLqgkKrT03njHT9NZePs9UvgHVYW9J-RYF-EE405mw3_qHWbdJ6_
+ LXfb65I1lTWe_EzsRF1tsetyuEbDPA0Q
+
+Name: native/system/media/audio/notifications/Palladium.ogg
+SHA-512-Digest: -dUefdK30t7UNOVg1eCqRr9GJ-L7-oSPK6VMavelPWvWegDHCHXsoC
+ FyxNNeetwxxpmBH8eHoe-_uiNhnMM5og
+
+Name: native/system/media/audio/notifications/Antares.ogg
+SHA-512-Digest: GftZro-wIlDTU6E2vKQUZf8R58zsrLjx65DKapJy781L8Kxjojyafk
+ T8S2RWS3z-1BYjjGeZciyUkG1LPjpK3w
+
+Name: native/system/media/audio/notifications/Altair.ogg
+SHA-512-Digest: JjEV98CHYuoxfaX32UA2O7Tzq0TNcZnDSj4ubZj_6p2WOjrai5pI2T
+ zuDHZjUeqifBVE74w8Am7AMmWU4TEAGA
+
+Name: native/system/framework/javax.obex.jar
+SHA-512-Digest: kGAkl_XLIiJgjTQ7FAFcQHVZ1K_HssUu2wyGa63f4Qg-KVcQ5EvtNM
+ wMMN4fmHzFZzldP3JInW9dBQK2Vsp5mg
+
+Name: native/version.txt
+SHA-512-Digest: hJEyPQKwm9JXxjsB3sg-CAvmSUQhxJ0VzF1ufbHpSAQkSPY78mfUwB
+ 3QxoFeoIenCKc7OD1ay9mJSyyI0q0DJQ
+
+Name: native/system/app/QNXInvokeProxy.apk
+SHA-512-Digest: TEk5pARIBLyQyyCre2-hepC7qfNNsUSnJcga6KoFLVfXHC2AX3TFuB
+ YLtsFCQ3qIUYSdbNpc40pFUCx-wzyhlQ
+
+Name: native/system/fonts/NotoSansKannada-Regular.ttf
+SHA-512-Digest: 9JojoBAvrqxb2-IN91NaDzQIKK2SfBT40Hu8_VjNGvGVNHI-bCVZuL
+ WwFCM6wI7keaaxBPkpSgPD_yQJvgLkIw
+
+Name: native/system/bin/sh
+SHA-512-Digest: IigVJa7AWdgjHRlP2g_F97wbn7D6d0EP6NlUM6qam3Hx5xNFwxYmDL
+ 99-0SjF6OhCBWNkAAiv3s5jJxu4XZ8dQ
+
+Name: native/system/usr/icu/icudt50l.dat
+SHA-512-Digest: cZsZxACia-Bv1c35AAW2nye8dQEHQrALMOTUWoYkc_U1ruiJJLnt49
+ giOX9SULhua-aQ4jcaQF5aBwkdB2TMWg
+
+Name: native/system/media/audio/notifications/TaDa.ogg
+SHA-512-Digest: Kb-745FDxuhHmsE_YCRW-392z0iZoemUVjDoPGkkeMwfSaWCw7z8d3
+ GeHiCh_OsTSIbDHxs8nlnQuLNJfq8AMw
+
+Name: native/system/usr/keylayout/Vendor_1bad_Product_f036.kl
+SHA-512-Digest: -47TUvrL-GLJZmfSqxOoEDz93l1VrPorltVAQcRjC5__kqZI-FC1fB
+ zuwT53VGj1-AYnVeEW9So9afKXOgJZOw
+
+Name: native/system/tts/lang_pico/en-GB_ta.bin
+SHA-512-Digest: 6W2C7s_KLWAt7ThnKdETynbfnXNIzl_PymCJ_b3UTBgPvXwazRe0OD
+ VPjYZtn_0s3GaGLSfsG4cF-UXso5-xpQ
+
+Name: native/system/usr/keylayout/qwerty.kl
+SHA-512-Digest: FGxQGdE-zBnzlzRBfJ6c6IFCBBDA5xXS7D85iwWOdEMMzDalwBRgGo
+ z7F6TvaNBbnzhhAy2kXz0ru6zsKsFxsg
+
+Name: native/system/etc/security/cacerts/cert_56E0FAC03B8F18235518E5D3
+ 11CAE8C24331AB66.pem
+SHA-512-Digest: 2H-U3M0b0T4xdsyMDioGoRxpdCAtBwbeUm58MxetHvxv5Vm_lOJm4g
+ J77dRdFjzQ43WOuP2Y2H38B3JqjNncxA
+
+Name: native/system/bin/binder
+SHA-512-Digest: 1m9bZHVqZKPsPKEoq8abxMr85ki1TPZWn4xc8gxP4BhiBMqe4RJ1Rc
+ K2W_Z3uU5iW14H08u-mFcO6CmW8oavYg
+
+Name: native/system/media/audio/alarms/Plutonium.ogg
+SHA-512-Digest: AxJtPWtt9WsqDgXK11mTETYjPf0ecB5R13T5UCNJZoI_FkX-x6qt5l
+ 2pLQmjsao_cBudjpGuUZV3hbsl3GiBww
+
+Name: native/system/media/audio/notifications/Radon.ogg
+SHA-512-Digest: C9JI0wUL-skuYgQY6HXj6OX3gFplnyiiAUZ2thMJfHcfYa4LBKaYu7
+ VDmISMQGswqzW5w17rfxyFjnokK1vbnQ
+
+Name: native/scripts/reboot-android.sh
+SHA-512-Digest: AN2XFkC6XHksAa0By7ZloOYIFOD0WkhkyUSNy6AX_0miu3BAguzdz0
+ NMmPIcWGuydE4pW43BKFXNZDXCZ6gc8A
+
+Name: native/system/app/NativeBBM.apk
+SHA-512-Digest: OFb6PGuj3AUWcwklzwN9ydKmIKzgE4ru0MiF8T9QsR1ZIefjL70ToA
+ AgZ_o-cOSwKEu1l3PXz9p8fcM1xk8u3g
+
+Name: native/system/media/audio/ringtones/Rigel.ogg
+SHA-512-Digest: 6rpto6U38igV8ZX--KQbzdNKpQTdk80iMmd01WeULyy0AsM4m0avBT
+ xlXkhPr3DiNUxB7YVDVMDJ_hm3mPeGZQ
+
+Name: native/system/framework/content.jar
+SHA-512-Digest: 1H2Kg-kyPXk-qeSwG8LcbYTP04SLV8KlSJwONAFgb9Qt2acck_6BID
+ YRAVIjdu-bL4lHE0ZL7hEKIQpGF-IRVA
+
+Name: native/system/usr/share/zoneinfo/tzdata
+SHA-512-Digest: Skc1ycNiLFaYvzCcG4xqAEaUYq4VSlaSLvGN2_AxEQOOOQFa3nNGNK
+ SnnjBlhY8hbCnOYY-VzAWEPWkm7Tgb4g
+
+Name: native/system/lib/libstagefright_amrnb_common.so
+SHA-512-Digest: UDZE2PpejWHUi4v87qqvf4qmqJ7AmZCu168y7SNc-50EBnMQmNKf_i
+ iqfs0g7m7wUzL4rs3vAg-Zm6JoMRwP0w
+
+Name: native/system/app/PhotoTable.odex
+SHA-512-Digest: GeTS2LYF16xv9fJFiku-sV93d7b3gB9tB9tYEJwRIsy4rx43SfCOMU
+ CSpPzk2a3PK3CK8FtMk5CKjfiJm7Wg-w
+
+Name: native/system/media/audio/ui/camera_click.ogg
+SHA-512-Digest: QjlzUNIY_wtnrt30VRXjMtHiI8X7smomc-MXi9ZLhTKy9mpmdOXjpP
+ tVbZHxgR7_z2JI7S942ltUYZp6biLaUw
+
+Name: native/system/media/audio/ringtones/BirdLoop.ogg
+SHA-512-Digest: 9awqpAEd5DSFgX1e5HIQ98Txa6uR23Y_TH8WbjF-nnUrTgk6apud6z
+ d4AGDew7i8N5Zzr4lMuNiGhtWw47o87A
+
+Name: native/system/media/audio/notifications/Drip.ogg
+SHA-512-Digest: MKDCtTL2R8CnCjcNH4RfF2P3XEVLxOpv6EeL6RiWHacMG7baJu-a4V
+ Q9KnLZOm26nGhmp--zq4jpVtPcNUrVmQ
+
+Name: native/system/etc/security/cacerts/cert_85B5FF679B0C79961FC86E44
+ 22004613DB179284.pem
+SHA-512-Digest: rkrHI-4p9h7Vn51nNhc-8zFiePmPvn9OVjDJXQSrD3p1pbiShRN04x
+ n2a1UFQJ2XAMWLaw_wkyOIZaTwlTewhQ
+
+Name: native/system/media/audio/alarms/Neptunium.ogg
+SHA-512-Digest: Z9F_pJSenAtLAtTNEePVGl1_fHukZh_x3GQiecQaQzjLDrdyce8noR
+ WeUv9WcjsZ4sTmcdVS8dqrwPuTmNyQrg
+
+Name: native/images/bucket_8/core_textselection_fcc_tap_right.png
+SHA-512-Digest: PT77dc4C662AaPi-ZiiLQpi86eEd5bH6xncgt9RjFAhV6YoFUJ-leV
+ 1AtE_8N9UnakNi3pkDCy5p_yj28pmUzQ
+
+Name: native/system/lib/libandroid_runtime.so
+SHA-512-Digest: ebhN4ibLLtPJTQpFp5hEayKSMTjArVMETXgOHGGkqca5W27lH2fZNO
+ NHR2bh-uUOjDW6bZeGpIUYBzzKAQmbhQ
+
+Name: native/system/etc/security/cacerts/9c8dfbd4.0
+SHA-512-Digest: VMPt_Uaz0H06N3a-ro3DQ66XijDHASMmOjRMk2SYZKQ_grDTft0u2c
+ 1OVeUzjObahHMKm4Mtb4qL2lNvbhS_nQ
+
+Name: native/images/bucket_9/core_textselection_fcc_drag_handle_presse
+ d.png
+SHA-512-Digest: IcO9YCqHpvUo-0If_oH3gJWKfRAMMOGAF0lRIVtBtaH9GUld1aVATh
+ Pb8Vluow8Xf2EhmCjWbDhHt12kFyM-iQ
+
+Name: native/system/etc/security/cacerts/40547a79.0
+SHA-512-Digest: P8v8TfXC5KlSmKHyOl1Itv25k-HXCqrnIZse38BUUPvTez9Ljoh8Bn
+ u6E3XS6-rrNooCBYQrG4PG-wByRUHo-Q
+
+Name: native/system/framework/uiautomator.jar
+SHA-512-Digest: uTP17jKTJfOMCO0vqTJJ8xJi0OFR-UIPO8l75BUuY92qpaO90g9Pz3
+ n36mcKxN2a3iUoJgqoFt2xjD25BT9vGg
+
+Name: native/system/etc/security/cacerts/c089bbbd.0
+SHA-512-Digest: XoJXbBF8YncMCdobzCGcRBVIlIhNHChChOZlAGmnIqCVns7W6IgRtv
+ TIcGOCIu8t_z9sjlGnWAzDtlSq636o3g
+
+Name: native/system/media/audio/notifications/DearDeer.ogg
+SHA-512-Digest: PMv9gWXPJ_fImWf0LDbc3OpDoKWgYOWmvvUAJt2HKOiOI6hupPrSb-
+ rphw3qcM63tDIYNfcTIb4zty0CQ5nTTg
+
+Name: native/system/app/NativeEmail.apk
+SHA-512-Digest: ZSemGP-TAU1iH6wcNbLjIfHtTRvhMfbi20ccvcGd-IBCxgfJmQlhtc
+ c2zrakkPEUS_s_NqBP3s-oEZLLKKxMjQ
+
+Name: native/system/app/Development.odex
+SHA-512-Digest: AWVHZMdjt4njd_VdCxtrVSjczTpd7SuV-cqJ1xgZ1Zivu0IVDHyBTq
+ iNEdkMgLWnfu9cIAZE9zFufe7VK3JukA
+
+Name: native/system/lib/libvideoeditor_core.so
+SHA-512-Digest: xfzL8Lc3uWw2jYiziAouzJe8Xi4YzLK6eiAm3RDjM8huiaCyAL3p3i
+ 3ZUtQoDw7e5pENg36nT8cYn1RHb3FhgQ
+
+Name: native/system/fonts/NotoSansTeluguUI-Regular.ttf
+SHA-512-Digest: mGEvzHFaEG6VlseIZ2VnXKxB17hvNkiVeg7TCrCR564zCP-qI3RVLw
+ uaLCVUFeanolVFcWERAPPk0EzyODpT0Q
+
+Name: native/system/etc/security/otacerts.zip
+SHA-512-Digest: 9d-1LUd6hKWolQ5g9hIbNw-9boO-Et8b-IL-NGRxBaKjW3My9YkwrM
+ zeN4rlAAmLfLs7Nnhm_qMglXw-YTu2KA
+
+Name: native/system/media/audio/notifications/Plastic_Pipe.ogg
+SHA-512-Digest: 4dyn3_AxYCCqbyy3Rl8ISh_oihdUO897V1E0YaQImoPiZp3wWMru3E
+ aMJz2jzRycKEhzBBxXBNiYRWZ3hFe0hw
+
+Name: native/system/etc/security/cacerts/cert_8C96BAEBDD2B070748EE3032
+ 66A0F3986E7CAE58.pem
+SHA-512-Digest: S_jkZBwgSP6WTKwegSp183eJfKeoeEvuXbM7h8ysCTTeNCC4UvAoZN
+ ZbY-9-KDimlp2EC8yA9Xxe02IjOuXAOw
+
+Name: native/system/etc/security/cacerts/4bfab552.0
+SHA-512-Digest: xDEQXhpkYuCpYP78Gw0eIRCQnH_4mENXtOaADQXA-Y8iem7pTpLwmk
+ 59O2-ixZ44ZJqu1xbZI9RMMAnbyynw5A
+
+Name: native/system/app/QNXAppLauncher.apk
+SHA-512-Digest: L7oyGEddIIlGrBVhp8GwnIFnhST66_1aSAPcXH1CqgsUsovUycwwJe
+ r5MLIo4lsqLBezOHE60x8K6TyJ_MHBGA
+
+Name: native/system/app/MarketIntent.odex
+SHA-512-Digest: 9yP6eltMNnMXe1ChUQjds5P0FaRu-tUNfcVxqbu8Gt_Ubc3MR1-NRd
+ 52nztyMTbFvMg_Adm8i6407voyIArE6w
+
+Name: native/system/lib/libjni_filtershow_filters.so
+SHA-512-Digest: 3mcxhh2Un95q2442MhsPxRm1LuxY6h97LisG9_ZeKYPjhp8C_LYWYT
+ P9ouVQcctne0KROQPbqlDeoqZ1PUZgzA
+
+Name: native/system/etc/security/cacerts/cert_97817950D81C9670CC34D809
+ CF794431367EF474.pem
+SHA-512-Digest: ZiW_IqXmp_WnnEPGtrUumNLgC4kTJcnNdICccSnv3IrLnaUC74SXvr
+ SRYP1_A9GbrKrIcJMU75EXSSv7bE6wcw
+
+Name: native/system/usr/keychars/Generic.kcm
+SHA-512-Digest: 7x6L_cFm0cBHjMpaWqILvJkEw2wbOXx_EeuRITxAhxQh8ImP1zsrLP
+ NUzPP24ZQ5TX7upuOS6FWDSXcKsTnRDw
+
+Name: native/system/app/VisualizationWallpapers.apk
+SHA-512-Digest: ZbI0aPJMJnAXkp_7xSwkt_enz_ZRIB5Ffx4N6I51iUgj4GZIWeNqUK
+ z_XCRKJevyO5PweJkNwbg6ciXMl_pQ7g
+
+Name: native/system/etc/media_profiles.xml
+SHA-512-Digest: jFG6bgks_3wLJW5oBMLJ8lCvxAPnq0xx3LxcYWyJKWOBcqQruMHic7
+ 7EX9mHgvLtMNTwoOJ53SCFKIo0dm06aA
+
+Name: native/system/lib/libstagefright_soft_g711dec.so
+SHA-512-Digest: y9CzQOuGnm9C0X3pTWyu6YfgTY2MWljtiJmuj9leBHm2X4BkP2fjyP
+ jXZeD_LmvcikFnmcP2wjs-xCwcVrBekg
+
+Name: native/system/lib/libstagefright_soft_vorbisdec.so
+SHA-512-Digest: 0SO4C28U_MQCtMYhOne3JZTMmzCbhZwDzqqDWNO3uu4KiJIAvQ5ITl
+ ieuBxwQYJE96sRu7v-dXEGQoOpocWhlQ
+
+Name: native/system/etc/security/cacerts/f3377b1b.0
+SHA-512-Digest: Z8TmwBdYsoN_2s6POlMV2PMXPeYeAGoWvxGARRwaboFavkWSsloPa0
+ gmJgKPX3FzTjnqIxxtoytmZWOKFV0lGw
+
+Name: native/system/lib/libutils.so
+SHA-512-Digest: _Pq4Cl9wxJjJrnRQOMWdcFeGUtp5c_5EdRpwgPE1rnpleFjn6rYR7M
+ 841LX3VQ5tvrhke2gQjDtnewUbfzmjew
+
+Name: native/system/app/QNXMediaProvider.odex
+SHA-512-Digest: 5-jC_PxX3_MuwXVFJDFjcQ2RIgrjSrLtNTKwy7xjDL747tbueWMB-n
+ DRW-o4UNEJzmztPfMQ1MNNqAolVRzwug
+
+Name: native/images/bucket_10/core_textselection_fcc_drag_handle.png
+SHA-512-Digest: DoHs0EUFobo36vE1n9ERkLBu9jYUbid-1zrarSDfih69G-hgWYuPO3
+ L-WX2y4OWBFydlLGXIYXgcZAti45ps1g
+
+Name: native/images/bucket_9/core_textselection_fcc_pressed.png
+SHA-512-Digest: ZjZlq9o-IiUFfYFpr-Mxa3fZClLsP78V85vjP11NxxFawEnbun3WnV
+ O1O6jNjFQnAXB_DnsZw3Vt-6xQ3lJE3w
+
+Name: native/system/etc/security/cacerts/3513523f.0
+SHA-512-Digest: l0IA1FbAfRKVaOQDDCyIO0rjuA_EOgPi9p9mCOxqvuZ2mhxLyaXyaL
+ H9hQHCtg2ILdVf682yIqpZmxWX-pAeDQ
+
+Name: native/images/bucket_8/core_textselection_enabled.png
+SHA-512-Digest: FOeaJe89YMU_5NjHcMjfsmn8UrvLj9f3SA083gtQgTJEbGB6wsj3Gh
+ E3Jc4Jd5n_acpI6wLjscuvcVVdIZDVxg
+
+Name: native/system/fonts/DroidSansTamil-Regular.ttf
+SHA-512-Digest: r-wfOJ4P0g41f2TC0ynit08zjlsezc90gSlzQPfpAavbF2arCfbUgf
+ 9d3xBcc2Bo0iitxEmMsuRRzrCdhS8jSQ
+
+Name: native/system/app/PhotoTable.apk
+SHA-512-Digest: 9xicxx9rTaG-dVT5-Bfx0LbzEivbzgbJq56iJfdI9Z9pDNgLwHazR4
+ JJbkHyqKllxAv_Wy85z1RMDJxwZFEYIA
+
+Name: native/system/lib/libharfbuzz_ng.so
+SHA-512-Digest: eDlEC4-hKBbcPdt5v1M8TFhxlBAwHgbC8Ns1rs1GAj4OqmiTMqk2fM
+ 5JyeQ3OiE4Y5sbdTUWmr7NwC83qUkIyA
+
+Name: native/system/media/audio/notifications/Helium.ogg
+SHA-512-Digest: 6_fN6C3YmsafkouYnVnZPcj0NIgvmQsaoCSmpIGNzSFYTmKiYgMZQl
+ hf9fHVcEoW_fc3ZNkfdB8oVntY7yjfpg
+
+Name: native/system/media/audio/notifications/regulus.ogg
+SHA-512-Digest: 1_zWQGzWBn-HW8C1Z0yPmk0oX2hDTO0F4c7TA6vzORGkh77xNA2U9W
+ 5w1K7GvF1TmFwzux1NamGZFKe3b8msZw
+
+Name: native/system/app/NativeCellular.odex
+SHA-512-Digest: hf_SuNTwtmFNsSMD8UnP7QwiIGdjLJjEgRUTTpR_j4nYg3eJs3ArmJ
+ lbakWpFIMZIvtgxmanw9dealwaO5AjJQ
+
+Name: native/system/etc/security/cacerts/cert_C8EC8C879269CB4BAB39E98D
+ 7E5767F31495739D.pem
+SHA-512-Digest: _hyjx_h2UyEBMx40rK3S020gmqN75qZUkgEdgrcPbEudDcVDk1kCL0
+ 9G4D0FpXp5F2wbX_StYjRUO8kGrVTVEg
+
+Name: native/system/etc/security/cacerts/cert_F8F8D5BDF9F2F3852B1569D1
+ 37C04BCB9A96F21A.pem
+SHA-512-Digest: DUnaY7rNbL-JIa6j0CuA6T-77esSBJIlzND_Bpn9iwrqikXX1HgRhZ
+ OE9AcXP5sNPIJibZeGgm2WS6d58WbW4A
+
+Name: native/system/fonts/Roboto-BoldItalic.ttf
+SHA-512-Digest: 90mPhxh_a_uTcw_79XD2QWDjUFQjn0gyjrzJKvZzQpO-EigepEKatF
+ BeVRHoVmYpLYk1zNBZcmy8f3bTyM53Ow
+
+Name: native/images/virtualkeys-landscape.png
+SHA-512-Digest: UON5ffCmjH6ULrOun08zeRO6aVVgYIawDz1LIkcWWKx9-0-hGcDsSp
+ nENPyrUo7kJRFprEpVc9yAb2GlLgwG1g
+
+Name: native/system/etc/permissions/android.hardware.bluetooth.xml
+SHA-512-Digest: x6bLQjYApDv7lFptsM9t7T65jubQPut3db4TRQofqfiZX9QmTIf01W
+ BubLxFCWhhQsJbVsRoa7TBi_0I19tIuw
+
+Name: native/images/virtualkeys.320x80.png
+SHA-512-Digest: t14jicHowz3ZQmcq7u6qq0RTPyX-0DJ3TBMAuO55xbpg5nLNmASuFm
+ U19RlW1dLkzvAR9zFEkE6NBCBteC8CPA
+
+Name: native/system/etc/security/cacerts/3b2716e5.0
+SHA-512-Digest: L23zY3yT1GURDwa24RMYti8eYmMVydBdLSTfavvlSUWsZDA9XePmAW
+ lGx7hlgGGnG6iDkEwhhfxFZejBHI9L9A
+
+Name: native/system/lib/libril.so
+SHA-512-Digest: CCSgYjnuhp0LbAmMJb9PPdKovdv8kLDuum7oCTgiDwRbG3Ka9Rm_Zo
+ no_CuiW0n3rukcUcEHaLFKSXyeLt6eZg
+
+Name: native/system/etc/security/cacerts/6e8ec1c2.0
+SHA-512-Digest: gowiUFtPkMmg7r_ZMwe5gSHmbL3AgWdlwXWKGVw4mdo5YcDxEfzPHv
+ OqamUWWEEdl3TJIrP5F1mdN-fn5C83ag
+
+Name: native/system/app/GSF.odex
+SHA-512-Digest: x3RZKdG9U1JeCD9H7A0foVCGy2gRhjInVTMVxu4xApmYYi9ODd9cf6
+ oSU788kjuxPpgxp7IKGZoivR9xqVBrFg
+
+Name: native/system/lib/libchost.so
+SHA-512-Digest: YfjzAMrz_LdNTUAgB786Ck5pwRyMEW_pcsWn1A1XFm79h0yWTIUF9g
+ vQw943i_D88GxFNWNn2pqYU8KgT1Yh-g
+
+Name: native/system/etc/security/cacerts/cert_0B7199A1C7F3ADDF7BA7EAB8
+ EB574AE80D60DDDE.pem
+SHA-512-Digest: 5D68gvmWJrInri359agrSihwDzcpv8T2Yvay6uT5fJ50394wnnryIC
+ mWleN4FoP7_rHx2eea3xJCxcTBPfECwA
+
+Name: native/system/media/audio/notifications/Proxima.ogg
+SHA-512-Digest: iQyBx5T43h9jRHYs2nD2d89Co9GKfB_6eQQfjlqOVuUP1ulttHB4ht
+ S68X_f-QjwCeTa6_Gb7y_RLcWUMycXag
+
+Name: native/system/media/audio/ringtones/Road_Trip.ogg
+SHA-512-Digest: Ah27rnJ5mTx3w1zcqgszmFY-LXl5dNPq8Stz03tjuuRzSc1zqSjS6u
+ Lk5F_-Ls0Lf60oZqpn2IfGqIB_ut7YKQ
+
+Name: native/system/bin/dumpsys
+SHA-512-Digest: ioRTERE9GLiUJ_hxBQB5DZxtayaWfktldoSGi2VxyBDqUU0qnDFz1z
+ fTebUQGIQQPiMTQyxCB6yQ6e1zhWxwMA
+
+Name: native/system/fonts/AndroidEmoji.ttf
+SHA-512-Digest: RfhDR44oLjMfEQB21vqk-MYwNFiZDx0Q2tcFRRV5O2CcqAkqT4E7V6
+ KxS1FKMBVTW1l0JpPRbFd1Mk-1o0yRAg
+
+Name: native/system/media/audio/alarms/Nobelium.ogg
+SHA-512-Digest: 3i8G-DVxuhH9IGnICt5IYg5kjATZ8j1vopfoY0DtCHqJfr5DT_-3Ab
+ JZf6CLCW0Dc_OKVkPtzE609gouKYTpIA
+
+Name: native/system/media/audio/notifications/Merope.ogg
+SHA-512-Digest: IFxaps-CEOROqLAfsRgjZSn9HN_Mt9g6YZAKkC0x78I0eY07vGY6y7
+ baS9sH9LuO_4tLNjIfYbS67kfg-dCESg
+
+Name: native/system/tts/lang_pico/it-IT_cm0_sg.bin
+SHA-512-Digest: eA0Ywf6K4PMnw48OcipuyBjUVpR_olCaWuff_RW-c0BkVnm6NW1PYX
+ BfZwz-diBBzgFb2vaifzHQtUbIMCaRTw
+
+Name: native/system/lib/libinput.so
+SHA-512-Digest: BTDpebiqS2ThM69xaYHmdzN6zOXVxyI6nGx4ajcSZPZe_MtHeaLQb3
+ XY23V_X71EF4roKd9lw91nt0IrzGD_TA
+
+Name: native/system/app/OneTimeInitializer.odex
+SHA-512-Digest: o2onBLevYxWkBfsVzy8ClADeSCxuoLRrr0O6DpVx6yLI9_HwvfT_NW
+ 4-d3Rw59lBKiMpUxknUQvwkRwHHQocEA
+
+Name: native/system/usr/keylayout/Vendor_046d_Product_c532.kl
+SHA-512-Digest: AwoRuM0VwpssXzeS14ZqGDRsrfe_SMMFkrJosPzmnPlouYGLS-08RK
+ vfGGTdTmsreT8viMc6pWxcMrDyTIioGQ
+
+Name: native/system/app/UserDictionaryProvider.apk
+SHA-512-Digest: zv7yQx2xhqUCUae3e8x6m2bmi7JhDzvystL_XzaQDBYViqG8uHxoPA
+ 96ek7aYvla-svTqnIQCXwguJBAW7woTg
+
+Name: native/system/app/CalendarProvider.apk
+SHA-512-Digest: ge7LuvpikOWcETtSqMS2OVzJp93IvqSkgCTMKWpJEtykZ0Qgjf0Pxw
+ jMMUyByFJPadAS23vUGjNz4Yd_Fr-tMg
+
+Name: native/system/app/InputDevices.apk
+SHA-512-Digest: rFatn5lcYoXVKH3Z1Z-RQFPlv49q2wOwQDi7jrwmR9yPyTklWLLRsL
+ JZmLzgpmi0vFsWMtXMunM1t82ppP6C9g
+
+Name: native/system/media/audio/ringtones/Steppin_Out.ogg
+SHA-512-Digest: 2SrvoUUhR9CN33Ibq_ZCGOls64Z2EzSLiSiEwz8wbOpT7XKSebFAzb
+ bfgMDfr-F4dqaUSN3x6CqCQha_PGSpCQ
+
+Name: native/system/app/NativeSmsMms.apk
+SHA-512-Digest: vKNwNVJooK4L7fTuYl5qoAKF-0hmqh5xFjDBPRapGPySD8t5ZALtbA
+ z-BFh09U4flTwohwEY9VRDONNl2PqFZw
+
+Name: native/system/app/LiveWallpapersPicker.apk
+SHA-512-Digest: LTXAFPy1ROEO6-9Yf0PVOZkL9r9oZn9b97VysCFLjrEM1Xyb3Mw4Ck
+ fAVVpTFig0gPAe3V1DSwHeqOXRgqHeoA
+
+Name: native/system/etc/security/cacerts/cert_61EF43D77FCAD46151BC98E0
+ C35912AF9FEB6311.pem
+SHA-512-Digest: cz_p6ziCFjsHrXDKQd_4PHGczl7TwJeiuDM-kJ4bCaJ-G09ZTOS6J9
+ lfX-9-z747pf9lyW35FG2mMP1yz8N6gA
+
+Name: native/system/lib/libstagefright_soft_vpxenc.so
+SHA-512-Digest: 8ZAUawQVVdrGZfChgPXeadVdWcGYRCJlfpAa1_rFuhqDddRqOn35NB
+ kFmY617fmaEAlD2vXs3cryXVw9xV8Egg
+
+Name: native/system/etc/security/cacerts/876f1e28.0
+SHA-512-Digest: 9uXHrSOpshvsOIvqybYwbAbu6uLsfsyteeBtKXVPlezGoLY-6PC9MP
+ JyabppSy5yjtgK7OyZ6IUhLw9QdxdJLw
+
+Name: native/system/media/audio/ringtones/URSAMINOR.ogg
+SHA-512-Digest: IhKYeUSRw16W-kmwz1Jk1yI1OZDPj2m9pkaCy5rFvpXJReCP2DtE2X
+ wkY0EXkzsNfBcAARQ6XD0iQi8xjqTtow
+
+Name: native/system/usr/keylayout/AVRCP.kl
+SHA-512-Digest: kcSLPIhr89m_21wFji6Q7L78r1EacIIGPg5CC5nk3eaDKPy16f0-Q3
+ cc-owVfLuAXtWS4r0KsFxrmuCMzicYqQ
+
+Name: native/system/app/MarketIntent.apk
+SHA-512-Digest: 4uOHX4aEvWHlaJcesZfK7GPH1cUKsUhhxSERQXoYN6SIrDEaiGLx2V
+ ntfgjtWXrzmXi3swX1K_CfhVduE8XRhA
+
+Name: native/system/media/audio/ringtones/Third_Eye.ogg
+SHA-512-Digest: Do-sEI1xEMOZYFb0gKZ4_jAFn55mzPeCGoCMEZau1qp41ulHVISXHf
+ 5c8TXngC9hBHRDQJneHWZsMpqswVo3lQ
+
+Name: native/system/etc/security/cacerts/cert_0483ED3399AC3608058722ED
+ BC5E4600E3BEF9D7.pem
+SHA-512-Digest: H1eYF3PsmGs64EoRL6l8_9_imuNAdTh4nnJmacUSIGmtc0dVWKrs6F
+ E4hHgw8CiTm4N5Q_ub00rlSCekbyGWvg
+
+Name: native/system/lib/libaudioeffect_jni.so
+SHA-512-Digest: I9ZDKyoYgP2YpnUVBtdsPM-mncWRQRBMJnokyr8TW5URQ0e9D8fEEA
+ N67ujAZlOJmMSEXaAx8L0rFWyPC0KORg
+
+Name: native/system/fonts/Roboto-ThinItalic.ttf
+SHA-512-Digest: j2h3oLevTcABT4V1MTbBcjjnzROdZITMwHVPUR37e3Ssu8THQ3m5Q_
+ QR-pY1_zryz0xfsfRL2Sdji01DV6xUUA
+
+Name: native/scripts/launch-app.sh
+SHA-512-Digest: L0TMveWrUDiniMC1mmaEf_i3sh5BZVrixlFi6n7KnhKmdjQwvUMBB6
+ a-wqAyKk3U2pPALoUNBi8Y1UD_5nc_JQ
+
+Name: native/system/native/lib/libc.so
+SHA-512-Digest: 0mz7kDTb_m6voibRArBDMBqpdy0xjGwXg9RDMsv-_hOdsRFz4kHoSU
+ rwJA5wAUI4VZoNqQPT7KpuvFrZqSn3Cw
+
+Name: native/system/app/Calculator.odex
+SHA-512-Digest: Eu1LSyzuZEeFv2wiAxGEhvhylQ71asj9z-XIK9hP4a25ZW7vplUKq_
+ DDxYwpHSSfos804kZVmrjYl5kkj9Gn3A
+
+Name: native/system/lib/libmediaplayerservice.so
+SHA-512-Digest: zo6NEvHbbXDYwlUygbBKtFcQzBDt_gOzEekW1XSvK-WC1Omli_NNUR
+ D_kZRg9Q7EbE1ee6HVyVTK-n3tM9DrZw
+
+Name: native/system/framework/apache-xml.odex
+SHA-512-Digest: HPrmz8JlIhQDAnY4GYTPzEKqsSEqfU9he4nwQLSxrBBUzNYCychnmB
+ EL3-3tHEkD6iuXlDzRM5JbIMd5cMw4kQ
+
+Name: native/system/usr/keychars/qwerty.kcm
+SHA-512-Digest: hMZVZ84B1x6s85ebZGJyrED4_WWmHAcGeG6fkketnpn5nGxIJGHgbX
+ KBZeudL3ifP3pALVHX0crd7n9UytFgYg
+
+Name: native/system/media/audio/ringtones/InsertCoin.ogg
+SHA-512-Digest: iTq871FvxpYpBNJ1Fi9X22waMJ1meokjZUhAjA3GcDX1ifQBRq30q9
+ dK29PesTQ6zDoDafTsl9jw6poQfRqwmw
+
+Name: native/system/usr/keylayout/Vendor_12bd_Product_d015.kl
+SHA-512-Digest: nl68qNCY0g241KRYb-MiEn3Zo59sQlKW_DW-ubuqGwy8hx3wrk_Mq9
+ FTlcPG9jtc8MbzfE8LB9UcpLcfHtny-A
+
+Name: native/system/app/LiveWallpapers.odex
+SHA-512-Digest: Z_sYc3yLBmfarx1ZPA_Wdq33wD8JLlQNhErNQtaYP2ui3O7jLESFSa
+ SVQS1KIxFmEELALOUSm6WrwWlfnwd0rA
+
+Name: native/system/media/audio/ringtones/Terminated.ogg
+SHA-512-Digest: pjfp_y695L3bB_W-XagEhdRqkDgze5fN8opL2n_NL5W9-TNsfKbHfI
+ YUdKj0k2dwIpNO872zIxJbGz690qYQ7A
+
+Name: native/system/media/audio/alarms/Promethium.ogg
+SHA-512-Digest: T-lzCZZFqO14MnMdjSh5jwewVOhtC0Qb_TOp6Vmv0AwYdERwMOgKZf
+ tLrUzezKX2axoDSr4Uk17zBMMxftjGng
+
+Name: native/system/etc/security/cacerts/bad35b78.0
+SHA-512-Digest: M_EeVUv2MFEryIPQek_m-jQTP1XRQSgy_6UMB4aG3L0Vdd3-HhDizo
+ 6KrEuniEeutKH7g-pmbz1jUh8xBQjdFA
+
+Name: native/system/app/LiveWallpapers.apk
+SHA-512-Digest: WH-5Xbo6mj4QII-1MD6Gb-S6ZkOaP4qKwMQvSNdT24f8xy-hdi3wpG
+ T-hwYhTDYrBeAF7aXsauBQskZYBZC82w
+
+Name: native/system/media/audio/notifications/Fluorine.ogg
+SHA-512-Digest: FaJ2f2SmTayr-fHJtTxSsA7lqjDyY7d3iItjQOAKT4VU5tWOTqUENx
+ uUVHpE32uLrZZgJc2wqGI1m_S_O9tUmw
+
+Name: native/images/bucket_8/ic_right.png
+SHA-512-Digest: ltIA4p6qht1KW_YxSyv4KKpNYWDxKwQSfY10p6fynaMlAr09mSFaSx
+ XXWETExLGYTkAcK_KkCkXBzyl6c0Jh4A
+
+Name: native/system/etc/security/cacerts/d7e8dc79.0
+SHA-512-Digest: qGAMR6Xmbbi0Qm4xbbzoaexKJRhYOKSEmMzJdsoBcIC6cvlPPNKJo6
+ fmiL5_1xIPYnaZwjHuYIrb7js_5uC_yQ
+
+Name: native/system/fonts/NotoSansMalayalam-Regular.ttf
+SHA-512-Digest: WjkKIRYfCvIzj-U_inodYemNGSO0sJ1UPzKmGUVMBjaVIcu7zCsf53
+ vnqD7eAORkjlzd_hI-1jq9u18uLSl7fg
+
+Name: native/system/bin/epolld
+SHA-512-Digest: 9QRsC8LUMpOEOMgqh7NtP3jILjuTPW-w_wYe45Iy3sUaLncZf55IH_
+ Q2kRZKbrbbLK6bDy90pX28J0uMcxM99g
+
+Name: native/images/bucket_12/core_textselection_enabled.png
+SHA-512-Digest: 7zH7R6jwVlJjzzwgJPj3ZVmOb1K1ED8JPU7aso0G6yNieOlSFWlqNk
+ BnbZQpibAvwHtDZkdSz_8e6-nhPGJ8KQ
+
+Name: native/system/media/audio/notifications/Polaris.ogg
+SHA-512-Digest: dlSS5HN1X-ePlZgzeIaKAd-jjTJaMc_0N9uhiN1wAhOtjWjOnbfCv8
+ wUIAEebVhKEDtzO8T57MVfqgi_YOjN2Q
+
+Name: native/system/media/audio/ringtones/Savannah.ogg
+SHA-512-Digest: AsX4-90Rs2ohRG6Ay-5TDL3iqdoa1SHNqbtLYnNrD2foQ2QVAx_JRw
+ U9Atf6XDL9hnH8yNS1qYx54LfQ_c_YUQ
+
+Name: native/system/etc/security/cacerts/eacdeb40.0
+SHA-512-Digest: EzCEMzLUHO9hHjYysQiLDfWt_484nKPutypE45ZNGKQsBGEg6QOmai
+ le2WuW2lDepPwnerNkHyynVeu4QcT7NA
+
+Name: native/system/bin/ime
+SHA-512-Digest: tPZJBC-VbkOoqynrhAdDhrKoZPnq_J4zMS-BwL268kEmThcRNgj7Ee
+ u67TQ4CylMsVgOXN65vE1ao4NZNPI-EA
+
+Name: native/system/media/audio/ringtones/CASSIOPEIA.ogg
+SHA-512-Digest: 4zGrAOE6BXTKyQlHbfofRB_78wV5kqDr7ralWqIpjbrhWx8PCcP3Ap
+ T_4Tg-OEkhuh7CxW_dgrcntJ_dp4DRYA
+
+Name: native/system/media/audio/ringtones/Cygnus.ogg
+SHA-512-Digest: 8wLIHlNie3e0NNxqmoDbZEaT5Mttt8WWiU5wfS7dl_EbhUiP7A9ewW
+ dYRy7-_xMwb17Hz4uf6nva1RKqzqWDqg
+
+Name: native/system/usr/keylayout/Vendor_046d_Product_c219.kl
+SHA-512-Digest: 6MxugHCRZ6xv0gTfHLokM3GigIpxlUj4cwOz0JQaA8aDDdjQwVCJWQ
+ gcqMBakZeUbBOUvh9dycd1kfukR6mlYQ
+
+Name: native/system/etc/mkshrc
+SHA-512-Digest: bwzTxnmY8qBWtKrj9dzo9W8-HfRPK11VYJH9U59zD6VTwrYruGagoW
+ jxgrlzeou8YqI6toJarenYKwY-cSX6Rw
+
+Name: native/system/app/NativeBrowser.odex
+SHA-512-Digest: M_kjvg5SmPoJDStmjnSZG3iodR2jpsbDsRaYu_7N6K6HDGB76j21ER
+ CSojwNSzAJucZJH7mjTo-lbnXhPbx5Ig
+
+Name: native/images/bucket_8/core_textselection_fcc_tap_left.png
+SHA-512-Digest: qD5XL2BGhZwQz9Xlk0MHOcz4ZXS697Iyy4scbkMC5UqWVCQqZAl0RG
+ U-_GedwbLqohzLK8PcqWhNphCtB2a9Sw
+
+Name: native/system/tts/lang_pico/en-GB_kh0_sg.bin
+SHA-512-Digest: Yn2cMetmnS7jyEm3lPd9fZlRVHg2MZrPWc6xoTMUG7Ji74vyUXs6RC
+ 8dY6JbcyHK01UlSWWxnvEsae_NLTJHCA
+
+Name: native/system/app/InputDevices.odex
+SHA-512-Digest: Q81NSYEe-JD3acqdQcLKs40KdZXjNxOVDDgRaw8kpkZXKjKWGjzhQZ
+ 5UmCnqnwBxqJip3oCzBEhPlWVcrLcYfw
+
+Name: native/system/lib/libRS.so
+SHA-512-Digest: VQsg-mY3G4dFQns4sTW2rJeZzMO7BjDe5p7W1Jg2wqbwEHnArhf0e2
+ dcKs4Wqx1G5H7CN6Hjb8PLBwGKx6lMgg
+
+Name: native/system/lib/libcamera_client.so
+SHA-512-Digest: oFepIQmF3MJ5mGCN41c5PuYoNImpgNAePjxLfo6ZlNw_lAecSJgHpy
+ MuMWCcq5kKOsKYJNw7cqe6wxuDwmp72g
+
+Name: native/system/media/audio/ringtones/Enter_the_Nexus.ogg
+SHA-512-Digest: RTauV3CbKZWnycW5cXlkHSFgttS6AjaupeJusi8zz1BlMCvBl4XhlJ
+ O66dK72qPhm5aj1HBGKOpH81pIgTvEdg
+
+Name: native/system/media/audio/alarms/Fermium.ogg
+SHA-512-Digest: AeOG0lPKpTl_AFOeoda3a9KvdXeXdxtpJOEbOGp4OScGksZB7qi8oN
+ fdWhzaKifwQ4n_hC6gGd7FZA57puDFig
+
+Name: native/system/app/DownloadProvider.odex
+SHA-512-Digest: Fy-_KCUdE1wS7aKihWkEerCu3XCvB0igcIYZVBB2ANV9iqgjX9mujA
+ S0SFyoRsVXAjX5OOEw9IdyaR27WTspjA
+
+Name: native/system/media/audio/notifications/Upsilon.ogg
+SHA-512-Digest: UqZOodc36_jtrLOTlAfzfzbhIuonSq_XnJeDexnJD0ExL_NhyjqrC7
+ If8nTZBCVOT00HznYYynlV_8qHqlL3Vg
+
+Name: native/system/app/LiveWallpapersPicker.odex
+SHA-512-Digest: Eb0rDtgbdSMjuXm2GolD_igUAsDfPutdliJoNmV9DNzcFfF9BcszfZ
+ F57F-Y85svAqjkKTCYyFyrRa6NcEltRw
+
+Name: native/system/bin/screencap
+SHA-512-Digest: FmcIquzZLplhXFPvXoigOb_fehD6DvUOkX2O12pVLJdTtJtN4TeOF6
+ SqWR-c5YgoEkL66L7320hVtyoWDr8seA
+
+Name: native/images/bucket_10/core_textselection_fcc_tap_left.png
+SHA-512-Digest: bf8yteEqddvNLCHPx1rzWPD20NjL7vESKycW6JdTj7lbmcCK1HuCOj
+ K3Y_SUDhSLWK564HYZfMrQTex8LO3lUA
+
+Name: native/system/media/audio/notifications/Voila.ogg
+SHA-512-Digest: oC4K5WvTT-WNdAfpynq8liYc9D3wl0F-6z5sd_mpiBhPcJ2EoHEimS
+ d6qTXeGH9A8yx_z48oNaoo5e7XzbKtOA
+
+Name: native/system/etc/security/cacerts/cert_85371CA6E550143DCE280347
+ 1BDE3A09E8F8770F.pem
+SHA-512-Digest: etUxk2tqmZdAHxJU6MwyS2U5msSEilkmmrSGV6yuS0ePeG0QGClmIr
+ ClMCwiH9si6KxjUIhlOYIbvpUG7Qf9xg
+
+Name: native/images/bucket_10/core_textselection_enabled.png
+SHA-512-Digest: 0toUF4pdFl8z1oyCLJK1tH-apfOkixuXCvTicoWSNw-VxVsIhSmEhK
+ Bq_TDLO9mbk4Cy9Xo0EByIpQF0KnS9fA
+
+Name: native/system/etc/security/cacerts/24ad0b63.0
+SHA-512-Digest: w-3i3A1GCZLeEfRPAG0hTONDAKf51SahdahqS6C9ueF4H1b0bcoH43
+ FPAAbsXc1I0lN5ihUqXzvuRqwlGFV5Tw
+
+Name: native/system/media/audio/ui/Undock.ogg
+SHA-512-Digest: pkdfM-JmWxR40VF-S0IvvyCIs3MaWdkHfZkVSlfaDCvCI-QrGoTnM7
+ EDVx2w3qgUPU__oSOG9VZczRC7uCBlPw
+
+Name: native/system/etc/security/cacerts/cert_323C118E1BF7B8B65254E2E2
+ 100DD6029037F096.pem
+SHA-512-Digest: -6QCYNanW0q4ooIFCAWVUaVTDT0wADIf3NZTJycN5t0xXqn3oQ93Qz
+ 83HxgnBgt6AxpQwchDGV532XgmqoBQrQ
+
+Name: native/system/lib/hw/bluetooth.default.so
+SHA-512-Digest: DkHwChszfoEqGwzFqMuaJoVnAhl3LdjAStARLhKkGlVCc_ZBg4U_x_
+ 2I97lMmxKKH3Hmkm7TWin-8E_5IZdniA
+
+Name: native/system/etc/security/cacerts/cert_CE6A64A309E42FBBD9851C45
+ 3E6409EAE87D60F1.pem
+SHA-512-Digest: vJ9up6Oyp_VcuPLjwtm8EsFvesVeV3eBNBOWMRBalPkDLUdUa68fRd
+ zoSXh1iyXqWHfT32nzCMj-Uxg2gZXlqQ
+
+Name: native/system/bin/chmod
+SHA-512-Digest: lLZ0rzkdtLdbldIqA_KQjKpbNzqOwf2hKBAZMzmZ9h2DUbF-azYYyG
+ mc12sBW39hic9bynuaolAN3rN8-UQAnw
+
+Name: native/scripts/logs_minimal.txt
+SHA-512-Digest: m3v0CuqcX0FnFjZL97G4R9zunqtubcsVEPhVAHMKF_juSvThrVYM79
+ f4AHv9h7BmEQqxvAI-BnVpNuRWS8-psw
+
+Name: native/system/fonts/NotoSansTeluguUI-Bold.ttf
+SHA-512-Digest: YnowDlI-bsuNXX2v1gK8nKX3BjB5aUgpTbSyzxppn4skoXKiPPYnOd
+ tSA5yBiScumY3a4o3GpxWr-f1l2m55xg
+
+Name: native/system/app/OneTimeInitializer.apk
+SHA-512-Digest: Gm2E1xUIHtu7_TNRp7IWlZl_-ih0SWQrc5y6jBQpKiFwscydL_n-L6
+ nSeu4H3ozZbq7_jc-u-BzyUdmGqQNXag
+
+Name: native/system/lib/libmedia_jni.so
+SHA-512-Digest: AgQtG0-0sNrTamRgMJI1lSw06ymWFqSKE7KmROUXjDz7zZmbWYH9Da
+ wrdzKpz8qcsH6KmgWA9qYT2Z6mA4IGLg
+
+Name: native/system/etc/hosts
+SHA-512-Digest: uvMC4PLiKX05DlQ1ZcrdqDdv0lQxpywe7UQgjkICTu2y6OPY_bgmTy
+ sv4fdUwI_Gr3vTJ0RcW3UyTgi-YOfcEQ
+
+Name: native/system/bin/cat
+SHA-512-Digest: 3kizoDjCMKcmR4jHGDQmEFUO1vCtao1PyDyLZqghy8SylZhXKg3vSp
+ 5jVo7Cb7NEBcsFxqpnk6TKoqooaX4qiQ
+
+Name: native/system/bin/bmgr
+SHA-512-Digest: 2RVLufT5GtL1kJ1TUP_E6Fd3Yzu_SAq-lXZV2jZ_dVo4_nNg8iYY0w
+ zRzMANvq5YN7YxVSlQRsH313aqK7rDVg
+

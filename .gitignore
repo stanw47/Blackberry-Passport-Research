@@ -97,3 +97,23 @@ recon/passport-android-dump/emmc-full-backup/dumps/system.img
 # --- local-only, non-public research intel (do NOT publish) ---
 notes/private/
 *.private.md
+
+# --- local-only generated A11 build tree (about 8 GB; curated final binaries are force-added) ---
+tools/a11-player/art/out/**
+!tools/a11-player/art/out/a11init
+!tools/a11-player/art/out/a11core
+!tools/a11-player/art/out/a11artprobe
+!tools/a11-player/art/out/a11dispd
+!tools/a11-player/art/out/a11shell
+!tools/a11-player/art/out/faketest.jar
+
+# --- local Node dependency for the qconn helpers ---
+tools/stock-player-root-bootstrap/qconn-node/node_modules/
+
+# --- third-party QNX SDK checkout (nested repo; keep local) ---
+tools/qnx-sdk/
+
+# --- scratch build outputs ---
+$tmp/
+$out/
+NUL

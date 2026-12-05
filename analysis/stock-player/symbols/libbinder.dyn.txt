@@ -1,0 +1,35 @@
+﻿
+Dynamic section at offset 0x2eee0 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libslog2.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [liblog.so]
+ 0x00000001 (NEEDED)                     Shared library: [libcutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [libutils.so]
+ 0x00000001 (NEEDED)                     Shared library: [libbionic.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm_android.so]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libcpp-ne.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.3]
+ 0x0000000e (SONAME)                     Library soname: [libbinder.so]
+ 0x0000000f (RPATH)                      Library rpath: [$ORIGIN/../lib]
+ 0x0000000c (INIT)                       0x1cfe4
+ 0x0000000d (FINI)                       0x288f8
+ 0x00000019 (INIT_ARRAY)                 0x2a884
+ 0x0000001b (INIT_ARRAYSZ)               40 (bytes)
+ 0x0000001a (FINI_ARRAY)                 0x2a8ac
+ 0x0000001c (FINI_ARRAYSZ)               4 (bytes)
+ 0x6ffffef5 (GNU_HASH)                   0x114
+ 0x00000005 (STRTAB)                     0x7474
+ 0x00000006 (SYMTAB)                     0x2654
+ 0x0000000a (STRSZ)                      56286 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000003 (PLTGOT)                     0x30000
+ 0x00000002 (PLTRELSZ)                   3328 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0x1c2e4
+ 0x00000011 (REL)                        0x15054
+ 0x00000012 (RELSZ)                      29328 (bytes)
+ 0x00000013 (RELENT)                     8 (bytes)
+ 0x6ffffffa (RELCOUNT)                   17
+ 0x00000000 (NULL)                       0x0

@@ -19,7 +19,7 @@ $astubSrc = Get-ChildItem "$a\out\astubs" -Recurse -File -Filter '*.java' |
     -d "$a\out\faketest_classes" "$a\FakeServiceManager.java" 2>&1 | Select-Object -Last 1
 "fsm=$LASTEXITCODE"
 
-& "$java\javac.exe" -source 8 -target 8 -cp "$aj;$a\out\faketest_classes" -d "$a\out\faketest_classes" "$a\A11Bridge.java" 2>&1 | Select-Object -Last 3
+& "$java\javac.exe" -source 8 -target 8 -cp "$aj;$a\out\faketest_classes" -d "$a\out\faketest_classes" "$a\A11Bridge.java" "$a\A11FakeKeyStore.java" 2>&1 | Select-Object -Last 3
 "javac=$LASTEXITCODE"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 

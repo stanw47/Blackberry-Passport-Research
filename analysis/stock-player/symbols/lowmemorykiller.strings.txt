@@ -1,0 +1,270 @@
+﻿/usr/lib/ldqnx.so.2
+(wT<
+|j	C
+libslog2.so.1
+__cxa_finalize
+__deregister_frame_info
+_Jv_RegisterClasses
+__register_frame_info
+pthread_mutex_lock
+pthread_mutex_unlock
+memset
+slog2c
+strchr
+__stack_chk_fail
+__stack_chk_guard
+slog2_register
+fputs
+slog2_set_verbosity
+slog2_set_default_buffer
+getpid
+__get_errno_ptr
+strerror
+slog2f
+_Stderr
+close
+strlen
+_Ctype
+malloc
+pthread_self
+libcutils.so
+write
+snprintf
+strcmp
+unlink
+chown
+exit
+calloc
+pthread_setname_np
+open64
+__android_log_print
+_fini
+libbionic.so
+pps_decoder_initialize
+strncpy
+atoi
+iofunc_client_info_ext
+iofunc_client_info_ext_free
+pps_decoder_push
+pthread_attr_init
+setrootgroups
+pthread_create
+setreuid
+setregid
+retainLowMemoryKillerSystemCapabilities
+stat64
+libm_android.so
+libc.so.3
+main
+pthread_attr_setdetachstate
+resmgr_detach
+dispatch_block
+_preinit_array
+pthread_attr_destroy
+sigaddset
+kill
+resmgr_attach
+errno
+thread_pool_create
+iofunc_write_verify
+_fini_array
+thread_pool_start
+dispatch_create
+iofunc_devctl_default
+iofunc_attr_init
+iofunc_func_init
+resmgr_msgread
+dispatch_context_alloc
+iofunc_read_verify
+sigemptyset
+sigprocmask
+_init_array
+dispatch_context_free
+dispatch_handler
+_init_libc
+setpgid
+dispatch_unblock
+usleep
+libpps.so.1
+pps_decoder_get_string
+pps_decoder_parse_pps_str
+libm.so.2
+libcpp-ne.so.4
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+$ORIGIN/../lib
+lmk_lock
+lmk_mountpoint
+lmk_command_buffer
+lmk_dispatch_handle
+watch_dog_thread
+ F	L
+XzD.
+"+h7
+K{D,
+nK1F
+)h "~D0F
+`IFSF
+"XFE
+eYK{D
+:#QK
+9F{D
+#@JyDzD
+#K{D
+F*F{D
+L{D|D
+	HxD
+	H	IxDyD
+i{D!
+K9FY
+ yDzD
+(h1F
+KOD!F
+FjF4K
+*1hF
+(F9FBF
+K(FRF
+4T0F
+0ZhB
+Z`8F
+cf(F
+#kh#
+#hZhB
+Z`@B
+#8F!FRF
+%T F
+HF!F
+0ZhB
+L "|D F
+ c`O
+DKEJ-
+F{DCH
+XxD#h
+?K{D
+e FE
+*F+Fef
+Hs/J
+3P!~D
+1F:F+F
+"K)F
+H{DC
+%K{D
+m)FzD
+myDzD
+0F!F
+<K{D
+ 8JyDzD
+(F1F
+'K F!F
+"{D5
+#K{D
+JyDzD
+(F1F
+K F!F
+;K{D
+`,HxD
+ (I)J
+1FBF
+HF!F
+ F)F
+JyDzD
+JyDzD
+L}DyD
+(h`C
+(h`C
+VKVJ-
+m{DTO
+QIyD
+ HJyDzD
+jFyD
+2HAFxD
+/K{D
+ .JCFyDzD
+jFyD
+8FAF
+&K{DX`
+ %JCFyDzD
+(F!F@
+JyDzD
+JyDzD
+!{DhF
+X	J#hzD
+K{DXhpG
+Lowmemorykiller
+lmk_cmd_shrink with %s
+lowmemorykiller exiting due to shrink
+android_core
+Error registering slogger2 buffer!
+lowmemorykiller starting...
+%s: Unable to allocate dispatch handle: errno=%d, %s
+/dev/android/lowmemorykiller
+Unable to attach name %s: errno=%d, %s
+/proc
+Starting free mem: %d
+%s: Unable to initialize thread pool
+thread_pool_start returned
+extend
+/pps/services/android/status
+[n]state::killing
+/pps/services/android/control
+/pps/services/android/camera
+/proc/%d/oom_adj
+Unable to attach name %s
+killing process %d oom_adj %d
+process %d killed
+failed to kill process %d: errno=%d
+init is killed, kill everything ...
+lowmemorykiller exiting due to init death
+system server is killed, kill everything ...
+lowmemorykiller exiting dues to system_server death
+process %d is still alive... forcefully kill it
+oomAdjShutdown() successfully killed init process
+oomAdjShutdown() failed to kill init process
+android_lmk_watchdog_thread
+android_monitor_thread
+/pps/services/android/.all?wait
+android_monitor_thread: open of android directory failed, sleeping for 30 seconds
+/pps/services/android/status?wait,delta,f=mode+state
+mode
+Player mode lookup failed for "%s"
+Execution state lookup failed for "%s"
+android_monitor_thread: error reading status, terminating thread
+android_monitor_thread: unable to open android status device.
+daemon
+normal
+initializing
+running
+GCC: (GNU) 4.6.3
+aeabi
+.shstrtab
+.interp
+.note
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.init_array
+.fini_array
+.jcr
+.data.rel.ro
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes

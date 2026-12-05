@@ -75,9 +75,14 @@ Copy-Item "$a\out\androidlibs\libinput.so" "$stage\stubs\libinput.so" -Force
 
 # Runtime libraries and shim from the last proven deploy.
 Copy-Item "$a\out\deploy3\libart.so" "$stage\libart.so" -Force
+# out\liba11compat.so is the known-good 2026-11-05 shim (81,324 B).  Do not
+# source it from out\a11player_top: that directory is the stage tree and is
+# deleted/recreated at the start of this script.
 Copy-Item "$a\out\liba11compat.so" "$stage\shim\liba11compat.so" -Force
 
 # Binaries and bridge jar.
+# out\a11artprobe is the restored 2026-11-05 known-good binary.  The 720p
+# rebuild is preserved as out\a11artprobe.bad720; never stage it.
 Copy-Item "$a\out\a11artprobe" "$stage\a11artprobe" -Force
 if (Test-Path "$a\out\a11dispd") {
     Copy-Item "$a\out\a11dispd" "$stage\a11dispd" -Force

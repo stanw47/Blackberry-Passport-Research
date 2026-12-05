@@ -25,6 +25,7 @@ def _new(self, *a, **kw):
 paramiko.transport.Transport.__init__ = _new
 
 HOST = os.environ.get("BB_HOST", "169.254.0.1")
+PORT = int(os.environ.get("BB_PORT", "22"))
 USER = os.environ.get("BB_USER", "devuser")
 KEY = os.environ.get(
     "BB_KEY",
@@ -37,7 +38,7 @@ def connect():
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     c.connect(
-        HOST, 22, username=USER, pkey=k,
+        HOST, PORT, username=USER, pkey=k,
         timeout=60, auth_timeout=180, banner_timeout=180,
         allow_agent=False, look_for_keys=False,
         disabled_algorithms={"pubkeys": ["rsa-sha2-512", "rsa-sha2-256"]},
@@ -69,6 +70,69 @@ def put(c, local, remote):
     sftp.close()
 
 
+def putr(c, local, remote):
+    """Resumable upload: continue at the remote file's current size."""
+    total = os.path.getsize(local)
+    sftp = c.open_sftp()
+    try:
+        off = sftp.stat(remote).st_size
+    except IOError:
+        off = 0
+    if off > total:
+        sftp.remove(remote)
+        off = 0
+    with open(local, "rb") as f:
+        f.seek(off)
+        rf = sftp.open(remote, "ab" if off else "wb")
+        rf.set_pipelined(True)
+        while True:
+            chunk = f.read(256 * 1024)
+            if not chunk:
+                break
+            rf.write(chunk)
+        rf.close()
+    sftp.close()
+    print("putr %s -> %s (%d/%d bytes)" % (local, remote, total, total))
+
+
+def putraw(c, local, remote):
+    """Resumable raw upload over a single SSH stream (no SFTP overhead)."""
+    total = os.path.getsize(local)
+    t = c.get_transport()
+    if t:
+        t.set_keepalive(5)
+    off = 0
+    try:
+        _, o, e = c.exec_command("wc -c < %s" % remote, timeout=30)
+        txt = o.read().decode(errors="replace").strip()
+        off = int(txt.split()[0]) if txt else 0
+    except Exception:
+        off = 0
+    if off > total:
+        off = 0
+    if off == total:
+        print("putraw %s already complete" % remote)
+        return
+    stdin, o, e = c.exec_command("cat >> %s" % remote, timeout=900)
+    sent = off
+    with open(local, "rb") as f:
+        f.seek(off)
+        while True:
+            chunk = f.read(1024 * 1024)
+            if not chunk:
+                break
+            stdin.write(chunk)
+            stdin.flush()
+            sent += len(chunk)
+    stdin.channel.shutdown_write()
+    try:
+        o.read()
+    except Exception:
+        pass
+    print("putraw %s -> %s (%d/%d bytes, started at %d)" %
+          (local, remote, sent, total, off))
+
+
 def get(c, remote, local):
     sftp = c.open_sftp()
     sftp.get(remote, local)
@@ -90,6 +154,10 @@ def main():
         elif cmd == "put":
             put(c, sys.argv[2], sys.argv[3])
             print("put %s -> %s" % (sys.argv[2], sys.argv[3]))
+        elif cmd == "putr":
+            putr(c, sys.argv[2], sys.argv[3])
+        elif cmd == "putraw":
+            putraw(c, sys.argv[2], sys.argv[3])
         elif cmd == "get":
             get(c, sys.argv[2], sys.argv[3])
             print("get %s -> %s" % (sys.argv[2], sys.argv[3]))

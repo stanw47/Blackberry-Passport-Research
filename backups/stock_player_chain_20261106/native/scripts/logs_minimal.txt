@@ -1,0 +1,6 @@
+/data/anr/traces.txt
+/data/vm-stack-trace
+/data/system/packages.list
+/data/system/uiderrors.txt
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/default.cfg
+/apps/sys.android.gYABgKAOw1czN6neiAT72SGO.ns/native/system/build.cfg

@@ -1,0 +1,20 @@
+﻿arm-none-eabi-gcc.exe : In file included from C:\Users\Stanley 
+Williamson\Desktop\Blackberry-Passport-Research\tools\a11-player\art\shim_dbg\resolver_dbg.c:11:
+At line:1 char:403
++ ... standing'); & "$bin\arm-none-eabi-gcc.exe" @flags -I $d -I $c -c "$d\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (In file include...olver_dbg.c:11::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+C:\Users\Stanley Williamson\Desktop\Blackberry-Passport-Research\tools\a11-player\art\shim_dbg\resolver.h:23:1: 
+warning: 'visibility' attribute ignored on non-class types [-Wattributes]
+   23 | void * __attribute__((visibility("hidden"))) ws1_lookup_glue(const char *name);
+      | ^~~~
+C:\Users\Stanley Williamson\Desktop\Blackberry-Passport-Research\tools\a11-player\art\shim_dbg\resolver.h:28:70: 
+warning: 'visibility' attribute ignored on non-class types [-Wattributes]
+   28 | void * __attribute__((visibility("hidden"))) ws1_resolve_slot(struct ws1_slot *s);
+      |                                                                      ^~~~~~~~
+C:\Users\Stanley Williamson\Desktop\Blackberry-Passport-Research\tools\a11-player\art\shim_dbg\resolver_dbg.c:84:1: 
+warning: 'visibility' attribute ignored on non-class types [-Wattributes]
+   84 | {
+      | ^

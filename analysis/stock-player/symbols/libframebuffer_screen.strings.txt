@@ -1,0 +1,306 @@
+﻿|k	C
+_fini
+__cxa_finalize
+__deregister_frame_info
+__register_frame_info
+_Jv_RegisterClasses
+libslog2.so.1
+_ZN7android5MutexD2Ev
+pthread_mutex_destroy
+_ZN7android5Mutex12report_errorEPKci
+_ZN7android9ConditionD2Ev
+pthread_cond_destroy
+screen_set_window_property_iv
+__get_errno_ptr
+screen_flush_context
+__android_log_print
+_ZN7android5Mutex8AutolockD2Ev
+pthread_mutex_unlock
+_ZN7android5Mutex4lockEv
+pthread_mutex_lock
+pthread_cond_signal
+_ZN7android5Mutex8AutolockD1Ev
+__stack_chk_fail
+__stack_chk_guard
+fb_device_post
+screen_post_window
+fb_lock
+fb_unlock
+setpriority
+pthread_self
+pthread_setname_np
+pthread_cond_wait
+android_atomic_and
+screen_wait_vsync
+systemTime
+screen_destroy_window_buffers
+screen_destroy_window
+free
+screen_destroy_context
+screen_create_context
+screen_create_session_type
+screen_set_session_property_iv
+screen_create_window_type
+screen_create_window_group
+screen_set_window_property_cv
+screen_get_window_property_pv
+android_atomic_or
+screen_get_display_property_iv
+screen_get_display_property_pv
+screen_create_window_buffers
+screen_get_window_property_iv
+screen_get_buffer_property_iv
+sprintf
+setenv
+screen_set_session_property_pv
+screen_destroy_session
+FB_PIXEL_FORMAT
+mapFrameBufferLocked
+screen_get_buffer_property_pv
+fb_device_open
+strcmp
+calloc
+pthread_create
+strerror
+fb_get_context
+fb_get_window
+fb_get_display
+fb_notify_fcc
+fb_notify_screen_pointer_mode
+pthread_cond_init
+__aeabi_atexit
+pthread_mutex_init
+_ZN7android9ConditionD1Ev
+_ZN7android5MutexD1Ev
+getenv
+memset
+img_lib_attach
+img_lib_detach
+img_load_resize_file
+fb_create_main_window_and_show_splash
+hw_get_module
+stat64
+liblog.so
+libcutils.so
+libutils.so
+libhardware.so
+libbionic.so
+libm_android.so
+libscreen.so.1
+libimg.so.1
+libm.so.2
+libcpp-ne.so.4
+libc.so.3
+_btext
+__exidx_start
+__exidx_end
+__data_start
+_edata
+__bss_start
+__bss_start__
+__bss_end__
+__end__
+_stack
+libframebuffer_screen.so
+$ORIGIN/../lib
+8F|D
+I(FyD
+	K2F	H
+L{D|D
+	HxD
+	H	IxDyD
+ yDzD
+ yDzD#h
+~D0FE
+~D0FE
+ =JyDzD
+CFzD
+0 F1F
+BKCJ-
+:IyD
+9HxD
+0F)F
+'3N=F
+-HxD
+PFAF
+$JIF
+#FyDzD
+85}D
+ yDzD
+hyDzD
+36!jF
+ yDzD
+ yDzD
+h$yDzD
+ yDzDy
+9!jF
+ yDzDe
+ yDzDS
+ yDzD@
+ yDzD,
+r(!8F
+ yDzD2
+8F&!
+ yDzD#
+8FZ!
+ yDzD
+ yDzD
+zrSC
+,1&!
+ yDzD
+ yDzD
+ yDzDz
+ yDzDi
+x15!
+hyDzD
+ yDzD=
+ yDzD,
+ yDzD
+ yDzDyM
+8!yDsN
+"~DxD
+hyDzD
+0^M}D
+0ZM}D
+0UM}D(j(
+0QJzD
+ KJyDzD
+EKFJ
+ ?JyDzD
+s!jF
+ yDzDD
+ yDzD
+ yDzD#h
+ h@B
+zD</
+aK{D
+h(FyD
+RK{D
+cRK{D
+ JJO
+9yDzD
+x18F
+3HxDA
+1%K%J
+	yDzD
+F4`{D
+TDWH1
+K{D[j
+ipGV-
+ipGJ-
+ {DZ!
+jF#h
+#Z!jF
+I FyD
+I(FyD
+I(FyD
+iKjJp
+F{DiH
+XxD+h
+`K{D
+_K{D
+^K_I{D
+yD3F
+PIQJ
+ yDzDf
+ yDzD
+0F"!
+ yDzD
+0F,!
+ yDzD
+ yDzD
+ &JyDzD
+hyDzD
+!K"J0
+{D!H
+XxD+h5
+ICiyD
+KyD{D
+JyDzD
+I FyD
+I FyD
+Mutex::~Mutex()
+framebuffer.screen
+screen_set_window_property_iv(SCREEN_PROPERTY_SWAP_INTERVAL) failed %d
+screen_flush_context failed %d
+Mutex::unlock()
+Mutex::lock()
+Invalid framebuffer index
+screen_post_window index=%d failed %d
+hwc_vsync_thread
+display changed in vsync thread
+Unknown ctx %p is passed in to free, expected %p
+screen_create_context failed %d
+screen_create_session_type failed %d
+screen_set_session_property_iv(SCREEN_PROPERTY_ZORDER) failed %d
+screen_create_window failed %d
+pb-android-player-application-window
+screen_create_window_group failed with error=%d
+screen_set_window_property_iv(SCREEN_PROPERTY_FORMAT) failed %d
+screen_set_window_property_iv(SCREEN_PROPERTY_SENSITIVITY) failed %d
+screen_set_window_property_iv(SCREEN_PROPERTY_USAGE) failed %d
+android.framebuffer
+screen_set_window_property_cv(SCREEN_PROPERTY_ID_STRING) failed %d
+screen_get_window_property_pv(SCREEN_PROPERTY_DISPLAY) failed %d
+screen_get_display_property_iv(SCREEN_PROPERTY_SIZE) failed %d
+screen_get_display_property_iv(SCREEN_PROPERTY_ROTATION) failed %d
+screen_get_display_property_pv(SCREEN_PROPERTY_MODE) failed %d
+scr_get_display_info failed with error=%d
+screen_set_window_property_iv(SCREEN_PROPERTY_ROTATION) failed %d
+screen_set_window_property_iv(SCREEN_PROPERTY_BUFFER_SIZE) failed %d
+screen_create_window_buffers failed %d
+screen_get_window_property_pv(SCREEN_PROPERTY_RENDER_BUFFERS) failed %d
+screen_get_window_property_pv(SCREEN_PROPERTY_RENDER_BUFFER_COUNT) failed %d
+screen_get_window_property_pv(SCREEN_PROPERTY_FRONT_BUFFER) failed %d
+screen_get_buffer_property_iv(SCREEN_PROPERTY_FORMAT) failed %d
+screen_get_buffer_property_iv(SCREEN_PROPERTY_STRIDE) failed %d
+%dx%d
+_QNX_ANDROID_SCREEN_SIZE
+Failed to allocate window!screen probably crashed or we're out of memory!. Shutting down runtime.
+screen failed to be initialized, trying again without display usage
+screen_get_display_property_iv(SCREEN_PROPERTY_DPI) failed %d
+screen_get_buffer_property_pv(SCREEN_PROPERTY_POINTER) failed %d
+screen_get_buffer_property_pv(SCREEN_PROPERTY_EGL_HANDLE) failed %d
+gpu0
+invalid requested buffer count %d
+pthread_create() failed : %s
+Mutex::Mutex()
+portrait
+landscape
+ANDROID_PLAYER_HOME
+%s/%s-%s.%s
+getImage(%s) img_lib_attach : error = %d
+screen_get_buffer_property_iv(SCREEN_PROPERTY_FORMAT) failed %d
+getImage(%s) img_load_resize_file : error = %d
+screen_post_window failed %d
+gralloc
+ANDROID_DATA
+%s/%s
+dalvik-cache/system@framework@services.jar@classes.dex
+/data/%s
+images/android-player-init
+splash
+GCC: (GNU) 4.6.3
+aeabi
+.shstrtab
+.note.gnu.build-id
+.gnu.hash
+.dynsym
+.dynstr
+.rel.dyn
+.rel.plt
+.init
+.text
+.fini
+.rodata
+.eh_frame
+.note
+.init_array
+.fini_array
+.jcr
+.dynamic
+.got
+.data
+.bss
+.comment
+.ARM.attributes

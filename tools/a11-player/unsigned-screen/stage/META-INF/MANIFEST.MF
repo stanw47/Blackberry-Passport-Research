@@ -1,0 +1,38 @@
+Archive-Manifest-Version: 1.5
+Archive-Created-By: a11screen-builder 1.0
+
+Package-Type: application
+Package-Author: A11 Research
+Package-Author-Id: gYABgA11screenauthor000000000
+Package-Name: sys.a11screen
+Package-Id: gYABgA11SCREEN00000000000-ns
+Package-Version: 10.3.3.2
+Package-Version-Id: gYABgA11screenappversion0000
+Package-Architecture: armle-v7
+
+Application-Name: A11 Screen Player
+Application-Id: gYABgA11screenapplication0000
+Application-Version: 10.3.3.2
+Application-Version-Id: gYABgA11screenappversion0000
+Application-Development-Mode: false
+
+Entry-Point-Name: A11 Screen Player
+Entry-Point-Key: e1
+Entry-Point: app/native/sbin/screenapp
+Entry-Point-Type: Qnx/Elf
+Entry-Point-Icon: {86x86}native/icon.png
+Entry-Point-Orientation: auto
+Entry-Point-User-Actions: access_shared
+Entry-Point-System-Actions: run_native
+
+Archive-Asset-Name: native/bar-descriptor.xml
+Archive-Asset-SHA-512-Digest: hYbi_6tmN_tZ7tTR0TJ_YPAQ0FL0NpfdSJAnaFXN9vQNV49vYWrZaGfTaT4IKtevJAEZIGppcSi6XL7V8M8Xtw==
+
+Archive-Asset-Name: native/icon.png
+Archive-Asset-SHA-512-Digest: Quter6-_3dBvPH80hN8jKqHe2Nb3kwq2xnTktOai-2CWwYs5xEw0QV6qehapB6bYHYcP6rp93Cenzs7MeQFsXQ==
+
+Archive-Asset-Name: native/sbin/a11dispd
+Archive-Asset-SHA-512-Digest: c5YsLRxLbVhPZMrkROnBrLyfwBllszGq43i1Vv2F7uTFQQemS16kIx0uVVmiRnIt3wRyxSjg9W7tv22eUuyeJA==
+
+Archive-Asset-Name: native/sbin/screenapp
+Archive-Asset-SHA-512-Digest: jfsprDJ-MmqQAPrKFVPFEfYJqRWs0rg2RNGT7dVlHaxZabiNmMNft_OC8mE8KWK6xwyy_xeM3HWd3BFg3kITFQ==
