@@ -135,7 +135,7 @@ def main():
         cmdline = [sys.executable, builder, "--stage", stage, "--out", bar,
                    "--name", pkgname, "--appname", name, "--pkgid", pkgid,
                    "--author", "Linux Player Research", "--authorid", authorid,
-                   "--appid", appid, "--verid", verid, "--ver", "1.0.0.1",
+                   "--appid", appid, "--verid", verid, "--ver", "1.0.0.6",
                    "--entry", "sbin/linuxapp",
                    "--invoke-uri", "linuxapp-" + slug]
         r = subprocess.run(cmdline, capture_output=True, text=True)

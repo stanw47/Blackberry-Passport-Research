@@ -16,10 +16,11 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "splash.h"
 
 #define FB_PATH "/dev/shmem/linuxfb"
 #define REQ_PATH "/accounts/1000/shared/misc/linux-player/linux-share/launcher.request"
-#define INPUT_PATH "/accounts/1000/shared/misc/linux-player/linux-share/input.events"
+#define GUEST_CMD "/accounts/1000/shared/misc/linux-player/linux-share/guest.cmd"
 #define FB_W 720
 #define FB_H 720
 #define SCREEN_W 1440
@@ -40,6 +41,45 @@ static uint8_t *fb_map;
 static size_t fb_size;
 static FBHeader *hdr;
 static int last_buttons;
+static int last_focus;
+static int splash_phase;
+static int splash_hold;
+static int have_content;
+static screen_session_t g_sess;
+
+/*
+ * Stock 4.3/A11 model (a11dispd.c / a11shell.c):
+ * attach a MTOUCH session to the visible window and claim the group's
+ * mtouch focus.  A plain sensitive window alone does not own QNX touch.
+ */
+static void input_session_init(screen_context_t ctx, screen_window_t win)
+{
+    int one = 1;
+    int sens = SCREEN_SENSITIVITY_ALWAYS;
+    int z = 30000;
+    int pos[2] = { 0, 0 };
+    int size[2] = { SCREEN_W, SCREEN_H };
+    screen_group_t grp = 0;
+    void *want = (void *)win;
+
+    if (screen_create_session_type(&g_sess, ctx,
+                                   SCREEN_EVENT_MTOUCH_TOUCH) != 0) {
+        g_sess = 0;
+        return;
+    }
+    screen_set_session_property_pv(g_sess, SCREEN_PROPERTY_WINDOW,
+                                   (void **)&win);
+    screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_POSITION, pos);
+    screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_SIZE, size);
+    screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_SENSITIVITY, &sens);
+    screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_ZORDER, &z);
+    screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_VISIBLE, &one);
+
+    if (screen_get_window_property_pv(win, SCREEN_PROPERTY_GROUP,
+                                      (void **)&grp) == 0 && grp)
+        screen_set_group_property_pv(grp, SCREEN_PROPERTY_MTOUCH_FOCUS,
+                                     &want);
+}
 
 static void send_line(const char *path, const char *line)
 {
@@ -60,7 +100,7 @@ static void send_tap(int sx, int sy)
     if (x >= FB_W) x = FB_W - 1;
     if (y >= FB_H) y = FB_H - 1;
     snprintf(buf, sizeof(buf), "tap %d %d\n", x, y);
-    send_line(INPUT_PATH, buf);
+    send_line(GUEST_CMD, buf);
 }
 
 static void poll_input(screen_context_t ctx, screen_event_t ev)
@@ -73,16 +113,31 @@ static void poll_input(screen_context_t ctx, screen_event_t ev)
         if (type == SCREEN_EVENT_NONE)
             break;
         if (type == SCREEN_EVENT_MTOUCH_RELEASE) {
-            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_SOURCE_POSITION, pos) == 0)
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0)
                 send_tap(pos[0], pos[1]);
         } else if (type == SCREEN_EVENT_POINTER) {
             if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_BUTTONS, &buttons) == 0) {
                 if ((buttons & SCREEN_LEFT_MOUSE_BUTTON) &&
                     !(last_buttons & SCREEN_LEFT_MOUSE_BUTTON)) {
-                    if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_SOURCE_POSITION, pos) == 0)
+                    if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0)
                         send_tap(pos[0], pos[1]);
                 }
                 last_buttons = buttons;
+            }
+        } else if (type == SCREEN_EVENT_GESTURE) {
+            int disp[2] = { 0, 0 };
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_DISPLACEMENT,
+                                             disp) == 0) {
+                char buf[64];
+                snprintf(buf, sizeof(buf), "scroll %d %d\n", disp[0], disp[1]);
+                send_line(GUEST_CMD, buf);
+            }
+        } else if (type == SCREEN_EVENT_KEYBOARD) {
+            int sym = 0;
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_KEY_SYM, &sym) == 0 && sym) {
+                char buf[64];
+                snprintf(buf, sizeof(buf), "key 0x%x\n", sym);
+                send_line(GUEST_CMD, buf);
             }
         }
     }
@@ -124,16 +179,6 @@ static int open_fb(void)
     return 0;
 }
 
-static void fill_wait(uint32_t *dst, int stride)
-{
-    int x, y;
-    for (y = 0; y < SCREEN_H; y++) {
-        uint32_t *row = (uint32_t *)((char *)dst + (size_t)y * stride);
-        for (x = 0; x < SCREEN_W; x++)
-            row[x] = 0xff10141cu; /* dark "waiting for player" */
-    }
-}
-
 int main(void)
 {
     screen_context_t ctx = 0;
@@ -172,13 +217,28 @@ int main(void)
     screen_set_window_property_iv(win, SCREEN_PROPERTY_VISIBLE, &one);
     screen_set_window_property_iv(win, SCREEN_PROPERTY_SENSITIVITY, &sensitivity);
     screen_set_window_property_iv(win, SCREEN_PROPERTY_IDLE_MODE, &idle_mode);
+    input_session_init(ctx, win);
 
     send_line(REQ_PATH, "start-player\n");
+    send_line(GUEST_CMD, "show-store\n");
+    splash_hold = 9;
 
     for (;;) {
         int y, x;
+        int focus = 0;
 
         poll_input(ctx, ev);
+        if (screen_get_window_property_iv(win, SCREEN_PROPERTY_FOCUS,
+                                          &focus) == 0) {
+            if (focus && !last_focus) {
+                send_line(GUEST_CMD, "show-store\n");
+                have_content = 0;
+                splash_hold = 9;
+                splash_phase = 0;
+                last_seq = 0;
+            }
+            last_focus = focus;
+        }
 
         if (!fb_map && open_fb() != 0) {
             if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS,
@@ -186,15 +246,40 @@ int main(void)
                 screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER, &ptr) == 0 &&
                 ptr && screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
                                                      &stride) == 0 && stride > 0) {
-                fill_wait((uint32_t *)ptr, stride);
+                splash_draw((uint32_t *)ptr, stride, splash_phase);
+                splash_phase = (splash_phase + 8) % 241;
                 screen_post_window(win, buf, 1, rect, 0);
             }
-            usleep(300000);
+            usleep(80000);
             continue;
         }
 
-        while (hdr->seq == last_seq)
-            usleep(33000);
+        if (!have_content) {
+            if (splash_hold > 0) {
+                splash_hold--;
+            } else if (splash_frame_has_content(fb_map + HDR_SIZE, FB_W, FB_H,
+                                                hdr->stride)) {
+                have_content = 1;
+            }
+            if (!have_content) {
+                if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS,
+                                                  (void **)&buf) == 0 && buf &&
+                    screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER, &ptr) == 0 &&
+                    ptr && screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
+                                                         &stride) == 0 && stride > 0) {
+                    splash_draw((uint32_t *)ptr, stride, splash_phase);
+                    splash_phase = (splash_phase + 8) % 241;
+                    screen_post_window(win, buf, 1, rect, 0);
+                }
+                usleep(80000);
+                continue;
+            }
+        }
+
+        if (hdr->seq == last_seq) {
+            usleep(16000);
+            continue;
+        }
         last_seq = hdr->seq;
 
         if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS,

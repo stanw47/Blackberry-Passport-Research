@@ -7,7 +7,20 @@ font create NameFont  -family "DejaVu Sans" -size 11 -weight bold
 font create BodyFont  -family "DejaVu Sans" -size 9
 font create SmallFont -family "DejaVu Sans" -size 8
 
+set t0 [clock milliseconds]
+proc timing {label} {
+    global t0
+    set ms [expr {[clock milliseconds] - $t0}]
+    catch {
+        set f [open /mnt/ui-startup.txt a]
+        puts $f "$ms $label"
+        close $f
+    }
+}
+timing "script start"
+
 source /mnt/apps.tcl
+timing "catalog sourced"
 
 wm title . "Passport Linux Store"
 wm geometry . 680x640+20+20
@@ -27,6 +40,7 @@ foreach app $apps {
     array set a $app
     set appdata($a(pkg)) [array get a]
 }
+timing "appdata built"
 
 proc bgerror {msg} {
     catch {
@@ -36,11 +50,27 @@ proc bgerror {msg} {
     }
 }
 
-proc pkg_installed {pkg} {
-    if {[catch {open /lib/apk/db/installed r} f]} { return 0 }
+# Read the APK database once.  The previous version re-read the whole file
+# for every row (51 times), which cost ~30s of CPU on the emulated guest.
+array set installed_pkgs {}
+set installed_loaded 0
+proc load_installed {} {
+    global installed_pkgs installed_loaded
+    if {$installed_loaded} { return }
+    set installed_loaded 1
+    if {[catch {open /lib/apk/db/installed r} f]} { return }
     set data [read $f]
     close $f
-    return [expr {[string first "\nP:$pkg\n" "\n$data\n"] >= 0}]
+    foreach line [split $data "\n"] {
+        if {[string match "P:*" $line]} {
+            set installed_pkgs([string range $line 2 end]) 1
+        }
+    }
+}
+proc pkg_installed {pkg} {
+    global installed_pkgs
+    load_installed
+    return [info exists installed_pkgs($pkg)]
 }
 
 proc set_status {msg} {
@@ -255,5 +285,38 @@ label .foot.status -textvariable statusvar -bg "#20242c" -fg "#d7dee8" \
     -font BodyFont -anchor w
 place .foot.status -x 16 -y 12
 
+timing "ui built"
+
+# Map the Store before the catalog scan so the BB10 card never shows a black
+# guest framebuffer while the list is populated.
+update idletasks
+catch {wm deiconify .}
+update
+timing "mapped"
+
 apply_filter
+timing "filter done"
 set_status "Ready. $pkgcount real Alpine packages are staged offline."
+
+# The player writes /mnt/store.cmd ("hide"/"show") when an app card is active
+# or the Store card returns.  The Store Tk window hides/restores itself; no
+# xdotool window moves or killed WMs.
+proc poll_store_cmd {} {
+    if {[file exists /mnt/store.cmd]} {
+        if {[catch {open /mnt/store.cmd r} f] == 0} {
+            set c [string trim [read $f]]
+            close $f
+            catch {file delete /mnt/store.cmd}
+            if {$c eq "hide"} {
+                catch {wm withdraw .}
+            } elseif {$c eq "show"} {
+                catch {wm deiconify .}
+                catch {wm geometry . 680x640+20+20}
+                catch {raise .}
+            }
+        }
+    }
+    after 300 poll_store_cmd
+}
+poll_store_cmd
+timing "poll started"

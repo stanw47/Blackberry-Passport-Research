@@ -6,7 +6,7 @@
     <packageId>gYABgLINUXSTORE000000000-ns</packageId>
     <authorId>gYAAgLINUXSTOREauthor0000000</authorId>
     <platformArchitecture>armle-v7</platformArchitecture>
-    <versionNumber>1.0.0.3</versionNumber>
+    <versionNumber>1.0.0.8</versionNumber>
     <buildId>1</buildId>
     <icon><image>icon.png</image></icon>
     <action>access_shared</action>

@@ -80,6 +80,59 @@ static int write_pid(pid_t pid)
     return 0;
 }
 
+#define GUEST_CMD SHARE "/guest.cmd"
+#define APP_LAUNCH SHARE "/app.launch"
+#define INPUT_LINE SHARE "/input.line"
+#define STORE_CMD SHARE "/store.cmd"
+
+static void write_file_line(const char *path, const char *line)
+{
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd >= 0) {
+        write(fd, line, strlen(line));
+        write(fd, "\n", 1);
+        close(fd);
+    }
+}
+
+static void guest_send(int fd, const char *s)
+{
+    if (fd >= 0)
+        write(fd, s, strlen(s));
+}
+
+static void handle_guest_line(char *line, int outfd)
+{
+    int x, y, dx, dy;
+
+    if (!line || !*line)
+        return;
+    logmsg("ctl: %s", line);
+    if (!strncmp(line, "launch ", 7)) {
+        write_file_line(STORE_CMD, "hide");
+        write_file_line(APP_LAUNCH, line);
+        guest_send(outfd, "sh /mnt/app-launch.sh\n");
+    } else if (!strcmp(line, "show-store")) {
+        write_file_line(STORE_CMD, "show");
+    } else if (sscanf(line, "tap %d %d", &x, &y) == 2) {
+        (void)x;
+        (void)y;
+        write_file_line(INPUT_LINE, line);
+        guest_send(outfd, "sh /mnt/input-once.sh\n");
+    } else if (!strncmp(line, "key ", 4)) {
+        write_file_line(INPUT_LINE, line);
+        guest_send(outfd, "sh /mnt/input-once.sh\n");
+    } else if (sscanf(line, "scroll %d %d", &dx, &dy) == 2) {
+        (void)dx;
+        (void)dy;
+        write_file_line(INPUT_LINE, line);
+        guest_send(outfd, "sh /mnt/input-once.sh\n");
+    } else if (!strncmp(line, "raw ", 4)) {
+        guest_send(outfd, line + 4);
+        guest_send(outfd, "\n");
+    }
+}
+
 static int write_config(const char *bindir, const char *fwdir)
 {
     const char *image = IMAGE;
@@ -130,6 +183,11 @@ int main(int argc, char **argv)
     pid_t child;
     int status;
     int i;
+    int ctl_fd = -1;
+    off_t ctl_off = 0;
+    struct stat ctl_st;
+    static char pending[4096];
+    size_t pending_len = 0;
     struct sigaction sa;
 
     (void)argc;
@@ -201,7 +259,17 @@ int main(int argc, char **argv)
     }
 
     close(pipefd[0]);
+    {
+        int fl = fcntl(pipefd[1], F_GETFL, 0);
+        if (fl >= 0)
+            fcntl(pipefd[1], F_SETFL, fl | O_NONBLOCK);
+    }
     write_pid(getpid());
+
+    ctl_fd = open(GUEST_CMD, O_RDONLY);
+    if (ctl_fd >= 0 && fstat(ctl_fd, &ctl_st) == 0)
+        ctl_off = ctl_st.st_size;
+    write_file_line(STORE_CMD, "show");
 
     while (!stop_requested) {
         pid_t r = waitpid(child, &status, WNOHANG);
@@ -209,7 +277,30 @@ int main(int argc, char **argv)
             child = 0;
             break;
         }
-        usleep(200000);
+
+        if (ctl_fd >= 0 && fstat(ctl_fd, &ctl_st) == 0 &&
+            ctl_st.st_size > ctl_off) {
+            size_t room = sizeof(pending) - pending_len - 1;
+            ssize_t n = pread(ctl_fd, pending + pending_len, room, ctl_off);
+            if (n > 0) {
+                char *p, *nl;
+                pending_len += (size_t)n;
+                ctl_off += n;
+                pending[pending_len] = 0;
+                p = pending;
+                while ((nl = strchr(p, '\n')) != NULL) {
+                    *nl = 0;
+                    handle_guest_line(p, pipefd[1]);
+                    p = nl + 1;
+                }
+                {
+                    size_t rem = pending_len - (size_t)(p - pending);
+                    memmove(pending, p, rem);
+                    pending_len = rem;
+                }
+            }
+        }
+        usleep(100000);
     }
 
     if (stop_requested && child > 0) {

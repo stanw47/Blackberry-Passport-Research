@@ -52,18 +52,29 @@ Linux Player (silent system .bar, no drawer icon; like the stock 4.3 player)
 ### Status 2026-12-12 (proven)
 
 - Store catalog: 51 real Alpine apps / 569 staged packages; real metadata.
-- Silent player `.bar` + 2 GB app disk; `/dev/vdb` mounts at `/usr`; Xorg/Tk
-  Store UI live; the OS image is runtime-only.
-- Store install -> generated launcher BAR -> drawer icon: **X Eyes** installed
-  and `com.linuxplayer.app.xeyes...` appeared.
-- Drawer launcher -> app: **xcalc** launcher card running and `xcalc` launched;
-  **xeyes** launched through the same `app.request` path.
-- Touch: 9P `input.events` -> guest `xdotool`/XTEST drove category, row,
-  details and Install.
+- Silent player `.bar` **1.0.0.6** + 2 GB app disk; `/dev/vdb` mounts at
+  `/usr`; Xorg/Tk Store UI live; the OS image is runtime-only. Store
+  **1.0.0.8** and launchers **1.0.0.6** are installed.
+- **Black-screen root cause fixed:** TWM was grabbing the X server while
+  managing the first app window after the Store withdrew and never released
+  it. The guest now runs **no window manager**; the Store Tk maps itself at
+  `680x640+20+20` and withdraws/deiconifies on `store.cmd`.
+- **Verified frames** (`/dev/shmem/linuxfb`): Store `63.5%`, app-only xeyes
+  `1.41%` (two eyes), after `show-store` `63.7%`. The app card shows only the
+  app; the Store is gone while it runs.
+- **Control path:** cards append to `guest.cmd`; the player translates to the
+  VM serial console (`launch`, `show-store`, `tap`, `key`, `scroll`, `raw`).
+  `app.launch` + `app-launch.sh` starts one app at a time; `input-once.sh`
+  wraps every X call in `timeout 5`, so a wedged app cannot block the shell.
+- **Startup:** the APK DB is read once (was re-read for every row) and the
+  Store maps before the catalog scan; cold UI ready is ~11s (was ~40s).
+  Store/app cards draw a Tux splash until the guest framebuffer has content.
 - Boot: watcher added to the 4.3 root addon; player runs as root from
-  `/var/rootdata/linuxplayer` after `pathtrust "!..."`.
-- Not yet: live download-on-demand, uninstall/update cleanup, reboot test,
-  native Store card, non-Alpine backends, app-disk budget.
+  `/var/rootdata/linuxplayer` after `pathtrust "!..."`. The guest `/start.sh`
+  now starts only Xorg, the log watchdog and the Store Tk.
+- Not yet: physical drawer-card/touch test, live download-on-demand,
+  uninstall/update cleanup, phone reboot test, native Store card, non-Alpine
+  backends, app-disk budget, xcalc core-font slowness.
 
 ### BB10 BAR contract (from the stock player)
 
@@ -170,6 +181,8 @@ A safe, reversible PC installer released on GitHub:
 
 ## Immediate next step
 
-P0 is unchanged: rebuild the Alpine image cleanly, package the player as a
-normal BB10 app/card, and wire input. The store/drawer/updater work starts
-after that gate.
+The P0/P1 rendering path is proven: clean Alpine image, silent player, real
+Store, generated drawer launchers, app-only xeyes, Store return, and
+timeout-wrapped input. Next: physically launch the Store bag icon and the
+xeyes drawer card on the phone to validate the BB10 card/splash/touch, then
+wire live download-on-demand and uninstall/update cleanup.
