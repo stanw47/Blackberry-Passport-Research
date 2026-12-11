@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<qnx xmlns="http://www.qnx.com/schemas/application/1.0">
+    <id>sys.linuxplayer</id>
+    <name>Linux Player</name>
+    <publisher>Linux Player Research</publisher>
+    <packageId>gYABgLINUXPLAYER00000000-ns</packageId>
+    <authorId>gYAAgLINUXPLAYERauthor000000</authorId>
+    <platformArchitecture>armle-v7</platformArchitecture>
+    <versionNumber>1.0.0.2</versionNumber>
+    <buildId>1</buildId>
+    <icon><image>icon.png</image></icon>
+    <action>access_shared</action>
+    <action system="true">run_native,permanent,hidden</action>
+    <asset type="qnx/elf" entry="true">sbin/linuxplayer</asset>
+    <invoke-target id="sys.linuxplayer">
+        <invoke-target-type>application</invoke-target-type>
+        <filter>
+            <action>bb.action.OPEN</action>
+            <mime-type>*</mime-type>
+            <property var="uris" value="linuxplayer:"/>
+        </filter>
+    </invoke-target>
+</qnx>

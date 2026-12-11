@@ -12,12 +12,23 @@ GitHub; the phone A11 runtime was removed.
   - `Makefile` with `CONFIG_QNX`.
 - `linuxview.c` — native QNX Screen window; maps `/dev/shmem/linuxfb` and
   posts it. Current prototype is a 1440x1440 WM-context overlay.
+- `linuxstore.c` — visible BB10 Store card; writes `start-player` and forwards
+  touch taps to the VM.
+- `linuxapp.c` — generic visible BB10 launcher card; reads `share/app.conf`,
+  requests the app launch, renders the VM frame, forwards taps.
 - `screencap.c` — WM-context display capture to PPM.
-- `installer.tk` — Tk App Store UI (Install/Launch).
-- `apps.tcl` — app catalog with package names/files, sizes and dependencies.
-- `startx.sh` — start Xorg on `/dev/fb0` (do not add `-s 0`; that variant
-  exited on this build).
-- `startui.sh` — start the App Store on `DISPLAY=:0`.
+- `installer.tk` — real catalog UI inside the VM (categories/search/details,
+  install from the offline cache).
+- `apps.tcl`, `store-catalog.json` — generated from the real Alpine 3.20
+  riscv64 index.
+- `build_catalog.py` — curated 51-app catalog + dependency closures.
+- `build_launchers.py`, `build_bar.py` — generate one visible launcher `.bar`
+  per installed app (letter icon, unique IDs, `share/app.conf`).
+- `launcherd.sh` — root-side watcher: installs launcher BARs via the stock
+  installer and starts the silent player from `/dev/shmem`.
+- `launchd.sh`, `inputd.sh` — guest daemons: launch requested apps and inject
+  taps/keys with XTEST.
+- `startx.sh`, `startui.sh`, `start.sh` — guest Xorg/Store/daemon startup.
 - `xorg.conf` — fbdev Xorg config, 720x720.
 - `apk_repo.py` — resolve/download an Alpine riscv64 package set and build
   `catalog.json` for the UI.
@@ -52,24 +63,50 @@ qnx-gcc -O2 screencap.c -o screencap -lscreen
 - `linuxview` is the current display prototype; the next step is the silent
   player `.bar` joining the Store card's Screen group, instead of a WM overlay.
 
-## Alpha app set
+## Store and drawer model
 
-- X Terminal (`xterm`, 319 KiB)
-- X Eyes (`xeyes`, 11 KiB)
-- X Calculator (`xcalc`, 20 KiB)
-- X Font Selector (`xfontsel`, 20 KiB + `libintl`, 33 KiB)
-- X Message (`xmessage`, 9 KiB)
-- Process Monitor (`htop`, 130 KiB)
+- The VM boots **clean**: runtime, Store, player, Xorg/Tk, fonts. No Linux
+  apps are pre-installed.
+- The Store lists **real Alpine 3.20 riscv64 apps** (currently 51 curated
+  apps with full dependency closures, 569 staged packages). Install downloads
+  from the cache and runs `apk add`.
+- After an app installs, the Store writes `install <pkg>` to
+  `/mnt/launcher.request`. The root watcher installs the generated launcher
+  BAR; the app then appears in the BB10 drawer with its own name/icon.
+- Tapping a launcher opens its card: it writes `launch <pkg> <cmd>` to
+  `app.request`, the guest `launchd.sh` runs the app, and the launcher card
+  renders `/dev/shmem/linuxfb`.
+- The player stays a silent system `.bar`; it owns the VM, framebuffer and
+  lifecycle. Only the Store and installed-app launchers are visible cards.
+- Touch/keyboard: cards write `tap x y`/`key ...` to `input.events`; the guest
+  `inputd.sh` injects them with `xdotool`/XTEST.
+
+## Catalog examples
+
+- Internet: Dillo, Epiphany/WebKit, Claws Mail, Transmission, Remmina.
+- Office: AbiWord, Gnumeric, LibreOffice Writer/Calc, Osmo.
+- Graphics: GIMP, Inkscape, Evince, Xpdf, GPicView.
+- Security: Nmap, tshark, Wireshark, Aircrack-ng, Hydra, John, Nikto.
+- Development: GCC, Python 3, Git, Geany, Vim.
+- Desktop/system: PCManFM, Mousepad, Galculator, tmux, htop, X utilities.
 
 ## Known issues
 
 - Alpine image must be rebuilt cleanly after a mid-write VM kill; always
   `sync` and shut down before killing `temu`. Recipe in
   `notes/linux-player-ui-and-screen-2026-12-11.md`.
-- Xorg currently has no input driver; touch/keyboard forwarding is not wired.
+- The 2 GB app disk currently fails to appear as `/dev/vdb` in the clean
+  `init=/bin/sh` boot (root image still boots); the player/app-disk switch is
+  being fixed. The root image is runtime-only and limited to small test apps.
+- Store-card touch forwarding is implemented in C but still needs a rebuilt
+  Store BAR and a real-touch validation.
+- The player `start-player` path copies the installed player to `/dev/shmem`
+  and runs it; the app-disk mount issue must be fixed before the production VM.
 - `apk` 2.14 on the 4.15 guest kernel does not accept a local directory
   repository; install direct `.apk` files.
-- TinyEMU SLIRP has a QNX host-socket/DNS issue; local installs do not need it.
-- The current player window is a full-screen overlay; the silent player `.bar`
-  plus the Store card are the next work. Per-app drawer cards are optional
-  later, not the current model.
+- TinyEMU SLIRP has a QNX host-socket/DNS issue; current installs use the
+  staged local cache, not live downloads.
+- Tk initialization is slow under emulation (~30-45 s); the production Store
+  should become a native BB10 card.
+- Per-app launcher BARs are generated and installed, but uninstall/update
+  cleanup of the launcher BAR is not wired yet.

@@ -6,10 +6,10 @@ the phone is A11-free; the stock 4.3 player remains untouched.
 ## Product requirements
 
 1. A Linux **App Store** appears in the BB10 app drawer.
-2. Downloading/installing a Linux app installs it into the **Store**, which is
-   the only Linux card in the BB10 app drawer. The player itself is a silent
-   system `.bar`, not a drawer icon. Apps launch inside the Store/player card
-   and update easily.
+2. The VM starts **clean: no Linux apps pre-installed**. The Store downloads
+   an app, installs it on demand, and creates a **BB10 drawer icon** for it.
+   Tapping that icon opens the app like a BB10/Android app. The player itself
+   is a silent system `.bar`, not a drawer icon. Apps update easily.
 3. Support non-Alpine sources/apps as well as Alpine packages.
 4. Later: expand the app catalog; reverse engineer networking/other hardware
    for Kali-class tools where possible.
@@ -19,33 +19,58 @@ the phone is A11-free; the stock 4.3 player remains untouched.
 
 ```text
 BB10 app drawer
-  └─ Linux Store (the only visible Linux card)
-        │  app ID + Store window group (PPS or local socket)
+  ├─ Linux Store (catalog/installer card)
+  └─ one launcher card per installed Linux app (generated BB10 .bar)
+        │  app ID + launch request (9P request file or PPS)
         ▼
 Linux Player (silent system .bar, no drawer icon; like the stock 4.3 player)
-  ├─ joins the Store's Screen group/card and owns the Linux window/input
-  ├─ starts/stops TinyEMU + Alpine
+  ├─ starts/stops TinyEMU + Alpine (one VM, clean base)
   ├─ maps /dev/shmem/linuxfb
-  └─ launches the requested Linux app inside the VM
+  ├─ launches the requested Linux app inside the VM
+  └─ forwards the launcher card's touch/keyboard input to the VM
 ```
 
 ### Drawer model and updates
 
-- The **Store is the only visible Linux card** in the BB10 app drawer.
+- The VM is **clean**: the Store, player, Xorg and runtime only. No Linux
+  apps are pre-installed.
+- The **Store** is a visible BB10 card. It lists real repository apps, downloads
+  packages on demand, installs them into the VM, and reports progress.
+- Every installed app gets a **generated BB10 launcher `.bar`**: unique app ID,
+  name, icon and entry point. This is what puts the app in the BB10 drawer.
 - The **player is a silent system `.bar`**, installed like the stock 4.3
-  player: no drawer icon, started by the Store or a boot service, and it
-  joins the Store's Screen group/card. It does not create its own card.
-- Launching an app from the Store hands the Store card to the player: the
-  player renders the Linux app in that card and routes input; Back returns
-  to the Store UI.
-- App **updates happen inside the Linux VM** (package manager). There are no
-  per-app launcher BARs to rebuild; the Store just updates the package and
-  refreshes its list/icon. App data persists on a separate data image.
-- Uninstalling removes the package and its Store entry; data can be kept or
-  removed separately.
-- Optional later extension: if each Linux app ever needs its own drawer
-  icon, that can be a generated BB10 launcher BAR; it is not the current
-  requirement.
+  player: no drawer icon. It owns the VM, framebuffer and input, and is
+  started by the Store or a boot service.
+- Tapping a launcher card asks the player to launch that app; the card renders
+  the VM framebuffer and forwards touch/keyboard input. Back returns to BB10.
+- App **updates happen inside the VM** (package manager). The launcher BAR
+  stays installed; only name/icon changes regenerate it. App data persists on
+  the app disk.
+- Uninstalling removes the package, its Store entry and its launcher BAR; data
+  can be kept or removed separately.
+
+### BB10 BAR contract (from the stock player)
+
+The stock 4.3 player manifest is the template:
+
+```xml
+<action system="true">_sys_use_consumer_push,run_native,permanent,hidden</action>
+```
+
+- **Silent Linux player `.bar`:** `system="true"` plus
+  `run_native,permanent,hidden`; no drawer icon, no initial window. It is
+  installed/started like the stock player, not shown as a card.
+- **Store `.bar`:** a normal `run_native` app with an icon/name; the catalog
+  and installer card.
+- **Per-app launcher `.bar`:** a normal `run_native` app with a unique app ID,
+  name and icon. Its entry point asks the player to launch the app, then
+  displays the VM framebuffer in its card. It is generated when the Store
+  installs the app and removed when the app is uninstalled.
+- Install through the installer PPS path (`/pps/system/installer/upd/current/`)
+  like the Term49/stock-root install scripts, or the root/`btool` unsigned
+  path for development. The public installer will handle both.
+- The Store/launcher owns the application window group/card; the player
+  renders into it and routes input. The player itself has no card.
 
 ### Package backends
 
@@ -116,9 +141,10 @@ A safe, reversible PC installer released on GitHub:
 
 - **P0 (now):** clean Alpine image, normal BB10 Linux Player app/card,
   input bridge. Gate: install `xcalc`, launch it, close it, reopen.
-- **P1:** silent Linux player `.bar` + Store card + Alpine install/update.
-  Gate: open Store -> install an app -> launch it in the Store card -> Back ->
-  update it -> data preserved.
+- **P1:** clean VM + Store download/install + silent player `.bar` + generated
+  per-app launcher `.bar`. Gate: open Store -> download/install an app -> its
+  drawer icon appears -> tap it -> app opens -> Back -> update it -> data
+  preserved -> uninstall removes the icon.
 - **P2:** portable bundles + Debian riscv64 compat rootfs; non-Alpine apps.
   Gate: install one riscv64 `.deb`/portable app, drawer icon, launch.
 - **P3:** hardware research: network bridge, PCAP, USB/BT/modem gates,

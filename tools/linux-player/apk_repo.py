@@ -67,11 +67,12 @@ def ver_key(v):
 def dep_name(tok):
     if tok.startswith("!"):
         return None
+    end = len(tok)
     for sep in ("=", ">", "<", "~"):
         i = tok.find(sep)
-        if i >= 0:
-            return tok[:i]
-    return tok
+        if 0 <= i < end:
+            end = i
+    return tok[:end]
 
 def resolve(packages, wanted):
     by_name = {}

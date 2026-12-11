@@ -1,17 +1,43 @@
-# Passport Linux App Store - Tk UI for the Linux player.
-# Runs under X on the guest; installs from /opt/apk (local, offline).
+# Passport Linux Store - Tk UI for the Linux player.
+# Real Alpine 3.20 riscv64 catalog; installs from the offline /mnt/apk cache.
 
 package require Tk
+font create TitleFont -family "DejaVu Sans" -size 18 -weight bold
+font create NameFont  -family "DejaVu Sans" -size 11 -weight bold
+font create BodyFont  -family "DejaVu Sans" -size 9
+font create SmallFont -family "DejaVu Sans" -size 8
+
 source /mnt/apps.tcl
-wm title . "Passport Linux Apps"
-wm geometry . 680x680+20+20
-set statusvar ""
-set rows {}
+
+wm title . "Passport Linux Store"
+wm geometry . 680x640+20+20
+wm minsize . 620 480
+wm protocol . WM_DELETE_WINDOW { exit }
+
+set statusvar "Ready."
+set searchvar ""
+set currentcat "All"
+array set appdata {}
+set catbtns [dict create]
+set apporder {}
+set pkgcount 0
+if {[info exists staged_packages]} { set pkgcount $staged_packages }
+
+foreach app $apps {
+    array set a $app
+    set appdata($a(pkg)) [array get a]
+}
+
+proc bgerror {msg} {
+    catch {
+        set f [open /tmp/ui-error.log a]
+        puts $f "BGERROR: $msg"
+        close $f
+    }
+}
 
 proc pkg_installed {pkg} {
-    if {[catch {open /lib/apk/db/installed r} f]} {
-        return 0
-    }
+    if {[catch {open /lib/apk/db/installed r} f]} { return 0 }
     set data [read $f]
     close $f
     return [expr {[string first "\nP:$pkg\n" "\n$data\n"] >= 0}]
@@ -24,102 +50,209 @@ proc set_status {msg} {
     update idletasks
 }
 
-proc refresh_rows {} {
-    global rows
-    foreach r $rows {
-        array set a $r
-        set ok [pkg_installed $a(pkg)]
-        set name ".row$a(idx).install"
-        if {$ok} {
-            $name configure -text "Installed" -state disabled
-            .row$a(idx).launch configure -state normal
-            .row$a(idx).state configure -text "installed" -fg "#1a7f37"
-        } else {
-            $name configure -text "Install" -state normal
-            .row$a(idx).launch configure -state disabled
-            .row$a(idx).state configure -text "not installed" -fg "#9a6700"
-        }
-    }
+proc selected_pkg {} {
+    global apporder
+    set sel [.list curselection]
+    if {[llength $sel] == 0} { return "" }
+    return [lindex $apporder [lindex $sel 0]]
 }
 
-proc do_install {idx} {
-    global rows
-    array set a [lindex $rows $idx]
-    set files [list "/mnt/apk/$a(file)"]
-    foreach d $a(deps) {
-        lappend files "/mnt/apk/$d"
-    }
-    set cmd "apk add --allow-untrusted [join $files { }]"
-    set_status "Installing $a(name)..."
-    .row$a(idx).install configure -state disabled
-    set chan [open "|$cmd 2>@1" r]
-    fconfigure $chan -blocking 0
-    fileevent $chan readable [list install_read $chan $idx]
-}
-
-proc install_read {chan idx} {
-    global rows
-    if {[gets $chan line] >= 0} {
-        set_status $line
+proc update_details {} {
+    global appdata
+    set pkg [selected_pkg]
+    if {$pkg eq ""} {
+        .details.name configure -text "Select an app"
+        .details.desc configure -text "Install it, then launch it inside the player."
+        .details.meta configure -text ""
+        .actions.install configure -state disabled -text "Install"
+        .actions.launch configure -state disabled
         return
     }
-    if {[eof $chan]} {
-        close $chan
-        array set a [lindex $rows $idx]
-        set_status "Done: $a(name)"
-        refresh_rows
+    array set a $appdata($pkg)
+    .details.name configure -text "$a(name)   v$a(version)"
+    .details.desc configure -text $a(desc)
+    .details.meta configure -text "$a(category)  |  $a(size) download  |  $a(installed) installed"
+    set inst [pkg_installed $pkg]
+    if {$inst} {
+        .actions.install configure -state disabled -text "Installed"
+        .actions.launch configure -state normal
+    } else {
+        .actions.install configure -state normal -text "Install"
+        .actions.launch configure -state disabled
     }
 }
 
-proc do_launch {idx} {
-    global rows
-    array set a [lindex $rows $idx]
+proc set_cat {cat} {
+    global currentcat catbtns
+    set currentcat $cat
+    dict for {c b} $catbtns {
+        if {$c eq $cat} {
+            $b configure -relief sunken -bg "#3b4656" -fg "#ffffff"
+        } else {
+            $b configure -relief raised -bg "#e7ebf1" -fg "#20242c"
+        }
+    }
+    apply_filter
+}
+
+proc apply_filter {{select ""}} {
+    global appdata currentcat apporder pkgcount
+    set q [string tolower [string trim $::searchvar]]
+    .list delete 0 end
+    set apporder {}
+    foreach pkg [lsort [array names appdata]] {
+        array set a $appdata($pkg)
+        if {$currentcat ne "All" && $a(category) ne $currentcat} { continue }
+        if {$q ne "" && [string first $q [string tolower "$a(name) $a(pkg) $a(category) $a(desc)"]] < 0} { continue }
+        set inst [pkg_installed $pkg]
+        set mark [expr {$inst ? "*" : " "}]
+        lappend apporder $pkg
+        .list insert end "$mark $a(name)   -   $a(category)   -   $a(size)"
+        if {$inst} { .list itemconfigure end -foreground "#1a7f37" }
+    }
+    if {$select ne ""} {
+        set i [lsearch $apporder $select]
+        if {$i >= 0} {
+            .list selection set $i
+            .list see $i
+        }
+    }
+    set n [llength $apporder]
+    set_status "$n apps shown. $pkgcount Alpine packages staged."
+    update_details
+}
+
+proc refresh_rows {{select ""}} {
+    apply_filter $select
+}
+
+proc do_install {} {
+    global appdata
+    set pkg [selected_pkg]
+    if {$pkg eq ""} { return }
+    array set a $appdata($pkg)
+    set files [list "/mnt/apk/$a(file)"]
+    foreach d $a(deps) { lappend files "/mnt/apk/$d" }
+    set cmd [concat [list apk add --allow-untrusted] $files]
+    set_status "Installing $a(name)  ($a(size) download)..."
+    .actions.install configure -state disabled -text "Installing"
+    if {[catch {open "|$cmd 2>@1" r} chan]} {
+        set_status "Cannot start apk: $chan"
+        refresh_rows $pkg
+        return
+    }
+    fconfigure $chan -blocking 0
+    fileevent $chan readable [list install_read $chan $pkg]
+}
+
+proc install_read {chan pkg} {
+    global appdata
+    if {[gets $chan line] >= 0} { return }
+    if {[eof $chan]} {
+        set rc [catch {close $chan} err]
+        array set a $appdata($pkg)
+        if {$rc} {
+            set_status "Install failed: $a(name) - $err"
+        } else {
+            catch {
+                set lf [open /mnt/launcher.request a]
+                puts $lf "install $pkg"
+                close $lf
+            }
+            set_status "Installed $a(name). Drawer icon requested."
+        }
+        refresh_rows $pkg
+    }
+}
+
+proc do_launch {} {
+    global appdata
+    set pkg [selected_pkg]
+    if {$pkg eq ""} { return }
+    array set a $appdata($pkg)
+    if {![pkg_installed $pkg]} { return }
     set cmd "DISPLAY=:0 $a(cmd) >/dev/null 2>&1 &"
     catch {exec sh -c $cmd}
-    set_status "Launched $a(name)"
+    set_status "Launched $a(name). Close its window to return to the Store."
 }
 
-# header
-frame .hdr -bg "#20242c" -height 74
+# ---------- header ----------
+frame .hdr -bg "#20242c" -height 78
 pack .hdr -side top -fill x
-label .hdr.title -text "Passport Linux Apps" -bg "#20242c" -fg "#ffffff" \
-    -font {10x20}
-label .hdr.sub -text "Offline app catalog  |  Alpine riscv64  |  local packages" \
-    -bg "#20242c" -fg "#aab4c3" -font {6x13}
-place .hdr.title -x 20 -y 12
-place .hdr.sub -x 22 -y 44
+label .hdr.title -text "Passport Linux Store" -bg "#20242c" -fg "#ffffff" \
+    -font TitleFont
+label .hdr.sub -text "[llength $apps] real Alpine 3.20 riscv64 apps  |  $pkgcount packages staged  |  offline cache" \
+    -bg "#20242c" -fg "#aab4c3" -font BodyFont
+place .hdr.title -x 20 -y 10
+place .hdr.sub -x 22 -y 46
 
-# list
-set body [frame .body -bg "#f2f4f7"]
-pack $body -side top -fill both -expand 1 -padx 10 -pady 8
-
-set idx 0
-foreach app $apps {
-    set r [frame .row$idx -bg "#ffffff" -bd 1 -relief solid -padx 10 -pady 8]
-    pack $r -side top -fill x -pady 4
-    array set a $app
-    lappend rows [list idx $idx name $a(name) pkg $a(pkg) file $a(file) cmd $a(cmd) desc $a(desc) size $a(size) deps $a(deps)]
-
-    label $r.name -text $a(name) -bg "#ffffff" -font {8x13} -anchor w
-    label $r.desc -text $a(desc) -bg "#ffffff" -fg "#555b66" -font {6x13} -anchor w
-    label $r.size -text "$a(size) download" -bg "#ffffff" -fg "#555b66" -font {6x13} -anchor w
-    label $r.state -text "checking" -bg "#ffffff" -fg "#9a6700" -font {6x13} -anchor e
-    button $r.install -text "Install" -width 9 -font {6x13} -command [list do_install $idx]
-    button $r.launch -text "Launch" -width 9 -font {6x13} -state disabled -command [list do_launch $idx]
-    grid $r.name -row 0 -column 0 -sticky w
-    grid $r.state -row 0 -column 1 -sticky e
-    grid $r.desc -row 1 -column 0 -columnspan 2 -sticky w
-    grid $r.size -row 2 -column 0 -sticky w
-    grid $r.install -row 2 -column 1 -sticky e
-    grid $r.launch -row 2 -column 2 -sticky e -padx {6 0}
-    incr idx
+# ---------- categories ----------
+set cats [frame .cats -bg "#dfe4ea" -padx 8 -pady 4]
+pack $cats -side top -fill x
+set ci 0
+foreach cat $categories {
+    set b [button $cats.b$ci -text $cat -font SmallFont -padx 6 -pady 2 \
+        -bg "#e7ebf1" -fg "#20242c" -relief raised -bd 1 \
+        -command [list set_cat $cat]]
+    grid $b -row [expr {$ci / 5}] -column [expr {$ci % 5}] -sticky ew -padx 2 -pady 2
+    dict set catbtns $cat $b
+    incr ci
 }
+for {set c 0} {$c < 5} {incr c} { grid columnconfigure $cats $c -weight 1 }
 
-# footer
-frame .foot -bg "#20242c" -height 46
+# ---------- search ----------
+set sf [frame .sf -bg "#dfe4ea" -padx 8 -pady 0]
+pack $sf -side top -fill x
+label $sf.l -text "Search:" -bg "#dfe4ea" -fg "#20242c" -font BodyFont
+entry $sf.e -textvariable searchvar -font BodyFont -bd 1 -relief solid
+grid $sf.l -row 0 -column 0 -sticky w
+grid $sf.e -row 0 -column 1 -sticky ew -padx {6 0}
+grid columnconfigure $sf 1 -weight 1
+bind $sf.e <KeyRelease> { apply_filter }
+bind $sf.e <Return> { apply_filter }
+
+# ---------- app list ----------
+set lf [frame .lf -bg "#f2f4f7"]
+pack $lf -side top -fill both -expand 1 -padx 10 -pady 6
+scrollbar $lf.sb -orient vertical -command ".list yview"
+listbox .list -font BodyFont -selectmode browse -activestyle none \
+    -bg "#ffffff" -fg "#20242c" -bd 1 -relief solid \
+    -yscrollcommand "$lf.sb set"
+pack $lf.sb -side right -fill y
+pack .list -side left -fill both -expand 1
+bind .list <<ListboxSelect>> { update_details }
+bind .list <Double-1> { do_launch }
+
+# ---------- details ----------
+frame .details -bg "#ffffff" -bd 1 -relief solid -padx 10 -pady 6
+pack .details -side top -fill x -padx 10 -pady {0 4}
+label .details.name -text "Select an app" -bg "#ffffff" -font NameFont -anchor w
+label .details.desc -text "Install it, then launch it inside the player." \
+    -bg "#ffffff" -fg "#555b66" -font BodyFont -anchor w
+label .details.meta -text "" -bg "#ffffff" -fg "#6b7280" -font SmallFont -anchor w
+pack .details.name -fill x
+pack .details.desc -fill x
+pack .details.meta -fill x
+
+# ---------- actions ----------
+frame .actions -bg "#f2f4f7"
+pack .actions -side top -fill x -padx 10 -pady {0 6}
+button .actions.install -text "Install" -width 12 -font BodyFont \
+    -state disabled -command do_install
+button .actions.launch -text "Launch" -width 12 -font BodyFont \
+    -state disabled -command do_launch
+button .actions.refresh -text "Refresh" -width 10 -font BodyFont \
+    -command { refresh_rows }
+pack .actions.install -side left
+pack .actions.launch -side left -padx {8 0}
+pack .actions.refresh -side right
+
+# ---------- footer ----------
+frame .foot -bg "#20242c" -height 44
 pack .foot -side bottom -fill x
-label .foot.status -text "Ready." -bg "#20242c" -fg "#d7dee8" -font {6x13} -anchor w
-place .foot.status -x 16 -y 13
-update
-refresh_rows
-set_status "Ready. Packages are installed from the local repository."
+label .foot.status -textvariable statusvar -bg "#20242c" -fg "#d7dee8" \
+    -font BodyFont -anchor w
+place .foot.status -x 16 -y 12
+
+apply_filter
+set_status "Ready. $pkgcount real Alpine packages are staged offline."

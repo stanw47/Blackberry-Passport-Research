@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<qnx xmlns="http://www.qnx.com/schemas/application/1.0">
+    <id>com.linuxplayer.store</id>
+    <name>Linux Store</name>
+    <publisher>Linux Player Research</publisher>
+    <packageId>gYABgLINUXSTORE000000000-ns</packageId>
+    <authorId>gYAAgLINUXSTOREauthor0000000</authorId>
+    <platformArchitecture>armle-v7</platformArchitecture>
+    <versionNumber>1.0.0.3</versionNumber>
+    <buildId>1</buildId>
+    <icon><image>icon.png</image></icon>
+    <action>access_shared</action>
+    <action system="true">run_native</action>
+    <asset type="qnx/elf" entry="true">sbin/linuxstore</asset>
+    <invoke-target id="com.linuxplayer.store">
+        <invoke-target-type>application</invoke-target-type>
+        <filter>
+            <action>bb.action.OPEN</action>
+            <mime-type>*</mime-type>
+            <property var="uris" value="linuxstore:"/>
+        </filter>
+    </invoke-target>
+</qnx>
