@@ -49,8 +49,8 @@ qnx-gcc -O2 screencap.c -o screencap -lscreen
 - The guest mounts the phone share at `/mnt` (9P) and installs packages from
   `/mnt/apk` with `apk add --allow-untrusted <files>`.
 - The App Store UI is Tk; the framebuffer is `/dev/shmem/linuxfb`.
-- `linuxview` is the current display prototype; the next step is a normal
-  BB10 application window/card instead of a WM overlay.
+- `linuxview` is the current display prototype; the next step is the silent
+  player `.bar` joining the Store card's Screen group, instead of a WM overlay.
 
 ## Alpha app set
 
@@ -70,5 +70,6 @@ qnx-gcc -O2 screencap.c -o screencap -lscreen
 - `apk` 2.14 on the 4.15 guest kernel does not accept a local directory
   repository; install direct `.apk` files.
 - TinyEMU SLIRP has a QNX host-socket/DNS issue; local installs do not need it.
-- The current player window is a full-screen overlay; a normal BB10 card and
-  per-app cards are the next work.
+- The current player window is a full-screen overlay; the silent player `.bar`
+  plus the Store card are the next work. Per-app drawer cards are optional
+  later, not the current model.
