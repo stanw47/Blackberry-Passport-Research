@@ -1,0 +1,125 @@
+# Passport Linux App Store - Tk UI for the Linux player.
+# Runs under X on the guest; installs from /opt/apk (local, offline).
+
+package require Tk
+source /mnt/apps.tcl
+wm title . "Passport Linux Apps"
+wm geometry . 680x680+20+20
+set statusvar ""
+set rows {}
+
+proc pkg_installed {pkg} {
+    if {[catch {open /lib/apk/db/installed r} f]} {
+        return 0
+    }
+    set data [read $f]
+    close $f
+    return [expr {[string first "\nP:$pkg\n" "\n$data\n"] >= 0}]
+}
+
+proc set_status {msg} {
+    global statusvar
+    set statusvar $msg
+    .foot.status configure -text $msg
+    update idletasks
+}
+
+proc refresh_rows {} {
+    global rows
+    foreach r $rows {
+        array set a $r
+        set ok [pkg_installed $a(pkg)]
+        set name ".row$a(idx).install"
+        if {$ok} {
+            $name configure -text "Installed" -state disabled
+            .row$a(idx).launch configure -state normal
+            .row$a(idx).state configure -text "installed" -fg "#1a7f37"
+        } else {
+            $name configure -text "Install" -state normal
+            .row$a(idx).launch configure -state disabled
+            .row$a(idx).state configure -text "not installed" -fg "#9a6700"
+        }
+    }
+}
+
+proc do_install {idx} {
+    global rows
+    array set a [lindex $rows $idx]
+    set files [list "/mnt/apk/$a(file)"]
+    foreach d $a(deps) {
+        lappend files "/mnt/apk/$d"
+    }
+    set cmd "apk add --allow-untrusted [join $files { }]"
+    set_status "Installing $a(name)..."
+    .row$a(idx).install configure -state disabled
+    set chan [open "|$cmd 2>@1" r]
+    fconfigure $chan -blocking 0
+    fileevent $chan readable [list install_read $chan $idx]
+}
+
+proc install_read {chan idx} {
+    global rows
+    if {[gets $chan line] >= 0} {
+        set_status $line
+        return
+    }
+    if {[eof $chan]} {
+        close $chan
+        array set a [lindex $rows $idx]
+        set_status "Done: $a(name)"
+        refresh_rows
+    }
+}
+
+proc do_launch {idx} {
+    global rows
+    array set a [lindex $rows $idx]
+    set cmd "DISPLAY=:0 $a(cmd) >/dev/null 2>&1 &"
+    catch {exec sh -c $cmd}
+    set_status "Launched $a(name)"
+}
+
+# header
+frame .hdr -bg "#20242c" -height 74
+pack .hdr -side top -fill x
+label .hdr.title -text "Passport Linux Apps" -bg "#20242c" -fg "#ffffff" \
+    -font {10x20}
+label .hdr.sub -text "Offline app catalog  |  Alpine riscv64  |  local packages" \
+    -bg "#20242c" -fg "#aab4c3" -font {6x13}
+place .hdr.title -x 20 -y 12
+place .hdr.sub -x 22 -y 44
+
+# list
+set body [frame .body -bg "#f2f4f7"]
+pack $body -side top -fill both -expand 1 -padx 10 -pady 8
+
+set idx 0
+foreach app $apps {
+    set r [frame .row$idx -bg "#ffffff" -bd 1 -relief solid -padx 10 -pady 8]
+    pack $r -side top -fill x -pady 4
+    array set a $app
+    lappend rows [list idx $idx name $a(name) pkg $a(pkg) file $a(file) cmd $a(cmd) desc $a(desc) size $a(size) deps $a(deps)]
+
+    label $r.name -text $a(name) -bg "#ffffff" -font {8x13} -anchor w
+    label $r.desc -text $a(desc) -bg "#ffffff" -fg "#555b66" -font {6x13} -anchor w
+    label $r.size -text "$a(size) download" -bg "#ffffff" -fg "#555b66" -font {6x13} -anchor w
+    label $r.state -text "checking" -bg "#ffffff" -fg "#9a6700" -font {6x13} -anchor e
+    button $r.install -text "Install" -width 9 -font {6x13} -command [list do_install $idx]
+    button $r.launch -text "Launch" -width 9 -font {6x13} -state disabled -command [list do_launch $idx]
+    grid $r.name -row 0 -column 0 -sticky w
+    grid $r.state -row 0 -column 1 -sticky e
+    grid $r.desc -row 1 -column 0 -columnspan 2 -sticky w
+    grid $r.size -row 2 -column 0 -sticky w
+    grid $r.install -row 2 -column 1 -sticky e
+    grid $r.launch -row 2 -column 2 -sticky e -padx {6 0}
+    incr idx
+}
+
+# footer
+frame .foot -bg "#20242c" -height 46
+pack .foot -side bottom -fill x
+label .foot.status -text "Ready." -bg "#20242c" -fg "#d7dee8" -font {6x13} -anchor w
+place .foot.status -x 16 -y 13
+update
+refresh_rows
+set_status "Ready. Packages are installed from the local repository."
