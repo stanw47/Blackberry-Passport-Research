@@ -18,34 +18,37 @@ A real Linux player on the Passport:
 
 ## Current state
 
-- Real Linux boot: Alpine 3.20.10 riscv64, Xorg fbdev, Tk.
-- Native Screen proof: `linuxview` posts `/dev/shmem/linuxfb` to a 1440x1440
-  QNX Screen window. Screenshot: `C:\bb\src\linux-player\shot-after5.png`.
-- Real Store catalog generated from the Alpine 3.20 riscv64 index:
-  **51 curated apps / 569 packages / 675 MiB**, with category/search/details
-  UI and on-demand install from the offline cache.
-- The Store UI is currently Tk inside the VM (prototype). The BB10 Store card
-  and per-app launcher cards are the production surface.
-- The Linux player sources/scripts are in `tools/linux-player`; TinyEMU
-  source is in `tools/linux-player/tinyemu`.
-- Current VM base still has a few demo X apps; they are being removed so the
-  image is runtime-only. Launcher BAR generation and input are next.
+- Real Linux boot: Alpine 3.20.10 riscv64, Xorg fbdev, Tk, 384 MB guest.
+- **Silent player `.bar`** runs the VM from the 2 GB app disk (`/dev/vdb`
+  mounted at `/usr`); OS image is runtime-only, apps live on the app disk.
+- **Real Store catalog**: 51 curated Alpine apps / 569 packages / 675 MiB,
+  with category/search/details and on-demand install from the offline cache.
+- **Generated per-app launcher `.bar`s**: unique BB10 app ID/name/icon. Store
+  install requested the launcher and the watcher installed it. X Eyes proof
+  (`com.linuxplayer.app.xeyes...`); the xcalc launcher card is running from the
+  drawer and launched `xcalc`; xeyes launched via the same request.
+- **Touch** works: Store/launcher card -> `input.events` -> guest
+  `xdotool`/XTEST; category, row, details and Install were driven.
+- **Boot**: watcher added to the 4.3 root addon
+  `/var/addons/passport/init/start.sh` (backup
+  `/var/rootdata/passport_start.sh.bak-linux`); player runs as root from
+  `/var/rootdata/linuxplayer` after `pathtrust "!..."` (the 4.3 method).
+- Sources/scripts are in `tools/linux-player`; TinyEMU source in
+  `tools/linux-player/tinyemu`. Stock 4.3 remains untouched.
 
 ## Next steps
 
-1. Clean the image: remove the demo X apps, keep only Xorg/Tk/fonts/runtime.
-2. Generate **per-app launcher BARs** (visible drawer icon, unique app ID,
-   name/icon, launch request) and install one when the Store installs the app.
-3. Store flow: download/install -> create launcher -> drawer icon -> tap ->
-   player launches the app in the launcher card.
-4. Input: Store/launcher touch -> 9P input file -> `xdotool`/XTEST in the
-   guest (already proven with the category buttons), then keyboard.
-5. Small root-side launcher watcher (part of the public installer) to submit
-   launcher BARs through the installer PPS path.
-6. Lifecycle: one Linux app at a time, 384 MB guest, clean shutdown/sync.
-7. Later: non-Alpine apps, online downloads, security/Kali tools, hardware.
-8. Use the stock 4.3 window/group contract in `analysis/stock-player` as
-   reference — not A11.
+1. **Live download-on-demand** (host-side downloader or shipped cache), with
+   update/uninstall/rollback and launcher-BAR cleanup.
+2. **Reboot validation** of the 4.3 addon watcher -> Store -> player start;
+   the phone has not been rebooted yet.
+3. **Native Store card** to replace the slow Tk UI; extract real package icons
+   and app metadata for the drawer launchers.
+4. Non-Alpine backends (portable bundles, Debian riscv64 compat), security/
+   Kali tools, hardware research.
+5. Lifecycle: one app at a time, app-disk budget, clean sync/poweroff.
+6. Keep using the stock 4.3 root/pathtrust and window/group contracts in
+   `analysis/stock-player` as reference — not A11.
 
 ## Rules
 

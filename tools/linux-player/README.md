@@ -81,6 +81,23 @@ qnx-gcc -O2 screencap.c -o screencap -lscreen
 - Touch/keyboard: cards write `tap x y`/`key ...` to `input.events`; the guest
   `inputd.sh` injects them with `xdotool`/XTEST.
 
+## Proven on the Passport (2026-12-12)
+
+- The silent player `.bar` runs the guest from the 2 GB app disk (`/dev/vdb`
+  mounted at `/usr`); the app disk holds the runtime + installed apps only.
+- The real Store UI is visible and interactive; 51 real Alpine apps.
+- Store install -> generated launcher BAR -> BB10 drawer icon:
+  **X Eyes** installed, and
+  `/apps/com.linuxplayer.app.xeyes.gYABgL000050000000000000.ns` appeared.
+- Drawer launcher -> app: the **xcalc** launcher card is running and the guest
+  runs `xcalc`; the same request path launched **xeyes**.
+- Touch: Store card writes `tap x y`; guest `inputd.sh` injects with
+  `xdotool`/XTEST; category, row, details and Install were driven successfully.
+- Boot: the watcher is added to the 4.3 root addon
+  `/var/addons/passport/init/start.sh` (backup
+  `/var/rootdata/passport_start.sh.bak-linux`). The player runs as root from
+  `/var/rootdata/linuxplayer` after `pathtrust "!..."` (the 4.3 method).
+
 ## Catalog examples
 
 - Internet: Dillo, Epiphany/WebKit, Claws Mail, Transmission, Remmina.
@@ -95,18 +112,17 @@ qnx-gcc -O2 screencap.c -o screencap -lscreen
 - Alpine image must be rebuilt cleanly after a mid-write VM kill; always
   `sync` and shut down before killing `temu`. Recipe in
   `notes/linux-player-ui-and-screen-2026-12-11.md`.
-- The 2 GB app disk currently fails to appear as `/dev/vdb` in the clean
-  `init=/bin/sh` boot (root image still boots); the player/app-disk switch is
-  being fixed. The root image is runtime-only and limited to small test apps.
-- Store-card touch forwarding is implemented in C but still needs a rebuilt
-  Store BAR and a real-touch validation.
-- The player `start-player` path copies the installed player to `/dev/shmem`
-  and runs it; the app-disk mount issue must be fixed before the production VM.
-- `apk` 2.14 on the 4.15 guest kernel does not accept a local directory
-  repository; install direct `.apk` files.
-- TinyEMU SLIRP has a QNX host-socket/DNS issue; current installs use the
-  staged local cache, not live downloads.
+- Live **download-on-demand** is not wired yet; the Store installs from the
+  staged 675 MiB local Alpine cache. Guest SLIRP is still unresolved, so the
+  next step is a host-side downloader or a shipped cache.
+- **Uninstall/update** cleanup of the generated launcher BAR and the VM package
+  is not wired yet.
+- The boot watcher is installed in the 4.3 root addon but has **not been
+  reboot-tested** (the phone has not been rebooted).
 - Tk initialization is slow under emulation (~30-45 s); the production Store
   should become a native BB10 card.
-- Per-app launcher BARs are generated and installed, but uninstall/update
-  cleanup of the launcher BAR is not wired yet.
+- `apk` 2.14 on the 4.15 guest kernel does not accept a local directory
+  repository; install direct `.apk` files.
+- The app disk is 2 GB; the full 51-app catalog (1.78 GiB installed) nearly
+  fills it. A larger data disk or per-app install budget is needed before
+  shipping the full catalog.

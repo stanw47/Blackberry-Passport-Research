@@ -51,8 +51,8 @@ proc set_status {msg} {
 }
 
 proc selected_pkg {} {
-    global apporder
-    set sel [.list curselection]
+    global apporder lb
+    set sel [$lb curselection]
     if {[llength $sel] == 0} { return "" }
     return [lindex $apporder [lindex $sel 0]]
 }
@@ -96,9 +96,9 @@ proc set_cat {cat} {
 }
 
 proc apply_filter {{select ""}} {
-    global appdata currentcat apporder pkgcount
+    global appdata currentcat apporder pkgcount lb
     set q [string tolower [string trim $::searchvar]]
-    .list delete 0 end
+    $lb delete 0 end
     set apporder {}
     foreach pkg [lsort [array names appdata]] {
         array set a $appdata($pkg)
@@ -107,14 +107,14 @@ proc apply_filter {{select ""}} {
         set inst [pkg_installed $pkg]
         set mark [expr {$inst ? "*" : " "}]
         lappend apporder $pkg
-        .list insert end "$mark $a(name)   -   $a(category)   -   $a(size)"
-        if {$inst} { .list itemconfigure end -foreground "#1a7f37" }
+        $lb insert end "$mark $a(name)   -   $a(category)   -   $a(size)"
+        if {$inst} { $lb itemconfigure end -foreground "#1a7f37" }
     }
     if {$select ne ""} {
         set i [lsearch $apporder $select]
         if {$i >= 0} {
-            .list selection set $i
-            .list see $i
+            $lb selection set $i
+            $lb see $i
         }
     }
     set n [llength $apporder]
@@ -214,14 +214,15 @@ bind $sf.e <Return> { apply_filter }
 # ---------- app list ----------
 set lf [frame .lf -bg "#f2f4f7"]
 pack $lf -side top -fill both -expand 1 -padx 10 -pady 6
-scrollbar $lf.sb -orient vertical -command ".list yview"
-listbox .list -font BodyFont -selectmode browse -activestyle none \
+set lb $lf.list
+scrollbar $lf.sb -orient vertical -command "$lb yview"
+listbox $lb -font BodyFont -selectmode browse -activestyle none \
     -bg "#ffffff" -fg "#20242c" -bd 1 -relief solid \
     -yscrollcommand "$lf.sb set"
 pack $lf.sb -side right -fill y
-pack .list -side left -fill both -expand 1
-bind .list <<ListboxSelect>> { update_details }
-bind .list <Double-1> { do_launch }
+pack $lb -side left -fill both -expand 1
+bind $lb <<ListboxSelect>> { update_details }
+bind $lb <Double-1> { do_launch }
 
 # ---------- details ----------
 frame .details -bg "#ffffff" -bd 1 -relief solid -padx 10 -pady 6

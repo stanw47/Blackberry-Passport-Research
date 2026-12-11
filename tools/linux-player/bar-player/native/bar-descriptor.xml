@@ -6,7 +6,7 @@
     <packageId>gYABgLINUXPLAYER00000000-ns</packageId>
     <authorId>gYAAgLINUXPLAYERauthor000000</authorId>
     <platformArchitecture>armle-v7</platformArchitecture>
-    <versionNumber>1.0.0.2</versionNumber>
+    <versionNumber>1.0.0.3</versionNumber>
     <buildId>1</buildId>
     <icon><image>icon.png</image></icon>
     <action>access_shared</action>

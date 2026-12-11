@@ -49,6 +49,22 @@ Linux Player (silent system .bar, no drawer icon; like the stock 4.3 player)
 - Uninstalling removes the package, its Store entry and its launcher BAR; data
   can be kept or removed separately.
 
+### Status 2026-12-12 (proven)
+
+- Store catalog: 51 real Alpine apps / 569 staged packages; real metadata.
+- Silent player `.bar` + 2 GB app disk; `/dev/vdb` mounts at `/usr`; Xorg/Tk
+  Store UI live; the OS image is runtime-only.
+- Store install -> generated launcher BAR -> drawer icon: **X Eyes** installed
+  and `com.linuxplayer.app.xeyes...` appeared.
+- Drawer launcher -> app: **xcalc** launcher card running and `xcalc` launched;
+  **xeyes** launched through the same `app.request` path.
+- Touch: 9P `input.events` -> guest `xdotool`/XTEST drove category, row,
+  details and Install.
+- Boot: watcher added to the 4.3 root addon; player runs as root from
+  `/var/rootdata/linuxplayer` after `pathtrust "!..."`.
+- Not yet: live download-on-demand, uninstall/update cleanup, reboot test,
+  native Store card, non-Alpine backends, app-disk budget.
+
 ### BB10 BAR contract (from the stock player)
 
 The stock 4.3 player manifest is the template:

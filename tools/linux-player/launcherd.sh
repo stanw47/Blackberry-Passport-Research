@@ -24,12 +24,15 @@ tail -f "$REQ" | while read line; do
                 continue
             fi
         fi
-        rm -rf /dev/shmem/player
-        mkdir -p /dev/shmem/player
-        cp -R /apps/sys.linuxplayer.*/native/sbin /dev/shmem/player/ 2>/dev/null
-        cp -R /apps/sys.linuxplayer.*/native/share /dev/shmem/player/ 2>/dev/null
-        chmod +x /dev/shmem/player/sbin/linuxplayer /dev/shmem/player/sbin/temu 2>/dev/null
-        /dev/shmem/player/sbin/linuxplayer > /dev/shmem/player-stdout.log 2>&1 &
+        R=/var/rootdata/linuxplayer
+        rm -rf "$R"
+        mkdir -p "$R"
+        cp -R /apps/sys.linuxplayer.*/native/sbin "$R/" 2>/dev/null
+        cp -R /apps/sys.linuxplayer.*/native/share "$R/" 2>/dev/null
+        chmod +x "$R/sbin/linuxplayer" "$R/sbin/temu" 2>/dev/null
+        /proc/boot/pathtrust "!$R/sbin/linuxplayer" >/dev/null 2>&1
+        /proc/boot/pathtrust "!$R/sbin/temu" >/dev/null 2>&1
+        "$R/sbin/linuxplayer" > "$R/stdout.log" 2>&1 &
         echo "ok start-player" >> "$STATUS"
         continue
     fi
