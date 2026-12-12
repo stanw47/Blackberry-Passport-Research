@@ -72,7 +72,7 @@ while true; do
                 sh -c "DISPLAY=:0 $cmd </dev/null >/tmp/app.log 2>&1 & echo \$! > /tmp/current-app.pid"
             fi
             (
-                sleep 2
+                sleep 1
                 n=0
                 while [ $n -lt 300 ]; do
                     wid=$(timeout 3 xdotool search --onlyvisible --name '.' 2>/dev/null | tail -n 1)

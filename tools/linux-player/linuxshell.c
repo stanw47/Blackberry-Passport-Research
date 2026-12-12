@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +32,8 @@
 #define FB_PATH "/dev/shmem/linuxfb"
 #define SHELL_DIR "/accounts/1000/shared/misc/linux-player/linux-share/shells"
 #define LAUNCHER_REQ "/accounts/1000/shared/misc/linux-player/linux-share/launcher.request"
+#define GUEST_CMD "/accounts/1000/shared/misc/linux-player/linux-share/guest.cmd"
+#define APP_CMD "/accounts/1000/shared/misc/linux-player/linux-share/app.cmd"
 #define LOG_PATH "/accounts/1000/shared/misc/linux-player/linux-share/app-card.log"
 
 typedef struct {
@@ -51,6 +54,15 @@ static uint8_t *fb_map;
 static size_t fb_size;
 static FBHeader *fb_hdr;
 static uint32_t last_fb_seq;
+static int settle_seq = -1;
+static int settle_ticks;
+static int force_post;
+static int fb_ready;
+static screen_event_t shell_ev;
+static screen_session_t ptr_sess;
+static screen_session_t kbd_sess;
+static int last_ptr_x = -1, last_ptr_y = -1;
+static int last_buttons;
 
 static void conf_log(const char *msg, const char *argv0, const char *cfg)
 {
@@ -187,6 +199,114 @@ static int make_group(screen_window_t win)
     return -1;
 }
 
+static int read_guest_app(char *app, int len)
+{
+    FILE *f;
+    char line[256];
+
+    app[0] = 0;
+    f = fopen(APP_CMD, "r");
+    if (!f)
+        return 0;
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (!strncmp(line, "app=", 4)) {
+            snprintf(app, len, "%s", line + 4);
+            break;
+        }
+    }
+    fclose(f);
+    return app[0] != 0;
+}
+
+static void append_guest(const char *fmt, ...)
+{
+    char b[256];
+    va_list ap;
+    int fd, n;
+
+    va_start(ap, fmt);
+    n = vsnprintf(b, sizeof(b), fmt, ap);
+    va_end(ap);
+    if (n <= 0)
+        return;
+    fd = open(GUEST_CMD, O_WRONLY | O_CREAT | O_APPEND, 0666);
+    if (fd >= 0) {
+        write(fd, b, (size_t)n);
+        close(fd);
+    }
+}
+
+static int shell_session(screen_context_t ctx, screen_session_t *sess,
+                         int type, screen_window_t win, int *pos,
+                         int *size, int sens, int z)
+{
+    int one = 1;
+    int rc;
+
+    rc = screen_create_session_type(sess, ctx, type);
+    if (rc != 0)
+        return rc;
+    screen_set_session_property_pv(*sess, SCREEN_PROPERTY_WINDOW,
+                                   (void **)&win);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_POSITION, pos);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_SIZE, size);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_SENSITIVITY, &sens);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_ZORDER, &z);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_VISIBLE, &one);
+    return 0;
+}
+
+static void poll_input(screen_context_t ctx, int *pos, int *size)
+{
+    while (screen_get_event(ctx, shell_ev, 0) == 0) {
+        int type = 0;
+
+        if (screen_get_event_property_iv(shell_ev, SCREEN_PROPERTY_TYPE,
+                                         &type) != 0)
+            break;
+        if (type == SCREEN_EVENT_NONE)
+            break;
+        if (type == SCREEN_EVENT_POINTER) {
+            int p[2] = { 0, 0 };
+            int buttons = 0;
+            if (screen_get_event_property_iv(shell_ev,
+                                             SCREEN_PROPERTY_POSITION,
+                                             p) == 0) {
+                int gx = p[0] * FB_W / SCREEN_W;
+                int gy = p[1] * FB_H / SCREEN_H;
+                if (gx != last_ptr_x || gy != last_ptr_y) {
+                    append_guest("move %d %d\n", gx, gy);
+                    last_ptr_x = gx;
+                    last_ptr_y = gy;
+                }
+                if (screen_get_event_property_iv(shell_ev,
+                                                 SCREEN_PROPERTY_BUTTONS,
+                                                 &buttons) == 0) {
+                    if ((buttons & SCREEN_LEFT_MOUSE_BUTTON) &&
+                        !(last_buttons & SCREEN_LEFT_MOUSE_BUTTON))
+                        append_guest("tap %d %d\n", gx, gy);
+                    last_buttons = buttons;
+                }
+            }
+        } else if (type == SCREEN_EVENT_KEYBOARD) {
+            int sym = 0;
+            if (screen_get_event_property_iv(shell_ev,
+                                             SCREEN_PROPERTY_KEY_SYM,
+                                             &sym) == 0 && sym)
+                append_guest("key 0x%x\n", sym);
+        } else if (type == SCREEN_EVENT_GESTURE) {
+            int disp[2] = { 0, 0 };
+            if (screen_get_event_property_iv(shell_ev,
+                                             SCREEN_PROPERTY_DISPLACEMENT,
+                                             disp) == 0)
+                append_guest("scroll %d %d\n", disp[0], disp[1]);
+        }
+    }
+    (void)pos;
+    (void)size;
+}
+
 static void render_fb(screen_window_t win)
 {
     struct stat st;
@@ -195,6 +315,18 @@ static void render_fb(screen_window_t win)
     int stride = 0;
     int rect[4] = { 0, 0, SCREEN_W, SCREEN_H };
     int fd, rc, x, y;
+    char cur_app[96];
+
+    /* Never paint another card's guest frame.  The player writes app.cmd
+     * when this card gets focus; until it names this app, keep the Tux. */
+    if (!read_guest_app(cur_app, sizeof(cur_app)) ||
+        strcmp(cur_app, app_pkg) != 0) {
+        if (fb_hdr)
+            last_fb_seq = fb_hdr->seq;
+        settle_seq = -1;
+        fb_ready = 0;
+        return;
+    }
 
     if (!fb_map) {
         fd = open(FB_PATH, O_RDWR);
@@ -222,12 +354,29 @@ static void render_fb(screen_window_t win)
             return;
         }
     }
-    if (!fb_hdr || fb_hdr->seq == last_fb_seq)
+    if (!fb_hdr)
+        return;
+    if (settle_seq < 0) {
+        if (!(fb_ready && force_post)) {
+            settle_seq = (int)fb_hdr->seq;
+            settle_ticks = 50;
+            return;
+        }
+        settle_seq = -2;
+    }
+    if ((int)fb_hdr->seq == settle_seq) {
+        if (settle_ticks > 0) {
+            settle_ticks--;
+            return;
+        }
+    } else {
+        settle_seq = -1;
+    }
+    if (!force_post && fb_hdr->seq == last_fb_seq)
         return;
     if (!splash_frame_has_content(fb_map + HDR_SIZE, FB_W, FB_H,
                                   (int)fb_hdr->stride))
         return;
-    last_fb_seq = fb_hdr->seq;
 
     if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS,
                                       (void **)&buf) != 0 || !buf)
@@ -254,8 +403,13 @@ static void render_fb(screen_window_t win)
         }
     }
     rc = screen_post_window(win, buf, 1, rect, 0);
-    if (rc != 0)
-        last_fb_seq = fb_hdr->seq - 1;
+    last_fb_seq = fb_hdr->seq;
+    if (rc != 0) {
+        force_post = 1;
+    } else {
+        force_post = 0;
+        fb_ready = 1;
+    }
 }
 
 int main(int argc, char **argv)
@@ -271,6 +425,7 @@ int main(int argc, char **argv)
     int sens = SCREEN_SENSITIVITY_ALWAYS;
     int idle_mode = SCREEN_IDLE_MODE_KEEP_AWAKE;
     int rect[4] = { 0, 0, SCREEN_W, SCREEN_H };
+    int pos[2] = { 0, 0 };
     int stride = 0;
     int last_focus = -1;
     int rc;
@@ -310,6 +465,12 @@ int main(int argc, char **argv)
         screen_post_window(win, buf, 1, rect, 0);
     }
     screen_set_window_property_iv(win, SCREEN_PROPERTY_VISIBLE, &one);
+    if (screen_create_event(&shell_ev) == 0) {
+        shell_session(ctx, &ptr_sess, SCREEN_EVENT_POINTER, win,
+                      pos, size, sens, 0);
+        shell_session(ctx, &kbd_sess, SCREEN_EVENT_KEYBOARD, win,
+                      pos, size, sens, 0);
+    }
     mkdir(SHELL_DIR, 0777);
     chmod(SHELL_DIR, 0777);
     conf_log("ready", argv[0], 0);
@@ -318,12 +479,15 @@ int main(int argc, char **argv)
 
     for (;;) {
         int focus = 0;
+        poll_input(ctx, pos, size);
         render_fb(win);
         if (screen_get_window_property_iv(win, SCREEN_PROPERTY_FOCUS,
                                           &focus) == 0) {
             if (focus != last_focus) {
                 last_focus = focus;
                 write_request(focus);
+                if (focus)
+                    force_post = 1;
             }
         }
         usleep(100000);
