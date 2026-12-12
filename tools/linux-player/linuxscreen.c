@@ -47,7 +47,7 @@
 #define HDR_SIZE 24
 #define PLAYER_GROUP "pb-linux-player-application-window"
 #define PLAYER_ID "linux.framebuffer"
-#define CHILD_Z 30000
+#define CHILD_Z 30001
 
 typedef struct {
     uint32_t magic;
@@ -62,6 +62,8 @@ static screen_context_t scr_ctx;
 static screen_window_t scr_win;
 static screen_event_t scr_ev;
 static screen_session_t scr_sess;
+static screen_session_t scr_sess_ptr;
+static screen_session_t scr_sess_kbd;
 static int scr_ok;
 static int scr_joined;
 static int scr_child_visible;
@@ -531,10 +533,11 @@ static void screen_poll_input(int outfd)
                         send_tap(outfd, pos[0], pos[1]);
                     last_buttons = buttons;
                 }
-                if (pos[0] < last_pointer_x - 5 ||
-                    pos[0] > last_pointer_x + 5 ||
-                    pos[1] < last_pointer_y - 5 ||
-                    pos[1] > last_pointer_y + 5) {
+                if (last_pointer_x < 0 ||
+                    pos[0] < last_pointer_x - 1 ||
+                    pos[0] > last_pointer_x + 1 ||
+                    pos[1] < last_pointer_y - 1 ||
+                    pos[1] > last_pointer_y + 1) {
                     send_move(outfd, pos[0], pos[1]);
                     last_pointer_x = pos[0];
                     last_pointer_y = pos[1];
@@ -563,6 +566,25 @@ static void screen_poll_input(int outfd)
     }
 }
 
+static int session_init(screen_session_t *sess, int type,
+                        int *pos, int *size, int sens, int z)
+{
+    int one = 1;
+    int rc;
+
+    rc = screen_create_session_type(sess, scr_ctx, type);
+    if (rc != 0)
+        return rc;
+    screen_set_session_property_pv(*sess, SCREEN_PROPERTY_WINDOW,
+                                   (void **)&scr_win);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_POSITION, pos);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_SIZE, size);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_SENSITIVITY, &sens);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_ZORDER, &z);
+    screen_set_session_property_iv(*sess, SCREEN_PROPERTY_VISIBLE, &one);
+    return 0;
+}
+
 int screen_start(void)
 {
     int rc, one = 1, vis = 0;
@@ -573,6 +595,8 @@ int screen_start(void)
     int usage = SCREEN_USAGE_WRITE | SCREEN_USAGE_READ;
     int size[2] = { SCREEN_W, SCREEN_H };
     int pos[2] = { 0, 0 };
+    char pgroup[64];
+    char pidstr[64];
 
     mkdir(SHELL_DIR, 0777);
     chmod(SHELL_DIR, 0777);
@@ -602,11 +626,13 @@ int screen_start(void)
         slog("buffers fail errno=%d", errno);
         return -1;
     }
-    rc = screen_create_window_group(scr_win, PLAYER_GROUP);
-    slog("player group %s rc=%d errno=%d", PLAYER_GROUP, rc, errno);
+    snprintf(pgroup, sizeof(pgroup), "pb-linux-player-%d", (int)getpid());
+    rc = screen_create_window_group(scr_win, pgroup);
+    slog("player group %s rc=%d errno=%d", pgroup, rc, errno);
+    snprintf(pidstr, sizeof(pidstr), "linux.framebuffer.%d", (int)getpid());
     rc = screen_set_window_property_cv(scr_win, SCREEN_PROPERTY_ID_STRING,
-                                       (int)strlen(PLAYER_ID), PLAYER_ID);
-    slog("player id %s rc=%d errno=%d", PLAYER_ID, rc, errno);
+                                       (int)strlen(pidstr), pidstr);
+    slog("player id %s rc=%d errno=%d", pidstr, rc, errno);
     screen_set_window_property_iv(scr_win, SCREEN_PROPERTY_VISIBLE, &vis);
     screen_set_window_property_iv(scr_win, SCREEN_PROPERTY_ZORDER, &z);
     screen_set_window_property_iv(scr_win, SCREEN_PROPERTY_SENSITIVITY,
@@ -614,24 +640,18 @@ int screen_start(void)
     screen_set_window_property_iv(scr_win, SCREEN_PROPERTY_IDLE_MODE,
                                   &idle_mode);
 
-    rc = screen_create_session_type(&scr_sess, scr_ctx,
-                                    SCREEN_EVENT_MTOUCH_TOUCH);
-    if (rc == 0) {
-        screen_set_session_property_pv(scr_sess, SCREEN_PROPERTY_WINDOW,
-                                       (void **)&scr_win);
-        screen_set_session_property_iv(scr_sess, SCREEN_PROPERTY_POSITION,
-                                       pos);
-        screen_set_session_property_iv(scr_sess, SCREEN_PROPERTY_SIZE,
-                                       size);
-        screen_set_session_property_iv(scr_sess,
-                                       SCREEN_PROPERTY_SENSITIVITY, &sens);
-        screen_set_session_property_iv(scr_sess, SCREEN_PROPERTY_ZORDER,
-                                       &z);
-        screen_set_session_property_iv(scr_sess, SCREEN_PROPERTY_VISIBLE,
-                                       &one);
-    } else {
-        slog("session fail rc=%d errno=%d", rc, errno);
-    }
+    rc = session_init(&scr_sess, SCREEN_EVENT_MTOUCH_TOUCH,
+                      pos, size, sens, z);
+    if (rc != 0)
+        slog("mtouch session fail rc=%d errno=%d", rc, errno);
+    rc = session_init(&scr_sess_ptr, SCREEN_EVENT_POINTER,
+                      pos, size, sens, z);
+    if (rc != 0)
+        slog("pointer session fail rc=%d errno=%d", rc, errno);
+    rc = session_init(&scr_sess_kbd, SCREEN_EVENT_KEYBOARD,
+                      pos, size, sens, z);
+    if (rc != 0)
+        slog("keyboard session fail rc=%d errno=%d", rc, errno);
     scr_ok = 1;
     slog("screen ready");
     return 0;

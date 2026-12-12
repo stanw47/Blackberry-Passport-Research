@@ -65,7 +65,8 @@ while true; do
             if [ "$term" = "1" ]; then
                 /usr/bin/xterm -fa "DejaVu Sans Mono" -fs 12 \
                     -geometry 70x36+0+0 -T "$app" \
-                    -e /bin/sh -c "$cmd" >/tmp/app.log 2>&1 &
+                    -e /bin/sh -c "$cmd; echo; echo 'CLI terminal - type exit to close'; exec /bin/sh" \
+                    >/tmp/app.log 2>&1 &
                 echo $! > /tmp/current-app.pid
             else
                 sh -c "DISPLAY=:0 $cmd </dev/null >/tmp/app.log 2>&1 & echo \$! > /tmp/current-app.pid"
