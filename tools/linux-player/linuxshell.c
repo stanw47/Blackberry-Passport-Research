@@ -18,21 +18,39 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "splash.h"
 
 #define SCREEN_W 1440
 #define SCREEN_H 1440
+#define FB_W 720
+#define FB_H 720
+#define HDR_SIZE 24
+#define FB_PATH "/dev/shmem/linuxfb"
 #define SHELL_DIR "/accounts/1000/shared/misc/linux-player/linux-share/shells"
 #define LAUNCHER_REQ "/accounts/1000/shared/misc/linux-player/linux-share/launcher.request"
 #define LOG_PATH "/accounts/1000/shared/misc/linux-player/linux-share/app-card.log"
+
+typedef struct {
+    uint32_t magic;
+    uint32_t width;
+    uint32_t height;
+    uint32_t stride;
+    volatile uint32_t seq;
+    uint32_t reserved;
+} FBHeader;
 
 static char app_name[128] = "Linux app";
 static char app_pkg[128];
 static char app_cmd[512];
 static int app_term;
 static char group_name[160];
+static uint8_t *fb_map;
+static size_t fb_size;
+static FBHeader *fb_hdr;
+static uint32_t last_fb_seq;
 
 static void conf_log(const char *msg, const char *argv0, const char *cfg)
 {
@@ -169,6 +187,77 @@ static int make_group(screen_window_t win)
     return -1;
 }
 
+static void render_fb(screen_window_t win)
+{
+    struct stat st;
+    screen_buffer_t buf = 0;
+    void *ptr = 0;
+    int stride = 0;
+    int rect[4] = { 0, 0, SCREEN_W, SCREEN_H };
+    int fd, rc, x, y;
+
+    if (!fb_map) {
+        fd = open(FB_PATH, O_RDWR);
+        if (fd < 0)
+            return;
+        if (fstat(fd, &st) != 0 ||
+            st.st_size < HDR_SIZE + FB_W * FB_H * 4) {
+            close(fd);
+            return;
+        }
+        fb_map = mmap(NULL, (size_t)st.st_size, PROT_READ | PROT_WRITE,
+                      MAP_SHARED, fd, 0);
+        close(fd);
+        if (fb_map == MAP_FAILED) {
+            fb_map = NULL;
+            return;
+        }
+        fb_size = (size_t)st.st_size;
+        fb_hdr = (FBHeader *)fb_map;
+        if (fb_hdr->magic != 0x4c464258u ||
+            fb_hdr->width != FB_W || fb_hdr->height != FB_H) {
+            munmap(fb_map, fb_size);
+            fb_map = NULL;
+            fb_hdr = NULL;
+            return;
+        }
+    }
+    if (!fb_hdr || fb_hdr->seq == last_fb_seq)
+        return;
+    if (!splash_frame_has_content(fb_map + HDR_SIZE, FB_W, FB_H,
+                                  (int)fb_hdr->stride))
+        return;
+    last_fb_seq = fb_hdr->seq;
+
+    if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS,
+                                      (void **)&buf) != 0 || !buf)
+        return;
+    if (screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER,
+                                      &ptr) != 0 || !ptr)
+        return;
+    if (screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE,
+                                      &stride) != 0 || stride <= 0)
+        return;
+
+    for (y = 0; y < SCREEN_H; y++) {
+        int sy = y * FB_H / SCREEN_H;
+        const uint8_t *src = fb_map + HDR_SIZE +
+                             (size_t)sy * fb_hdr->stride;
+        uint32_t *dst = (uint32_t *)((char *)ptr + (size_t)y * stride);
+        for (x = 0; x < SCREEN_W; x++) {
+            int sx = x * FB_W / SCREEN_W;
+            uint8_t b = src[sx * 4 + 0];
+            uint8_t g = src[sx * 4 + 1];
+            uint8_t r = src[sx * 4 + 2];
+            dst[x] = 0xff000000u | ((uint32_t)r << 16) |
+                     ((uint32_t)g << 8) | b;
+        }
+    }
+    rc = screen_post_window(win, buf, 1, rect, 0);
+    if (rc != 0)
+        last_fb_seq = fb_hdr->seq - 1;
+}
+
 int main(int argc, char **argv)
 {
     screen_context_t ctx = 0;
@@ -229,6 +318,7 @@ int main(int argc, char **argv)
 
     for (;;) {
         int focus = 0;
+        render_fb(win);
         if (screen_get_window_property_iv(win, SCREEN_PROPERTY_FOCUS,
                                           &focus) == 0) {
             if (focus != last_focus) {
