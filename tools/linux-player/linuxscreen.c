@@ -74,6 +74,8 @@ static FBHeader *fb_hdr;
 static uint32_t last_seq;
 static uint32_t show_after_seq;
 static int wait_new_frame;
+static int retry_post;
+static int retry_delay;
 static int touch_down;
 static int touch_x, touch_y;
 static int touch_start_x, touch_start_y;
@@ -400,9 +402,20 @@ static void screen_render(void)
             return;
         show_child();
     }
-    if (fb_hdr->seq == last_seq)
-        return;
-    last_seq = fb_hdr->seq;
+    if (fb_hdr->seq == last_seq) {
+        /* A card that was hidden when the frame was posted may have no
+         * buffer when it comes forward.  Retry the current frame about
+         * once a second until a post succeeds. */
+        if (!retry_post)
+            return;
+        if (retry_delay > 0) {
+            retry_delay--;
+            return;
+        }
+    } else {
+        last_seq = fb_hdr->seq;
+        retry_post = 0;
+    }
 
     if (screen_get_window_property_pv(scr_win, SCREEN_PROPERTY_RENDER_BUFFERS,
                                       (void **)&buf) != 0 || !buf)
@@ -430,8 +443,14 @@ static void screen_render(void)
     }
     draw_cursor((uint32_t *)ptr, stride, last_pointer_x, last_pointer_y);
     rc = screen_post_window(scr_win, buf, 1, rect, 0);
-    if (rc != 0)
-        slog("post window rc=%d errno=%d", rc, errno);
+    if (rc != 0) {
+        if (!retry_post)
+            slog("post window rc=%d errno=%d", rc, errno);
+        retry_post = 1;
+        retry_delay = 60;
+    } else {
+        retry_post = 0;
+    }
 }
 
 static void screen_poll_input(int outfd)

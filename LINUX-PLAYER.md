@@ -47,10 +47,12 @@ A real Linux player on the Passport:
 - **Card test**: launcher `msg::start` with the full app package name opens a
   Store card; forcing the request to `focus=1` makes the player join the
   group, write `app=store` to `app.cmd`, and start the guest Store. While the
-  card group was hidden behind the phone's lock screen, every
+  card group was hidden behind the phone's lock screen, the first
   `screen_post_window` returned `-1 errno=25`; a real tap/unlock is still
-  needed to verify the visible child and touch. The phone was on the lock
-  screen at 07:35 (injected MTOUCH tap/swipe only woke it).
+  needed to verify the visible child and touch. The player now retries the
+  last frame about once a second after a failed post, so a static Store should
+  paint as soon as the card becomes visible. The phone was on the lock screen
+  at 07:35 (injected MTOUCH tap/swipe only woke it).
 - **CLI**: aircrack launcher `app.conf` is `cmd=aircrack-ng`, `term=1`; the
   xcalc launcher is `cmd=LC_ALL=C xcalc`, `term=0`.
 - **Install/pathtrust**: scripts cannot be executed from the shared area or
