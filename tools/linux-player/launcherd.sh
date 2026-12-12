@@ -5,6 +5,18 @@ S=/accounts/1000/shared/misc/linux-player/linux-share
 REQ=$S/launcher.request
 STATUS=$S/launcher.status
 MAP=$S/launcher-map.txt
+PIDFILE=$S/launcherd.pid
+
+# One watcher only: repeated start scripts must not duplicate installs.
+if [ -f "$PIDFILE" ]; then
+    p=$(cat "$PIDFILE" 2>/dev/null)
+    if [ -n "$p" ] && [ "$p" != "$$" ] && kill -0 "$p" 2>/dev/null; then
+        echo "launcherd already running pid=$p"
+        exit 0
+    fi
+fi
+echo $$ > "$PIDFILE"
+trap 'rm -f "$PIDFILE"' EXIT
 
 touch "$REQ" "$STATUS" 2>/dev/null
 chmod 666 "$REQ" "$STATUS" 2>/dev/null

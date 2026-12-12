@@ -2,11 +2,11 @@
 """Build one visible BB10 launcher BAR per installed Linux app.
 
 Reads store-catalog.json, writes a per-app share/app.conf and a letter icon,
-packages the generic linuxapp viewer, and calls build_bar.py with unique IDs.
+packages the generic linuxshell viewer, and calls build_bar.py with unique IDs.
 
 Usage:
   python build_launchers.py --catalog C:\\bb\\src\\linux-player\\apk-repo\\store-catalog.json \
-      --binary C:\\bb\\src\\linux-player\\linuxapp \
+      --binary C:\\bb\\src\\linux-player\\linuxshell \
       --out C:\\bb\\src\\linux-player\\launchers
 """
 import argparse
@@ -114,14 +114,23 @@ def main():
         pkg = app["pkg"]
         name = app["name"]
         cmd = app["cmd"]
+        term = int(app.get("term", 0))
+        # Console tools are catalogued as /mnt/run-console.sh <app> for the
+        # old single-window path.  The per-app player opens one xterm for
+        # term=1, so strip the wrapper instead of starting xterm inside xterm.
+        wrapper = "/mnt/run-console.sh "
+        if cmd.startswith(wrapper):
+            cmd = cmd[len(wrapper):]
+            term = 1
         slug = re.sub(r"[^A-Za-z0-9]", "_", pkg)
         stage = os.path.join(stage_root, slug)
         native = os.path.join(stage, "native")
         os.makedirs(os.path.join(native, "sbin"), exist_ok=True)
         os.makedirs(os.path.join(native, "share"), exist_ok=True)
-        shutil.copy2(args.binary, os.path.join(native, "sbin", "linuxapp"))
+        shutil.copy2(args.binary, os.path.join(native, "sbin", "linuxshell"))
         with open(os.path.join(native, "share", "app.conf"), "w", newline="\n") as f:
-            f.write("name=%s\npkg=%s\ncmd=%s\n" % (name, pkg, cmd))
+            f.write("name=%s\npkg=%s\ncmd=%s\nterm=%d\n"
+                    % (name, pkg, cmd, term))
         with open(os.path.join(native, "icon.png"), "wb") as f:
             f.write(letter_icon(name[0], pkg))
 
@@ -135,9 +144,9 @@ def main():
         cmdline = [sys.executable, builder, "--stage", stage, "--out", bar,
                    "--name", pkgname, "--appname", name, "--pkgid", pkgid,
                    "--author", "Linux Player Research", "--authorid", authorid,
-                   "--appid", appid, "--verid", verid, "--ver", "1.0.0.6",
-                   "--entry", "sbin/linuxapp",
-                   "--invoke-uri", "linuxapp-" + slug]
+                   "--appid", appid, "--verid", verid, "--ver", "1.0.0.12",
+                   "--entry", "sbin/linuxshell",
+                   "--invoke-uri", "linuxshell-" + slug]
         r = subprocess.run(cmdline, capture_output=True, text=True)
         if r.returncode != 0:
             print("FAILED", pkg, r.stdout, r.stderr, file=sys.stderr)

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the Passport Linux Store on display :0.
+# Start the Linux Store on display :0.
 # No window manager: TWM grabs the X server while managing the first app
 # window after the Store withdraws, which freezes every X client.  The Store
 # and app windows map/withdraw themselves; the player owns the card focus.

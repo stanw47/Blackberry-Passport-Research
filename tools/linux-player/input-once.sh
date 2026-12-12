@@ -9,6 +9,9 @@ case "$1" in
     tap)
         timeout 5 xdotool mousemove "$2" "$3" click 1
         ;;
+    move)
+        timeout 5 xdotool mousemove "$2" "$3"
+        ;;
     key)
         shift
         for k in "$@"; do
@@ -35,7 +38,12 @@ case "$1" in
         done
         ;;
     scroll)
-        dy=$3
+        if [ $# -ge 4 ]; then
+            timeout 5 xdotool mousemove "$2" "$3"
+            dy=$4
+        else
+            dy=$3
+        fi
         if [ "$dy" -gt 0 ]; then
             timeout 5 xdotool click 5
         elif [ "$dy" -lt 0 ]; then

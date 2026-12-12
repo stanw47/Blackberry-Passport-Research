@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Passport Linux Store catalog from the real Alpine indexes.
+"""Generate the Linux Store catalog from the real Alpine indexes.
 
 The catalog is curated (so every entry is known to work on Xorg/fbdev), but
 all metadata, versions, sizes and dependency closures come from the actual

@@ -21,6 +21,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "linuxscreen.h"
 
 #define RUNTIME "/accounts/1000/shared/misc/linux-player"
 #define LOGFILE RUNTIME "/player.log"
@@ -122,6 +123,12 @@ static void handle_guest_line(char *line, int outfd)
     } else if (!strncmp(line, "key ", 4)) {
         write_file_line(INPUT_LINE, line);
         guest_send(outfd, "sh /mnt/input-once.sh\n");
+    } else if (sscanf(line, "move %d %d", &x, &y) == 2) {
+        write_file_line(INPUT_LINE, line);
+        guest_send(outfd, "sh /mnt/input-once.sh\n");
+    } else if (sscanf(line, "scroll %d %d %d", &x, &y, &dy) == 3) {
+        write_file_line(INPUT_LINE, line);
+        guest_send(outfd, "sh /mnt/input-once.sh\n");
     } else if (sscanf(line, "scroll %d %d", &dx, &dy) == 2) {
         (void)dx;
         (void)dy;
@@ -157,7 +164,7 @@ static int write_config(const char *bindir, const char *fwdir)
             "{\n"
             "    \"version\": 1,\n"
             "    \"machine\": \"riscv64\",\n"
-            "    \"memory_size\": 384,\n"
+            "    \"memory_size\": 256,\n"
             "    \"bios\": \"%s/share/bbl64.bin\",\n"
             "    \"kernel\": \"%s/share/kernel-riscv64.bin\",\n"
             "    \"cmdline\": \"console=hvc0 root=/dev/vda rw init=/start.sh\",\n"
@@ -265,42 +272,64 @@ int main(int argc, char **argv)
             fcntl(pipefd[1], F_SETFL, fl | O_NONBLOCK);
     }
     write_pid(getpid());
+    /* Never auto-open last session's guest app before a card asks for one. */
+    unlink(SHARE "/app.cmd");
+    screen_start();
 
     ctl_fd = open(GUEST_CMD, O_RDONLY);
     if (ctl_fd >= 0 && fstat(ctl_fd, &ctl_st) == 0)
         ctl_off = ctl_st.st_size;
     write_file_line(STORE_CMD, "show");
 
-    while (!stop_requested) {
-        pid_t r = waitpid(child, &status, WNOHANG);
-        if (r == child) {
-            child = 0;
-            break;
-        }
-
-        if (ctl_fd >= 0 && fstat(ctl_fd, &ctl_st) == 0 &&
-            ctl_st.st_size > ctl_off) {
-            size_t room = sizeof(pending) - pending_len - 1;
-            ssize_t n = pread(ctl_fd, pending + pending_len, room, ctl_off);
-            if (n > 0) {
-                char *p, *nl;
-                pending_len += (size_t)n;
-                ctl_off += n;
-                pending[pending_len] = 0;
-                p = pending;
-                while ((nl = strchr(p, '\n')) != NULL) {
-                    *nl = 0;
-                    handle_guest_line(p, pipefd[1]);
-                    p = nl + 1;
+    {
+        int slow = 0;
+        while (!stop_requested) {
+            if (++slow >= 6) {
+                pid_t r;
+                slow = 0;
+                r = waitpid(child, &status, WNOHANG);
+                if (r == child) {
+                    child = 0;
+                    break;
                 }
-                {
-                    size_t rem = pending_len - (size_t)(p - pending);
-                    memmove(pending, p, rem);
-                    pending_len = rem;
+
+                if (ctl_fd < 0) {
+                    /* guest.cmd may be removed by install/clean and created
+                     * again later; open it from the start when it reappears. */
+                    ctl_fd = open(GUEST_CMD, O_RDONLY);
+                    ctl_off = 0;
+                }
+                if (ctl_fd >= 0 && fstat(ctl_fd, &ctl_st) == 0 &&
+                    ctl_st.st_size < ctl_off)
+                    ctl_off = 0;
+                if (ctl_fd >= 0 && fstat(ctl_fd, &ctl_st) == 0 &&
+                    ctl_st.st_size > ctl_off) {
+                    size_t room = sizeof(pending) - pending_len - 1;
+                    ssize_t n = pread(ctl_fd, pending + pending_len, room,
+                                      ctl_off);
+                    if (n > 0) {
+                        char *p, *nl;
+                        pending_len += (size_t)n;
+                        ctl_off += n;
+                        pending[pending_len] = 0;
+                        p = pending;
+                        while ((nl = strchr(p, '\n')) != NULL) {
+                            *nl = 0;
+                            handle_guest_line(p, pipefd[1]);
+                            p = nl + 1;
+                        }
+                        {
+                            size_t rem = pending_len -
+                                         (size_t)(p - pending);
+                            memmove(pending, p, rem);
+                            pending_len = rem;
+                        }
+                    }
                 }
             }
+            screen_tick(pipefd[1]);
+            usleep(16000);
         }
-        usleep(100000);
     }
 
     if (stop_requested && child > 0) {

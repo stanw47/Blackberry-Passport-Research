@@ -45,6 +45,15 @@ static int last_focus;
 static int splash_phase;
 static int splash_hold;
 static int have_content;
+static int touch_down;
+static int touch_x, touch_y;
+static int touch_start_x, touch_start_y;
+static int touch_moved;
+static int touch_age;
+static int scroll_anchor;
+static int scroll_active;
+static int last_pointer_x = -1, last_pointer_y = -1;
+static int input_log_count;
 static screen_session_t g_sess;
 
 /*
@@ -59,8 +68,6 @@ static void input_session_init(screen_context_t ctx, screen_window_t win)
     int z = 30000;
     int pos[2] = { 0, 0 };
     int size[2] = { SCREEN_W, SCREEN_H };
-    screen_group_t grp = 0;
-    void *want = (void *)win;
 
     if (screen_create_session_type(&g_sess, ctx,
                                    SCREEN_EVENT_MTOUCH_TOUCH) != 0) {
@@ -74,11 +81,6 @@ static void input_session_init(screen_context_t ctx, screen_window_t win)
     screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_SENSITIVITY, &sens);
     screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_ZORDER, &z);
     screen_set_session_property_iv(g_sess, SCREEN_PROPERTY_VISIBLE, &one);
-
-    if (screen_get_window_property_pv(win, SCREEN_PROPERTY_GROUP,
-                                      (void **)&grp) == 0 && grp)
-        screen_set_group_property_pv(grp, SCREEN_PROPERTY_MTOUCH_FOCUS,
-                                     &want);
 }
 
 static void send_line(const char *path, const char *line)
@@ -103,6 +105,51 @@ static void send_tap(int sx, int sy)
     send_line(GUEST_CMD, buf);
 }
 
+static void send_move(int sx, int sy)
+{
+    char buf[64];
+    int x = sx * FB_W / SCREEN_W;
+    int y = sy * FB_H / SCREEN_H;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x >= FB_W) x = FB_W - 1;
+    if (y >= FB_H) y = FB_H - 1;
+    snprintf(buf, sizeof(buf), "move %d %d\n", x, y);
+    send_line(GUEST_CMD, buf);
+}
+
+static void send_scroll_at(int sx, int sy, int dy)
+{
+    char buf[64];
+    int x = sx * FB_W / SCREEN_W;
+    int y = sy * FB_H / SCREEN_H;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x >= FB_W) x = FB_W - 1;
+    if (y >= FB_H) y = FB_H - 1;
+    snprintf(buf, sizeof(buf), "scroll %d %d %d\n", x, y, dy);
+    send_line(GUEST_CMD, buf);
+}
+
+static void card_log(int type, int x, int y)
+{
+    int fd, n;
+    char buf[128];
+
+    if (input_log_count >= 40)
+        return;
+    input_log_count++;
+    fd = open("/accounts/1000/shared/misc/linux-player/linux-share/card-input.log",
+              O_WRONLY | O_CREAT | O_APPEND, 0666);
+    if (fd < 0)
+        return;
+    n = snprintf(buf, sizeof(buf), "store type=%d pos=%d,%d down=%d\n",
+                 type, x, y, touch_down);
+    if (n > 0)
+        write(fd, buf, (size_t)n);
+    close(fd);
+}
+
 static void poll_input(screen_context_t ctx, screen_event_t ev)
 {
     int type, pos[2], buttons;
@@ -112,17 +159,65 @@ static void poll_input(screen_context_t ctx, screen_event_t ev)
             break;
         if (type == SCREEN_EVENT_NONE)
             break;
-        if (type == SCREEN_EVENT_MTOUCH_RELEASE) {
-            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0)
-                send_tap(pos[0], pos[1]);
-        } else if (type == SCREEN_EVENT_POINTER) {
-            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_BUTTONS, &buttons) == 0) {
-                if ((buttons & SCREEN_LEFT_MOUSE_BUTTON) &&
-                    !(last_buttons & SCREEN_LEFT_MOUSE_BUTTON)) {
-                    if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0)
-                        send_tap(pos[0], pos[1]);
+
+        if (type == SCREEN_EVENT_MTOUCH_TOUCH) {
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0) {
+                touch_down = 1;
+                touch_moved = 0;
+                touch_age = 0;
+                touch_x = touch_start_x = pos[0];
+                touch_y = touch_start_y = pos[1];
+                scroll_active = 0;
+                card_log(type, pos[0], pos[1]);
+            }
+        } else if (type == SCREEN_EVENT_MTOUCH_MOVE) {
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0) {
+                int dx = pos[0] - touch_start_x;
+                int dy = pos[1] - touch_start_y;
+                touch_x = pos[0];
+                touch_y = pos[1];
+                touch_age = 0; /* a moving finger is not a tap timeout */
+                if (dx * dx + dy * dy > 30 * 30)
+                    touch_moved = 1;
+                if (touch_moved) {
+                    int gy = pos[1] * FB_H / SCREEN_H;
+                    if (!scroll_active) {
+                        scroll_anchor = gy;
+                        scroll_active = 1;
+                    } else if (gy - scroll_anchor >= 18 ||
+                               scroll_anchor - gy >= 18) {
+                        send_scroll_at(pos[0], pos[1], scroll_anchor - gy);
+                        scroll_anchor = gy;
+                    }
                 }
-                last_buttons = buttons;
+            }
+        } else if (type == SCREEN_EVENT_MTOUCH_RELEASE) {
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0) {
+                touch_x = pos[0];
+                touch_y = pos[1];
+            }
+            if (touch_down && !touch_moved)
+                send_tap(touch_x, touch_y);
+            touch_down = 0;
+            touch_moved = 0;
+            scroll_active = 0;
+            card_log(type, touch_x, touch_y);
+        } else if (type == SCREEN_EVENT_POINTER) {
+            if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_POSITION, pos) == 0) {
+                card_log(type, pos[0], pos[1]);
+                if (screen_get_event_property_iv(ev, SCREEN_PROPERTY_BUTTONS, &buttons) == 0) {
+                    if (!touch_down &&
+                        (buttons & SCREEN_LEFT_MOUSE_BUTTON) &&
+                        !(last_buttons & SCREEN_LEFT_MOUSE_BUTTON))
+                        send_tap(pos[0], pos[1]);
+                    last_buttons = buttons;
+                }
+                if (pos[0] < last_pointer_x - 5 || pos[0] > last_pointer_x + 5 ||
+                    pos[1] < last_pointer_y - 5 || pos[1] > last_pointer_y + 5) {
+                    send_move(pos[0], pos[1]);
+                    last_pointer_x = pos[0];
+                    last_pointer_y = pos[1];
+                }
             }
         } else if (type == SCREEN_EVENT_GESTURE) {
             int disp[2] = { 0, 0 };
@@ -131,6 +226,7 @@ static void poll_input(screen_context_t ctx, screen_event_t ev)
                 char buf[64];
                 snprintf(buf, sizeof(buf), "scroll %d %d\n", disp[0], disp[1]);
                 send_line(GUEST_CMD, buf);
+                card_log(type, touch_x, touch_y);
             }
         } else if (type == SCREEN_EVENT_KEYBOARD) {
             int sym = 0;
@@ -138,6 +234,7 @@ static void poll_input(screen_context_t ctx, screen_event_t ev)
                 char buf[64];
                 snprintf(buf, sizeof(buf), "key 0x%x\n", sym);
                 send_line(GUEST_CMD, buf);
+                card_log(type, sym, 0);
             }
         }
     }
@@ -217,7 +314,6 @@ int main(void)
     screen_set_window_property_iv(win, SCREEN_PROPERTY_VISIBLE, &one);
     screen_set_window_property_iv(win, SCREEN_PROPERTY_SENSITIVITY, &sensitivity);
     screen_set_window_property_iv(win, SCREEN_PROPERTY_IDLE_MODE, &idle_mode);
-    input_session_init(ctx, win);
 
     send_line(REQ_PATH, "start-player\n");
     send_line(GUEST_CMD, "show-store\n");
@@ -228,8 +324,17 @@ int main(void)
         int focus = 0;
 
         poll_input(ctx, ev);
+        if (touch_down && ++touch_age > 45) {
+            if (!touch_moved)
+                send_tap(touch_x, touch_y);
+            touch_down = 0;
+            touch_moved = 0;
+            scroll_active = 0;
+        }
         if (screen_get_window_property_iv(win, SCREEN_PROPERTY_FOCUS,
                                           &focus) == 0) {
+            if (focus != last_focus)
+                card_log(999, focus, 0);
             if (focus && !last_focus) {
                 send_line(GUEST_CMD, "show-store\n");
                 have_content = 0;

@@ -292,7 +292,7 @@
       "name": "X Calculator",
       "pkg": "xcalc",
       "category": "Desktop",
-      "cmd": "xcalc",
+      "cmd": "LC_ALL=C xcalc",
       "desc": "Calculator for the X Window System",
       "version": "1.1.2-r0",
       "file": "xcalc-1.1.2-r0.apk",

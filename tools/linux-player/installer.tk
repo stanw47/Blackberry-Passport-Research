@@ -22,8 +22,8 @@ timing "script start"
 source /mnt/apps.tcl
 timing "catalog sourced"
 
-wm title . "Passport Linux Store"
-wm geometry . 680x640+20+20
+wm title . "Linux Store"
+wm geometry . 720x720+0+0
 wm minsize . 620 480
 wm protocol . WM_DELETE_WINDOW { exit }
 
@@ -92,7 +92,7 @@ proc update_details {} {
     set pkg [selected_pkg]
     if {$pkg eq ""} {
         .details.name configure -text "Select an app"
-        .details.desc configure -text "Install it, then launch it inside the player."
+        .details.desc configure -text "Install it, then open its icon in the app drawer."
         .details.meta configure -text ""
         .actions.install configure -state disabled -text "Install"
         .actions.launch configure -state disabled
@@ -209,7 +209,7 @@ proc do_launch {} {
 # ---------- header ----------
 frame .hdr -bg "#20242c" -height 78
 pack .hdr -side top -fill x
-label .hdr.title -text "Passport Linux Store" -bg "#20242c" -fg "#ffffff" \
+label .hdr.title -text "Linux Store" -bg "#20242c" -fg "#ffffff" \
     -font TitleFont
 label .hdr.sub -text "[llength $apps] real Alpine 3.20 riscv64 apps  |  $pkgcount packages staged  |  offline cache" \
     -bg "#20242c" -fg "#aab4c3" -font BodyFont
@@ -252,13 +252,12 @@ listbox $lb -font BodyFont -selectmode browse -activestyle none \
 pack $lf.sb -side right -fill y
 pack $lb -side left -fill both -expand 1
 bind $lb <<ListboxSelect>> { update_details }
-bind $lb <Double-1> { do_launch }
 
 # ---------- details ----------
 frame .details -bg "#ffffff" -bd 1 -relief solid -padx 10 -pady 6
 pack .details -side top -fill x -padx 10 -pady {0 4}
 label .details.name -text "Select an app" -bg "#ffffff" -font NameFont -anchor w
-label .details.desc -text "Install it, then launch it inside the player." \
+label .details.desc -text "Install it, then open its icon in the app drawer." \
     -bg "#ffffff" -fg "#555b66" -font BodyFont -anchor w
 label .details.meta -text "" -bg "#ffffff" -fg "#6b7280" -font SmallFont -anchor w
 pack .details.name -fill x
@@ -275,7 +274,6 @@ button .actions.launch -text "Launch" -width 12 -font BodyFont \
 button .actions.refresh -text "Refresh" -width 10 -font BodyFont \
     -command { refresh_rows }
 pack .actions.install -side left
-pack .actions.launch -side left -padx {8 0}
 pack .actions.refresh -side right
 
 # ---------- footer ----------
@@ -311,7 +309,7 @@ proc poll_store_cmd {} {
                 catch {wm withdraw .}
             } elseif {$c eq "show"} {
                 catch {wm deiconify .}
-                catch {wm geometry . 680x640+20+20}
+                catch {wm geometry . 720x720+0+0}
                 catch {raise .}
             }
         }

@@ -6,12 +6,12 @@
     <packageId>gYABgLINUXSTORE000000000-ns</packageId>
     <authorId>gYAAgLINUXSTOREauthor0000000</authorId>
     <platformArchitecture>armle-v7</platformArchitecture>
-    <versionNumber>1.0.0.8</versionNumber>
+    <versionNumber>1.0.0.13</versionNumber>
     <buildId>1</buildId>
     <icon><image>icon.png</image></icon>
     <action>access_shared</action>
     <action system="true">run_native</action>
-    <asset type="qnx/elf" entry="true">sbin/linuxstore</asset>
+    <asset type="qnx/elf" entry="true">sbin/linuxshell</asset>
     <invoke-target id="com.linuxplayer.store">
         <invoke-target-type>application</invoke-target-type>
         <filter>
